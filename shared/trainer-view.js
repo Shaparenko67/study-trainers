@@ -90,7 +90,7 @@
     const card=node.id==='qPrompt'?node.closest('article'):node;
     if(!card||card.querySelector('[data-edit-card]')||!card.children.length)continue;
     const a=link('✎ Редактировать');
-    a.style.cssText='display:inline-block;margin-top:12px;font-size:14px;color:var(--soft)';
+    a.style.cssText='display:block;width:fit-content;margin:0 0 8px auto;font-size:14px;color:var(--soft);grid-column:1/-1';
     const base=a.href;
     const setTarget=()=>{
      const heading=card.querySelector('.tag,.ph h3,.meta,h3,h2,.t,#qPrompt')?.textContent.trim()||'';
@@ -102,7 +102,7 @@
      a.href=base+(id?'&card='+encodeURIComponent(id):'&title='+encodeURIComponent(title.slice(0,90)));
     };
     setTarget();a.addEventListener('click',setTarget);a.addEventListener('contextmenu',setTarget);
-    card.append(a);
+    card.prepend(a);
    }
   }
   let pending=false;
