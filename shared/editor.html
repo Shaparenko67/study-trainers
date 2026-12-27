@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; connect-src https://api.github.com; style-src 'self' 'unsafe-inline'; font-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Редактор · Учебная сессия</title>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="vendor/katex-0.16.9/katex.min.css">
+<style>
+body{margin:auto;max-width:1220px;padding:clamp(12px,3vw,36px);background:var(--bg);color:var(--ink);font:16px/1.5 system-ui}
+header,.row,footer{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+header{justify-content:space-between}h1{font-size:clamp(21px,3vw,32px);margin:0}p{margin:8px 0}
+fieldset,section,details{margin:16px 0;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--panel);min-width:0}
+label{display:grid;gap:6px;min-width:0;font-size:14px;font-weight:600;flex:1}
+input,select,textarea,button{padding:10px 12px;border:1px solid var(--line);border-radius:9px;color:inherit;background:var(--panel);font:inherit;min-width:0;max-width:100%}
+button,summary{cursor:pointer}button:disabled{opacity:.5;cursor:default}
+.primary{color:var(--inv);background:var(--ink)}a{color:inherit}small,.muted{color:var(--soft)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+textarea,#preview{width:100%;height:44vh;min-height:210px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6;padding:14px}
+textarea{font:15px/1.6 ui-monospace,monospace;resize:vertical}#preview{background:var(--tint);border-radius:10px}
+.katex-display{overflow-x:auto;padding:5px 0}#status{font-weight:600}#status.error,#warn{color:var(--brick)}
+footer{justify-content:space-between}#changes{white-space:pre-wrap;max-height:28vh;overflow:auto;overflow-wrap:anywhere}
+[hidden]{display:none!important}@media(max-width:720px){.grid{grid-template-columns:1fr}.row label{flex-basis:100%}textarea,#preview{height:30vh}}
+</style></head>
+<body>
+<header><h1>Редактор карточек</h1><a id="back">Вернуться в тренажёр</a></header>
+<p class="muted" id="context"></p>
+<section id="login" hidden>
+<h2>Вход через GitHub</h2>
+<p>Только для shafed. Создайте <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">fine-grained token</a> с коротким сроком действия. Выберите только shafed/study-trainers → Contents → Read and write.</p>
+<p>Токен отправляется только на api.github.com. Он остаётся в памяти этой вкладки до выхода или перезагрузки. Не пересылайте его в чат.</p>
+<div class="row"><label>Токен GitHub<input type="password" id="token" autocomplete="off" spellcheck="false"></label><button id="enter" class="primary">Открыть редактор</button></div>
+</section>
+<p id="status" role="status"></p>
+<fieldset id="work" hidden>
+<label>Тренажёр<select id="subject"><option value="matan">Математический анализ</option><option value="diffeq">Дифференциальные уравнения</option><option value="mots">МОТС</option><option value="java">АиСД и Java</option><option value="scilab">Scilab</option><option value="electrical">Электротехника</option><option value="glossary">Словарь</option></select></label><br>
+<div class="row"><label>Поиск по номеру или тексту<input id="search" type="search" placeholder="Например, Фурье"></label><label style="flex-grow:2">Карточка<select id="card"></select></label></div>
+<p><label>Раздел<select id="field"></select></label></p>
+<div class="row"><button id="inline">В строке $…$</button><button id="block">Отдельно $$…$$</button><button id="undo">Сбросить поле</button><button id="history">История поля</button></div>
+<p id="versions"></p>
+<div class="grid"><div><p>Текст</p><textarea id="text" spellcheck="false" aria-label="Текст поля"></textarea></div><div><p>Предпросмотр</p><div id="preview"></div></div></div>
+<small>Пустая строка разделяет абзацы. Метки сносок ⟦1⟧ можно перемещать. В полях HTML сохраните служебные теги. Предпросмотр показывает текст и формулы без оформления карточки.</small>
+<p id="warn"></p>
+<details><summary id="count">Изменения</summary><div id="changes"></div></details>
+<footer><div class="row"><button id="save" class="primary">Сохранить в main</button><button id="reset">Отменить всё</button></div>
+<div class="row"><a href="https://github.com/shafed/study-trainers/actions/workflows/trainer-pages.yml" target="_blank" rel="noopener noreferrer">Сборки</a><button id="logout">Выйти</button></div></footer>
+</fieldset>
+<script src="vendor/katex-0.16.9/katex.min.js"></script>
+<script src="vendor/katex-0.16.9/contrib/auto-render.min.js"></script>
+<script>
+'use strict';
+
+const banks={
+ matan:'T P PROOF_IDEAS ANSWER_CHECKLIST',diffeq:'P S X',mots:'rows optimizationMethods',
+ java:'Q JAVA_BASICS QUIZ COURSE_QUIZ',electrical:'BANK REF',scilab:'TH TK CHEAT CODE',glossary:'ITEMS'
+};
+const names={refs:'Источник',extra:'Дополнение',deps:'Что нужно знать',t:'Название',s:'Формулировка',p:'Доказательство',q:'Задание',cond:'Условие',steps:'Решение',title:'Название',source:'Источник',short:'Кратко',prompt:'Вопрос',options:'Ответы',body:'Пояснение',notes:'Сноски',plan:'План',a:'Ответ',desc:'Описание',hint:'Подсказка',answer:'Ответ',proof:'Доказательство',label:'Текст',ref:'Определение',ru:'Перевод'};
+function scan(source,subject){
+ const cards=new Map();
+ function add(key,label,start,end,value,encode,kind='text'){
+  if(!cards.has(key))cards.set(key,{key,fields:[]});
+  cards.get(key).fields.push({label,start,end,value,encode,kind});
+ }
+ // Read literal data only. Never execute a trainer or an interpolated expression.
+ const encodeJSON=v=>JSON.stringify(v).replace(/</g,'\\u003c');
+ const quoted=/^"(?:\\.|[^"\\])*"/s;
+ for(const bank of banks[subject].split(' ')){
+  const found=new RegExp('(?:\\bconst\\s+|,)\\s*'+bank+'\\s*=\\s*(?=[\\[{])').exec(source);
+  if(!found)continue;
+  let pos=found.index+found[0].length;
+  const skip=()=>{while(pos<source.length){
+   if(/\s/.test(source[pos]))pos++;
+   else if(source.startsWith('//',pos))pos=source.indexOf('\n',pos)+1||source.length;
+   else if(source.startsWith('/*',pos)){const stop=source.indexOf('*/',pos+2);if(stop<0)throw Error(bank);pos=stop+2}
+   else break;
+  }};
+  function read(path,fields){
+   skip();
+   let ch=source[pos];
+   if(ch==='['||ch==='{'){
+    const obj=ch==='{',close=obj?'}':']';pos++;skip();
+    let idx=0;
+    while(pos<source.length&&source[pos]!==close){
+     let prop=idx++;
+     if(obj){
+      const m=/^(?:"([^"]+)"|'([^']+)'|([\w$]+))\s*:/.exec(source.slice(pos));
+      if(!m)throw Error(bank+' key '+pos);
+      prop=m[1]||m[2]||m[3];pos+=m[0].length;
+     }
+     let list=path.length?fields:[];
+     read([...path,prop],list);
+     if(!path.length){
+      let id=list.find(f=>f.path.length===1&&['id','n'].includes(f.path[0]))?.value;
+      if(bank==='rows')id=list[0]?.value;
+      const key=bank==='T'?'№'+id:bank==='PROOF_IDEAS'||bank==='ANSWER_CHECKLIST'?'№'+prop:
+       bank==='optimizationMethods'?'Метод '+prop:bank==='CODE'?prop:id&&!['QUIZ','COURSE_QUIZ'].includes(bank)?String(id):bank+' '+(id||(+prop+1));
+      for(const f of list){
+       const first=f.path[0];
+       if(!f.encode||['id','n','g','group','tr','type','img','image','url','key','kind'].includes(first)||bank==='rows'&&first===0)continue;
+       if(bank==='T'&&id==='1'&&first==='s')continue;
+       if(['PROOF_IDEAS','ANSWER_CHECKLIST'].includes(bank)&&!cards.has(key))continue;
+       const prefix={PROOF_IDEAS:'Идея доказательства',ANSWER_CHECKLIST:'Самопроверка',CODE:'Код'}[bank];
+       let label=f.path.map((x,i)=>i===0&&bank==='rows'?(['','',key.startsWith('З')?'Условие':'Вопрос','Подсказка','Ответ','Название','Учебник','Тема'][x]||'Часть '+x):names[x]||(typeof x==='number'?String(x+1):x)).join(' · ');
+       add(key,[prefix,label].filter(Boolean).join(' · '),f.start,f.end,f.value,f.encode);
+       if(bank==='T'&&first==='p'){
+        const proof=cards.get(key).fields.at(-1);
+        proof.markers=list.filter(t=>t.path[0]==='notes'&&['at','alsoAt'].includes(t.path[2])&&/^\d+$/.test(t.value))
+         .map(t=>({...t,marker:'⟦'+(t.path[1]+1)+'⟧'})).sort((a,b)=>+b.value-+a.value);
+        for(const m of proof.markers){
+         const pos=+m.value;
+         proof.value=proof.value.slice(0,pos)+m.marker+proof.value.slice(pos);
+        }
+       }
+      }
+     }
+     skip();if(source[pos]===','){pos++;skip()}else if(source[pos]!==close)throw Error(bank+' separator '+pos);
+    }
+    pos++;return;
+   }
+   const start=pos;
+   if(source.startsWith('R`',pos)){pos++;ch='`'}
+   if(['"',"'","`"].includes(ch)){
+    pos++;let depth=0;
+    while(pos<source.length){
+     if(source[pos]==='\\'){pos+=2;continue}
+     if(ch==='`'&&source.startsWith('$'+'{',pos)){depth++;pos+=2;continue}
+     if(depth&&source[pos]==='}')depth--;
+     if(!depth&&source[pos]===ch)break;
+     pos++;
+    }
+    if(pos>=source.length)throw Error(bank+' string');
+    const raw=source.slice(start,++pos);
+    let value,encode=encodeJSON;
+    if(ch==='"')value=JSON.parse(raw);
+    if(ch==="'")value=JSON.parse('"'+raw.slice(1,-1).replace(/\\'/g,"'").replace(/"/g,'\\"')+'"');
+    if(ch==='`'){
+     value=raw.slice(raw.indexOf(ch)+1,-1);
+     const literals=v=>v.split(/(\$\{(?:[^{}]|\{[^{}]*\})*\})/g);
+     const parts=literals(value);
+     encode=v=>{
+      const next=literals(v);
+      if(next.length!==parts.length||next.some((s,i)=>i%2?s!==parts[i]:/`|\$\{|\\$|<\/script/i.test(s)))throw Error('Сохраните вставки шаблона и обратные кавычки без изменений.');
+      return raw.slice(0,raw.indexOf(ch)+1)+v+ch;
+     };
+    }
+    fields.push({path:path.slice(1),value,start,end:pos,encode});return;
+   }
+   const atom=/^[^,\]}]+/.exec(source.slice(pos));
+   if(!atom)throw Error(bank+' value '+pos);
+   pos+=atom[0].length;fields.push({path:path.slice(1),start,end:pos,value:atom[0].trim()});
+  }
+  try{read([],[])}catch(e){console.warn(e.message);throw Error("Не удалось прочитать раздел "+bank+". Запись остановлена.")}
+ }
+ if(subject==='matan'){
+  const marker='t.n===1?',i=source.indexOf(marker+'"')+marker.length;
+  const str=source.slice(i).match(quoted)?.[0];
+  if(str)add('№1','Формулировка · HTML',i,i+str.length,JSON.parse(str),encodeJSON,'html');
+ }
+ if(subject==='diffeq')for(const m of source.matchAll(/<article class="q"[^>]*\bid="q(k?)(\d+)"[^>]*>[\s\S]*?<\/article>/g)){
+  const key=(m[1]?'К':'СДО ')+m[2],html=m[0];
+  const title=/<h4[^>]*>([\s\S]*?)<\/h4>/.exec(html);
+  if(title){
+   const start=m.index+title.index+title[0].indexOf('>')+1;
+   add(key,'Название',start,start+title[1].length,title[1],v=>v,'title');
+   const attr=/ data-name="([^"]*)"/.exec(html.split('>')[0]);
+   if(attr)cards.get(key).fields[0].attr=[m.index+attr.index+12,attr[1].length];
+  }
+  const segments=[...html.matchAll(/<div class="(f|proof-idea|pf|proof-note-bank)"[^>]*>/g)];
+  const labels={f:'Формулировка','proof-idea':'Идея доказательства',pf:'Доказательство','proof-note-bank':'Сноски'};
+  function block(label,a,b){if(b>a)add(key,label+' · HTML',m.index+a,m.index+b,html.slice(a,b),v=>v,'html')}
+  if(!segments.length)block('Ответ',html.indexOf('</summary>')+10,html.indexOf('</details>'));
+  for(const seg of segments){
+   const a=seg.index+seg[0].length;let depth=1;
+   for(const tag of html.slice(a).matchAll(/<\/?div\b[^>]*>/g)){
+    depth+=tag[0][1]==='/'?-1:1;
+    if(!depth){block(labels[seg[1]],a,a+tag.index);break}
+   }
+  }
+ }
+ return [...cards.values()].map(c=>({...c,title:c.fields.find(f=>/^(Название|Вопрос|Условие|Задание|Кратко|Формулировка|1)$/.test(f.label))?.value||c.fields[0].value}));
+}
+
+function patch(source,subject,cards,edits){
+ const replacements=[];
+ const tags=v=>JSON.stringify(v.match(/<\/?[A-Za-z][\w-]*(?:\s+[^<>]*?)?\/?>/g)||[]);
+ for(const [field,value] of edits){
+  if(!value.trim()&&field.value.trim())throw Error('Пустое поле: '+field.label);
+  if(tags(value)!==tags(field.value)||/<\/?script\b/i.test(value))throw Error('Проверьте HTML в поле «'+field.label+'». Служебные теги должны остаться прежними.');
+  if((value.match(/(?<!\\)\$/g)||[]).length%2!==(field.value.match(/(?<!\\)\$/g)||[]).length%2)throw Error('Непарный $ в поле «'+field.label+'».');
+  if(field.attr){
+   const [start,len]=field.attr;
+   replacements.push([start,start+len,value.replace(/<[^>]*>/g,'').replaceAll('"','&quot;')]);
+  }
+  let clean=value;
+  if(field.markers?.length){
+   const markers=[...field.markers].reverse();let removed=0;
+   clean=value.replace(/⟦\d+⟧/g,(marker,at)=>{
+    const i=markers.findIndex(m=>m.marker===marker);
+    if(i<0)throw Error('Лишняя метка сноски '+marker);
+    const m=markers.splice(i,1)[0];
+    replacements.push([m.start,m.end,String(at-removed)]);removed+=marker.length;return '';
+   });
+   if(markers.length)throw Error('Верните метку сноски '+markers[0].marker+' в текст.');
+  }
+  replacements.push([field.start,field.end,field.encode(clean)]);
+ }
+ let next=source,limit=source.length;
+ for(const [start,end,v] of replacements.sort((a,b)=>b[0]-a[0])){
+  if(end>limit||start<0)throw Error('Пересечение полей. Сохраните изменения отдельно.');
+  next=next.slice(0,start)+v+next.slice(end);limit=start;
+ }
+ const result=scan(next,subject);
+ if(result.length!==cards.length||cards.some((c,i)=>c.key!==result[i].key||c.fields.length!==result[i].fields.length||
+   c.fields.some((f,j)=>(edits.get(f)??f.value)!==result[i].fields[j].value)))throw Error('Структура карточек изменилась. Запись отменена.');
+ return next;
+}
+const encode64=str=>{
+ const bytes=new TextEncoder().encode(str);let binary='';
+ for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
+ return btoa(binary);
+};
+const decode64=str=>new TextDecoder().decode(Uint8Array.from(atob(str),ch=>ch.charCodeAt(0)));
+
+const $=id=>document.getElementById(id);
+let query=new URLSearchParams(location.search),subject=query.get('subject');
+if(location.pathname!=='/study-trainers/session/shared/editor.html'||!Object.hasOwn(banks,subject)||window.top!==window.self){
+ $('status').textContent='Редактор доступен только из учебной сессии.';throw Error('session only');
+}
+const repo='/repos/shafed/study-trainers';let file=subject+'/index.html',endpoint=repo+'/contents/'+file;
+$('back').href='../'+subject+'/';
+$('context').textContent='Учебная сессия  /  '+subject+'  /  main · Стабильная версия не меняется';
+$('login').hidden=false;
+let token='',source='',sha='',cards=[],card,field,busy=false;
+const edits=new Map();
+$('subject').value=subject;
+$('subject').onchange=()=>run(async()=>{
+ const target=$('subject').value;
+ $('subject').value=subject;
+ if(edits.size&&!confirm('Перейти к другому предмету без сохранения изменений?'))return;
+ status('Загрузка…');
+ const path=target+'/index.html',url=repo+'/contents/'+path;
+ const r=await request(url+'?ref=main'),s=decode64(r.content);
+ if(!scan(s,target).length)throw Error('Карточки недоступны');
+ subject=target;file=path;endpoint=url;
+ $('subject').value=target;
+ $('back').href='../'+target+'/';
+ $('context').textContent='Учебная сессия  /  '+target+'  /  main · Стабильная версия не меняется';
+ init(s,r.sha);
+ history.replaceState(null,'','?subject='+target);
+ status('Загружено карточек: '+cards.length);
+});
+function status(msg,bad=false){$('status').className=bad?'error':'';$('status').textContent=msg}
+async function request(path,body){
+ const res=await fetch('https://api.github.com'+path,{method:body?'PUT':'GET',cache:'no-store',redirect:'error',credentials:'omit',
+  headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json','Content-Type':'application/json'},
+  body:body?JSON.stringify(body):undefined});
+ if(!res.ok)throw Error(({401:'Проверьте токен.',403:'Нет прав или превышен лимит GitHub.',404:'Файл недоступен. Проверьте доступ к репозиторию.',409:'В main есть новые изменения. Скопируйте свои правки и перезагрузите страницу.',422:'GitHub отклонил изменение. Проверьте версию файла.'})[res.status]||'GitHub: '+res.status);
+ return res.json();
+}
+async function run(action){
+ if(busy)return;
+ busy=true;$('work').disabled=$('enter').disabled=true;
+ try{await action()}catch(e){status(e.message,true)}
+ finally{busy=false;$('work').disabled=$('enter').disabled=false}
+}
+function selectField(){
+ field=card?.fields[$('field').selectedIndex];
+ $('versions').replaceChildren();
+ $('text').value=edits.get(field)??field?.value??'';
+ for(const id of ['text','inline','block','undo','history'])$(id).disabled=!field;
+ preview();
+}
+function selectCard(index=0){
+ card=cards[$('card').value];
+ $('field').replaceChildren(...(card?.fields||[]).map((f,i)=>new Option(f.label,i)));
+ if(card)$('field').selectedIndex=Math.min(index,card.fields.length-1);
+ selectField();
+}
+const norm=v=>v.toLowerCase().replace(/\s+/g,' ').trim();
+function filter(key,index){
+ const term=norm($('search').value);
+ const opts=[];
+ cards.forEach((c,i)=>{
+  if(!term||norm(c.key+' '+c.fields.map(f=>f.value).join(' ')).includes(term))
+   opts.push(new Option(c.key+' · '+c.title.replace(/<[^>]+>/g,'').slice(0,100),i));
+ });
+ $('card').replaceChildren(...opts);
+ const target=cards.findIndex(c=>c.key===key);
+ if(opts.some(o=>o.value===String(target)))$('card').value=String(target);
+ selectCard(index);
+}
+function init(content,hash,key,index){
+ const data=scan(content,subject);
+ if(!data.length)throw Error('Не найдены карточки.');
+ cards=data;source=content;sha=hash;edits.clear();
+ $('search').value='';filter(key,index);changes();
+}
+function preview(){
+ const box=$('preview'),v=$('text').value;
+ box.textContent=v.replace(/<\/(?:p|li|h\d|div)>|<br\s*\/?>/gi,'\n').replace(/<\/?[A-Za-z][\w-]*(?:\s+[^<>]*?)?\/?>/g,'').replaceAll('&lt;','<').replaceAll('&gt;','>').replaceAll('&amp;','&');
+ $('warn').textContent='';
+ try{renderMathInElement(box,{trust:false,maxExpand:500,maxSize:30,delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],errorCallback:()=>{$('warn').textContent='Проверьте синтаксис LaTeX.'}})}
+ catch{$('warn').textContent='Формулы показаны исходным текстом.'}
+}
+function changes(){
+ $('count').textContent='Изменено полей: '+edits.size;
+ $('reset').disabled=$('save').disabled=!edits.size;
+ const lines=[];
+ for(const [f,v] of edits)lines.push(cards.find(c=>c.fields.includes(f)).key+' · '+f.label+'\nБыло: '+f.value+'\nСтало: '+v);
+ $('changes').textContent=lines.join('\n\n');
+}
+function update(){
+ if(!field)return;
+ const v=$('text').value;
+ if(v===field.value)edits.delete(field);else edits.set(field,v);
+ preview();changes();
+}
+$('text').oninput=update;
+$('search').oninput=()=>filter();
+$('card').onchange=()=>selectCard();
+$('field').onchange=selectField;
+$('undo').onclick=()=>{$('text').value=field.value;update()};
+$('reset').onclick=()=>{if(confirm('Отменить все несохранённые изменения?')){edits.clear();selectField();changes()}};
+for(const [id,d] of [['inline','$'],['block','$$']])$(id).onclick=()=>{
+ const el=$('text'),a=el.selectionStart,b=el.selectionEnd;
+ el.setRangeText(d+el.value.slice(a,b)+d,a,b);el.focus();el.setSelectionRange(a+d.length,b+d.length);update();
+};
+$('enter').onclick=()=>run(async()=>{
+ token=$('token').value.trim();$('token').value='';
+ if(!token.startsWith('github_pat_')){token='';throw Error('Нужен fine-grained token GitHub.')}
+ status('Проверяю доступ…');
+ try{
+  const user=await request('/user');
+  if(user.login.toLowerCase()!=='shafed')throw Error('Редактировать может только shafed.');
+  const data=await request(endpoint+'?ref=main');
+  init(decode64(data.content),data.sha,query.get('card'));
+  const title=query.get('title');
+  if(title){
+   const hit=cards.find(c=>c.fields.some(f=>norm(f.value).startsWith(norm(title))));
+   if(hit)filter(hit.key);
+   else{$('search').value=title.slice(0,16);filter()}
+  }
+  $('login').hidden=true;$('work').hidden=false;status('Загружено карточек: '+cards.length);
+ }catch(e){token='';throw e}
+});
+$('token').onkeydown=e=>{if(e.key==='Enter')$('enter').click()};
+$('save').onclick=()=>run(async()=>{
+ const next=patch(source,subject,cards,edits);
+ const keys=cards.filter(c=>c.fields.some(f=>edits.has(f))).map(c=>c.key).join(', ');
+ if(!confirm('Сохранить в main: '+keys+'? Изменено полей: '+edits.size))return;
+ status('Сохраняю…');
+ const r=await request(endpoint,{message:'[editor] '+subject+': '+keys.slice(0,140),branch:'main',sha,content:encode64(next)});
+ init(next,r.content.sha,card?.key,$('field').selectedIndex);
+ status('Сохранено в main · '+r.commit.sha.slice(0,7)+'. После сборки обновите тренажёр.');
+});
+$('history').onclick=()=>run(async()=>{
+ status('Загружаю историю…');
+ const list=await request(repo+'/commits?sha=main&path='+file+'&per_page=20');
+ const box=$('versions');box.replaceChildren();
+ const select=document.createElement('select'),restore=document.createElement('button');
+ for(const c of list)select.add(new Option(c.commit.author.date.slice(0,10)+' · '+c.sha.slice(0,7)+' · '+c.commit.message.split('\n')[0].slice(0,68),c.sha));
+ restore.textContent='Взять поле из версии';
+ restore.onclick=()=>run(async()=>{
+  const past=await request(endpoint+'?ref='+select.value);
+  const old=scan(decode64(past.content),subject).find(c=>c.key===card.key);
+  const f=old?.fields.find(x=>x.label===field.label);
+  if(!f)throw Error('В этой версии нет такого поля.');
+  if(confirm('Подставить значение из '+select.value.slice(0,7)+' в черновик?\n\n'+f.value.slice(0,350))){
+   $('text').value=f.value;update();status('Проверьте черновик перед сохранением.');
+  }
+ });
+ box.append(select,restore);status('Последние версии файла. Восстановление меняет только выбранное поле.');
+});
+$('logout').onclick=()=>{if(!edits.size||confirm('Выйти без сохранения?')){edits.clear();token='';location.reload()}};
+window.addEventListener('beforeunload',e=>{if(edits.size){e.preventDefault();e.returnValue=''}});
+window.addEventListener('pagehide',()=>{token='';$('token').value='';$('work').hidden=true;$('login').hidden=false});
+</script></body></html>
