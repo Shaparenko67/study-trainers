@@ -3,7 +3,9 @@
 "use strict";
 const $=id=>document.getElementById(id);
 const CONFIG="trainers-cloud-config-v1", SESSION="trainers-cloud-session-v1";
-const GOOGLE_CALLBACK = "google_callback";
+const GOOGLE_CALLBACK = "google_callback"; // One callback address for both providers: it is on Supabase's allow list.
+const PROVIDER = "trainers-cloud-provider-v1", EDITOR_LOGIN = "study-editor:github-login";
+const PROVIDER_NAMES = { google: "Google", github: "GitHub", link: "GitHub" };
 const { config: googleConfig, labels, cleanSnapshot, snapshot, apply, merge, synchronize, loadGoogleAuth } = window.TrainerSync;
 const googleEnabled = Boolean(googleConfig.url && googleConfig.key);
 let googleAuth;
@@ -16,6 +18,7 @@ const saved=read(localStorage,CONFIG,read(localStorage,"du-cloud-config-v1",{}))
 $("url").value=saved.url||"";$("key").value=saved.key||"";
 let session = googleEnabled ? null : read(sessionStorage, SESSION, null);
 let busy = false;
+let githubEnabled = false;
 if ($("google")) $("google").hidden = !googleEnabled;
 $("legacy").hidden = googleEnabled;
 const status=t=>$("status").textContent=t;
@@ -36,18 +39,47 @@ function render(){
    $("google").hidden = !googleEnabled || Boolean(active());
    $("google").disabled = busy || !googleAuth;
  }
+ const linked = Boolean(githubIdentity());
+ $("github").hidden = !githubEnabled || Boolean(active());
+ $("github").disabled = busy || !googleAuth;
+ $("link-github").hidden = !githubEnabled || !active() || linked;
+ $("link-github").disabled = busy;
+ $("github-hint").hidden = !githubEnabled || linked;
+ $("github-hint").textContent = active()
+   ? "Привяжите GitHub, чтобы входить любым из двух способов с одним и тем же прогрессом."
+   : "Уже занимались через Google? Сначала войдите через Google и привяжите GitHub. Иначе вход через GitHub может создать отдельный аккаунт без вашего прогресса.";
  $("summary").textContent="Локальные данные: "+Object.keys(snapshot()).map(k=>labels[k]||"Черновик ДУ").filter((v,i,a)=>a.indexOf(v)===i).join(" · ");
 }
 async function request(path,opt={},token){const c=cfg();const res=await fetch(c.url+path,{...opt,headers:{apikey:c.key,"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{}),...(opt.headers||{})}});const raw=await res.text();let j;try{j=JSON.parse(raw)}catch{j=raw}if(!res.ok)throw Error(j?.msg||j?.message||j?.error_description||("HTTP "+res.status));return j}
 function keep(r,c){if(!r?.access_token||!r?.user?.id)throw Error("Сервер не вернул сессию.");session={...r,project:c.url,expires_at:r.expires_at||Math.floor(Date.now()/1000)+(r.expires_in||3600)};if (!googleEnabled) sessionStorage.setItem(SESSION,JSON.stringify(session));}
-async function startGoogle() {
+function githubIdentity() {
+ return session?.user?.identities?.find(identity => identity.provider === "github");
+}
+
+// The editor opens by itself only after a GitHub sign-in. GitHub still checks the rights there.
+function rememberEditorLogin(provider) {
+ const login = provider === "github" && githubIdentity()?.identity_data?.user_name;
+ if (login) localStorage.setItem(EDITOR_LOGIN, login);
+ else localStorage.removeItem(EDITOR_LOGIN);
+}
+
+// Before the owner turns GitHub on in Supabase the page looks as before.
+async function readProviders() {
+ try { githubEnabled = Boolean((await request("/auth/v1/settings")).external?.github); } catch { githubEnabled = false; }
+}
+
+async function startOAuth(action) {
  const callback = new URL(location.pathname, location.origin);
  callback.searchParams.set(GOOGLE_CALLBACK, "1");
- const { error } = await googleAuth.signInWithOAuth({
-   provider: "google",
-   options: { redirectTo: callback.href },
- });
- if (error) throw error;
+ sessionStorage.setItem(PROVIDER, action);
+ const options = { redirectTo: callback.href };
+ const { error } = action === "link"
+   ? await googleAuth.linkIdentity({ provider: "github", options })
+   : await googleAuth.signInWithOAuth({ provider: action, options });
+ if (error) {
+   if (error.code === "manual_linking_disabled") throw Error("Привязка аккаунтов выключена в настройках Supabase.");
+   throw error;
+ }
 }
 
 async function restoreGoogleSession() {
@@ -55,20 +87,33 @@ async function restoreGoogleSession() {
  const returning = callback.searchParams.has(GOOGLE_CALLBACK);
  const code = callback.searchParams.get("code");
  const providerError = callback.searchParams.get("error_description");
- if (returning) history.replaceState(null, "", callback.pathname);
- googleAuth = await loadGoogleAuth();
+ const errorCode = callback.searchParams.get("error_code");
+ const action = sessionStorage.getItem(PROVIDER);
+ if (returning) {
+   sessionStorage.removeItem(PROVIDER);
+   history.replaceState(null, "", callback.pathname);
+ }
+ [googleAuth] = await Promise.all([loadGoogleAuth(), readProviders()]);
 
- if (returning && !code) throw Error(providerError || "Google не завершил вход. Попробуйте ещё раз.");
+ if (returning && !code) {
+   // A failed link leaves the current sign-in as it was.
+   const { data } = await googleAuth.getSession();
+   if (data.session) keep(data.session, cfg());
+   if (errorCode === "identity_already_exists") throw Error("Этот GitHub уже привязан к другому аккаунту тренажёров. Скачайте резервную копию прогресса и обратитесь к владельцу сайта.");
+   throw Error(providerError || (PROVIDER_NAMES[action] || "Сервис входа") + " не завершил вход. Попробуйте ещё раз.");
+ }
  const { data, error } = returning
    ? await googleAuth.exchangeCodeForSession(code)
    : await googleAuth.getSession();
  if (error) throw error;
  if (data.session) {
    keep(data.session, cfg());
-   status("Вход выполнен. Можно синхронизировать прогресс.");
-   if (returning) await sync();
+   if (returning && action !== "link") rememberEditorLogin(action);
+   status(action === "link" && returning ? "GitHub привязан. Прогресс остался прежним." : "Вход выполнен. Можно синхронизировать прогресс.");
+   if (returning && action !== "link") await sync();
  } else {
-   status("Войдите через Google, чтобы синхронизировать прогресс.");
+   localStorage.removeItem(EDITOR_LOGIN);
+   status(githubEnabled ? "Войдите через Google или GitHub, чтобы синхронизировать прогресс." : "Войдите через Google, чтобы синхронизировать прогресс.");
  }
 }
 
@@ -78,7 +123,7 @@ async function token(){
    if (error) throw error;
    if (!data.session) {
      session = null;
-     throw Error("Сессия истекла. Войдите через Google.");
+     throw Error("Сессия истекла. Войдите снова.");
    }
    keep(data.session, cfg());
    return session.access_token;
@@ -97,7 +142,9 @@ async function sync() {
  }
 }
 async function run(fn){if(busy)return;busy=true;render();try{await fn()}catch(e){status("Ошибка: "+e.message)}finally{busy=false;render()}}
-if ($("google")) $("google").onclick = () => run(startGoogle);
+if ($("google")) $("google").onclick = () => run(() => startOAuth("google"));
+$("github").onclick = () => run(() => startOAuth("github"));
+$("link-github").onclick = () => run(() => startOAuth("link"));
 $("login").onclick = () => run(() => auth(false));
 $("signup").onclick = () => run(() => auth(true));
 $("sync").onclick = () => run(sync);
@@ -105,6 +152,7 @@ $("logout").onclick = () => run(async () => {
  if (googleEnabled) {
    const { error } = await googleAuth.signOut({ scope: "local" });
    if (error) throw error;
+   localStorage.removeItem(EDITOR_LOGIN);
  } else {
    if (active()) await request("/auth/v1/logout", { method: "POST" }, session.access_token);
    sessionStorage.removeItem(SESSION);
@@ -116,7 +164,7 @@ $("backup").onclick=()=>{try{download({version:1,progress:snapshot()},"all-train
 $("import").onchange=async e=>{try{const f=e.target.files[0];if(!f)return;const j=JSON.parse(await f.text());if(j.version!==1)throw Error("Неверная версия файла");const remote=cleanSnapshot(j.progress),local=snapshot();const combined=merge({},local,remote,[],(p,l,r)=>{const a=prompt("Конфликт "+(labels[p[0]]||p[0])+" / "+p.slice(1).join(" → ")+"\n1 — локальные данные, 2 — файл, отмена — прервать","");if(a==="1")return l;if(a==="2")return r;throw Error("Импорт отменён")});apply(cleanSnapshot(combined));status("Прогресс объединён. Откройте тренажёры заново.");render()}catch(err){status(err.message)}finally{e.target.value=""}};
 $("url").oninput = $("key").oninput = render;
 if (googleEnabled) {
- status("Подключаем вход через Google…");
+ status("Подключаем вход…");
  run(restoreGoogleSession);
 } else {
  render();

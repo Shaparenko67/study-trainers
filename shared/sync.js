@@ -70,7 +70,7 @@ function loadGoogleAuth() {
      script.onload = () => resolve(window.supabase);
      script.onerror = () => {
        script.remove();
-       reject(Error("Не удалось загрузить вход через Google."));
+       reject(Error("Не удалось загрузить сервис входа."));
      };
      document.head.append(script);
    }).then(sdk => sdk.createClient(config.url, config.key, {
