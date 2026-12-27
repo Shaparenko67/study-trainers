@@ -2,7 +2,7 @@
 <html lang="ru"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; connect-src https://api.github.com; style-src 'self' 'unsafe-inline'; font-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; connect-src https://api.github.com https://cdrlnohkndbhzfhkwikz.supabase.co; style-src 'self' 'unsafe-inline'; font-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Редактор · Учебная сессия</title>
 <link rel="stylesheet" href="theme.css">
@@ -28,9 +28,8 @@ footer{justify-content:space-between}#changes{white-space:pre-wrap;max-height:28
 <p class="muted" id="context"></p>
 <section id="login" hidden>
 <h2>Вход через GitHub</h2>
-<p>Только для shafed. Создайте <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">fine-grained token</a> с коротким сроком действия. Выберите только shafed/study-trainers → Contents → Read and write.</p>
-<p>Токен отправляется только на api.github.com. Он остаётся в памяти этой вкладки до выхода или перезагрузки. Не пересылайте его в чат.</p>
-<div class="row"><label>Токен GitHub<input type="password" id="token" autocomplete="off" spellcheck="false"></label><button id="enter" class="primary">Открыть редактор</button></div>
+<p>Редактирование доступно владельцу shafed. Доступ действует в этой вкладке.</p>
+<button type="button" class="primary" id="enter">Войти через GitHub</button>
 </section>
 <p id="status" role="status"></p>
 <fieldset id="work" hidden>
@@ -223,7 +222,17 @@ const encode64=str=>{
 const decode64=str=>new TextDecoder().decode(Uint8Array.from(atob(str),ch=>ch.charCodeAt(0)));
 
 const $=id=>document.getElementById(id);
-let query=new URLSearchParams(location.search),subject=query.get('subject');
+const flowKey='study-editor:github:pkce';
+const incoming=new URLSearchParams(location.search);
+const returning=incoming.has('code')||incoming.has('error');
+let flow=null;
+if(returning){
+ try{flow=JSON.parse(sessionStorage.getItem(flowKey))}catch{}
+ sessionStorage.removeItem(flowKey);
+ history.replaceState(null,'',location.pathname);
+}
+let query=returning?new URLSearchParams(flow?.query||'subject=matan'):incoming,subject=query.get('subject');
+if(returning)history.replaceState(null,'','?'+query);
 if(location.pathname!=='/study-trainers/session/shared/editor.html'||!Object.hasOwn(banks,subject)||window.top!==window.self){
  $('status').textContent='Редактор доступен только из учебной сессии.';throw Error('session only');
 }
@@ -247,7 +256,7 @@ $('subject').onchange=()=>run(async()=>{
  $('back').href='../'+target+'/';
  $('context').textContent='Учебная сессия  /  '+target+'  /  main · Стабильная версия не меняется';
  init(s,r.sha);
- history.replaceState(null,'','?subject='+target);
+ query=new URLSearchParams({subject:target});history.replaceState(null,'','?'+query);
  status('Загружено карточек: '+cards.length);
 });
 function status(msg,bad=false){$('status').className=bad?'error':'';$('status').textContent=msg}
@@ -255,7 +264,7 @@ async function request(path,body){
  const res=await fetch('https://api.github.com'+path,{method:body?'PUT':'GET',cache:'no-store',redirect:'error',credentials:'omit',
   headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json','Content-Type':'application/json'},
   body:body?JSON.stringify(body):undefined});
- if(!res.ok)throw Error(({401:'Проверьте токен.',403:'Нет прав или превышен лимит GitHub.',404:'Файл недоступен. Проверьте доступ к репозиторию.',409:'В main есть новые изменения. Скопируйте свои правки и перезагрузите страницу.',422:'GitHub отклонил изменение. Проверьте версию файла.'})[res.status]||'GitHub: '+res.status);
+ if(!res.ok)throw Error(({401:'Срок входа истёк. Скопируйте изменения перед повторным входом.',403:'Нет прав или превышен лимит GitHub.',404:'Файл недоступен. Проверьте доступ к репозиторию.',409:'В main есть новые изменения. Скопируйте свои правки и перезагрузите страницу.',422:'GitHub отклонил изменение. Проверьте версию файла.'})[res.status]||'GitHub: '+res.status);
  return res.json();
 }
 async function run(action){
@@ -326,11 +335,29 @@ for(const [id,d] of [['inline','$'],['block','$$']])$(id).onclick=()=>{
  const el=$('text'),a=el.selectionStart,b=el.selectionEnd;
  el.setRangeText(d+el.value.slice(a,b)+d,a,b);el.focus();el.setSelectionRange(a+d.length,b+d.length);update();
 };
+const redirect='https://shafed.github.io/study-trainers/session/shared/editor.html';
+const base64url=bytes=>btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replaceAll('=','');
+const random=()=>base64url(crypto.getRandomValues(new Uint8Array(32)));
 $('enter').onclick=()=>run(async()=>{
- token=$('token').value.trim();$('token').value='';
- if(!token.startsWith('github_pat_')){token='';throw Error('Нужен fine-grained token GitHub.')}
+ const verifier=random(),state=random();
+ const code_challenge=base64url(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier))));
+ sessionStorage.setItem(flowKey,JSON.stringify({state,verifier,query:query.toString(),time:Date.now()}));
+ const params=new URLSearchParams({client_id:'Iv23lidqQvoQNHZA87rs',redirect_uri:redirect,state,code_challenge,code_challenge_method:'S256',login:'shafed'});
+ location.assign('https://github.com/login/oauth/authorize?'+params);
+});
+if(returning)run(async()=>{
+ if(!flow||!flow.state||flow.state!==incoming.get('state')||Date.now()-flow.time>600000)throw Error('Сессия входа истекла. Войдите снова.');
+ if(!incoming.get('code'))throw Error('Вход отменён.');
  status('Проверяю доступ…');
  try{
+  const result=await fetch('https://cdrlnohkndbhzfhkwikz.supabase.co/functions/v1/study-editor-login',{
+   method:'POST',credentials:'omit',cache:'no-store',redirect:'error',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({code:incoming.get('code'),verifier:flow.verifier})
+  });
+  flow=null;
+  if(!result.ok)throw Error('GitHub не подтвердил доступ ('+result.status+'). Повторите вход с аккаунтом shafed.');
+  token=(await result.json()).access_token;
+  if(!token)throw Error('Не удалось завершить вход.');
   const user=await request('/user');
   if(user.login.toLowerCase()!=='shafed')throw Error('Редактировать может только shafed.');
   const data=await request(endpoint+'?ref=main');
@@ -344,7 +371,7 @@ $('enter').onclick=()=>run(async()=>{
   $('login').hidden=true;$('work').hidden=false;status('Загружено карточек: '+cards.length);
  }catch(e){token='';throw e}
 });
-$('token').onkeydown=e=>{if(e.key==='Enter')$('enter').click()};
+
 $('save').onclick=()=>run(async()=>{
  const next=patch(source,subject,cards,edits);
  const keys=cards.filter(c=>c.fields.some(f=>edits.has(f))).map(c=>c.key).join(', ');
@@ -374,5 +401,5 @@ $('history').onclick=()=>run(async()=>{
 });
 $('logout').onclick=()=>{if(!edits.size||confirm('Выйти без сохранения?')){edits.clear();token='';location.reload()}};
 window.addEventListener('beforeunload',e=>{if(edits.size){e.preventDefault();e.returnValue=''}});
-window.addEventListener('pagehide',()=>{token='';$('token').value='';$('work').hidden=true;$('login').hidden=false});
+window.addEventListener('pagehide',()=>{token='';$('work').hidden=true;$('login').hidden=false});
 </script></body></html>
