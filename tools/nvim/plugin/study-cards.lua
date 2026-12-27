@@ -1,13 +1,13 @@
 -- :Cards [trainer] [card] opens a card, :w saves it to GitHub, :CardsPreview shows it in the browser.
-if vim.g.loaded_study_cards then return end
-vim.g.loaded_study_cards = true
+if _G.StudyCards then return end
+_G.StudyCards = {}
 
 local root = vim.fn.fnamemodify(debug.getinfo(1, 'S').source:sub(2), ':p:h:h')
 local script = vim.fn.fnamemodify(root, ':h') .. '/cards.py'
 vim.opt.runtimepath:append(root) -- for syntax/studycard.vim when this file is loaded with :source
 local subjects = { 'matan', 'diffeq', 'mots', 'electrical', 'java', 'scilab', 'glossary' }
 local cache = (vim.env.XDG_CACHE_HOME or vim.fn.expand('~/.cache')) .. '/study-cards'
-local server
+local previewing = false
 
 local function command(...)
   return { vim.g.study_cards_python or 'python3', script, ... }
@@ -26,12 +26,25 @@ local function run(args, done)
 end
 
 -- What the preview page shows: the text on the screen, saved or not.
+local waiting = false
 local function draft(buf)
-  if not server then return end
-  local lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
-  table.insert(lines, 1, vim.api.nvim_buf_get_name(buf))
-  vim.fn.writefile(lines, cache .. '/preview.tmp')
-  vim.uv.fs_rename(cache .. '/preview.tmp', cache .. '/preview.txt')
+  if not previewing or waiting then return end
+  waiting = true
+  vim.defer_fn(function()
+    waiting = false
+    if vim.api.nvim_get_current_buf() ~= buf then return end
+    local lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
+    local at = vim.api.nvim_win_get_cursor(0)
+    table.insert(lines, 1, vim.json.encode({
+      path = vim.api.nvim_buf_get_name(buf),
+      server = vim.v.servername,
+      line = at[1],
+      col = at[2],
+      height = (vim.fn.winline() - 1) / math.max(1, vim.api.nvim_win_get_height(0)),
+    }))
+    vim.fn.writefile(lines, cache .. '/preview.tmp')
+    vim.uv.fs_rename(cache .. '/preview.tmp', cache .. '/preview.txt')
+  end, 50)
 end
 
 local function save(buf)
@@ -52,25 +65,82 @@ local function save(buf)
   end))
 end
 
-local function open(subject, key)
+local function go_to(part)
+  if not part then return end
+  vim.fn.cursor(1, 1)
+  if vim.fn.search('^<!-- часть ' .. part .. ':', 'cW') > 0 then vim.cmd('normal! jzt') end
+end
+
+-- With kitty's remote control on, bring this window forward after a click in the browser.
+local function raise()
+  local id = vim.env.KITTY_WINDOW_ID
+  if vim.env.KITTY_LISTEN_ON and id then
+    pcall(vim.system, { 'kitten', '@', 'focus-window', '--match', 'id:' .. id })
+  end
+end
+
+-- part is set by the browser button: the card then gets its own tab and leaves the open windows alone.
+local function open(subject, key, part)
+  local name = subject .. ' ' .. key
+  for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+    if vim.b[buf].study_card == name and vim.bo[buf].modified then
+      vim.cmd('tab sbuffer ' .. buf)
+      go_to(part)
+      return say('В карточке есть несохранённые правки. Сохраните их: :w', vim.log.levels.WARN)
+    end
+  end
   run({ 'open', subject, key }, function(path)
-    vim.cmd('noswapfile edit ' .. vim.fn.fnameescape(path)) -- GitHub guards against two editors
+    local fresh = vim.api.nvim_buf_get_name(0) == '' and not vim.bo.modified and vim.bo.buftype == ''
+    -- No swap file: GitHub guards against two editors.
+    vim.cmd('noswapfile ' .. (part and not fresh and 'tab drop ' or 'edit ') .. vim.fn.fnameescape(path))
+    vim.cmd('silent! checktime')
     local buf = vim.api.nvim_get_current_buf()
-    vim.bo[buf].filetype = 'markdown'
-    pcall(vim.treesitter.stop, buf)
-    vim.bo[buf].syntax = 'studycard'
+    vim.b[buf].study_card = name
+    -- Not markdown: a Markdown formatter on save breaks formulas (\, becomes a comma).
+    vim.b[buf].autoformat, vim.b[buf].disable_autoformat = false, true
+    vim.bo[buf].filetype = 'studycard'
     vim.wo.wrap, vim.wo.linebreak = true, true
     local group = vim.api.nvim_create_augroup('study_card_' .. buf, { clear = true })
     vim.api.nvim_create_autocmd('BufWritePost', { group = group, buffer = buf, callback = function() save(buf) end })
-    vim.api.nvim_create_autocmd({ 'TextChanged', 'TextChangedI', 'BufEnter' },
+    vim.api.nvim_create_autocmd({ 'TextChanged', 'TextChangedI', 'BufEnter', 'CursorMoved', 'CursorMovedI' },
       { group = group, buffer = buf, callback = function() draft(buf) end })
-    if vim.g.study_cards_part then -- the part chosen in the browser
-      vim.fn.cursor(1, 1)
-      if vim.fn.search('^<!-- часть ' .. vim.g.study_cards_part .. ':', 'cW') > 0 then vim.cmd('normal! jzt') end
-      vim.g.study_cards_part = nil
-    end
+    vim.api.nvim_create_autocmd('WinScrolled', { group = group, callback = function()
+      if vim.api.nvim_get_current_buf() == buf then draft(buf) end
+    end })
+    go_to(part)
     draft(buf)
+    if part then
+      vim.fn.writefile({ vim.v.servername }, cache .. '/server')
+      say(':w — сохранить на GitHub, :CardsPreview — предпросмотр')
+    end
   end)
+end
+
+-- Called by tools/cards.py for the button on the site.
+function StudyCards.open(subject, key, part)
+  if #vim.api.nvim_list_uis() == 0 and vim.v.vim_did_enter == 1 then return 'no window' end
+  vim.schedule(function()
+    vim.cmd.stopinsert()
+    open(subject, key, part)
+    raise()
+  end)
+  return 'ok'
+end
+
+-- A click in the preview.
+function StudyCards.go(path, line, col)
+  vim.schedule(function()
+    for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+      if vim.api.nvim_buf_get_name(buf) == path then
+        local win = vim.fn.win_findbuf(buf)[1]
+        if win then vim.api.nvim_set_current_win(win) else vim.cmd('tab sbuffer ' .. buf) end
+        pcall(vim.api.nvim_win_set_cursor, 0, { line, col })
+        raise()
+        return
+      end
+    end
+  end)
+  return 'ok'
 end
 
 local function pick(subject)
@@ -99,20 +169,39 @@ end, {
   end,
 })
 
+-- A window of its own, so a tiling window manager puts it beside the terminal.
+-- Another browser: vim.g.study_cards_browser = { 'firefox', '--new-window' }
+local function show(url)
+  local cmd = vim.deepcopy(vim.g.study_cards_browser)
+  if not cmd then
+    for _, name in ipairs({ 'helium-browser', 'helium', 'chromium', 'google-chrome-stable', 'brave' }) do
+      if vim.fn.executable(name) == 1 then
+        cmd = { name, '--new-window' }
+        break
+      end
+    end
+  end
+  if not cmd then return vim.ui.open(url) end
+  table.insert(cmd, url)
+  local ok = pcall(vim.system, cmd, { detach = true, stdout = false, stderr = false })
+  if not ok then vim.ui.open(url) end
+end
+
+-- One preview serves every Neovim. It stops by itself some time after its page is closed.
 vim.api.nvim_create_user_command('CardsPreview', function()
   local url = 'http://127.0.0.1:8765/'
-  if server then return vim.ui.open(url) end
+  local buf = vim.api.nvim_get_current_buf()
   vim.fn.mkdir(cache, 'p')
-  server = vim.system(command('preview'), {
+  vim.system(command('preview'), {
     text = true,
+    detach = true,
     stdout = vim.schedule_wrap(function(_, data)
-      if data and data:find(url, 1, true) then vim.ui.open(url) end
+      if not (data and data:find(url, 1, true)) then return end
+      previewing = true
+      if vim.api.nvim_buf_is_valid(buf) and vim.b[buf].study_card then draft(buf) end
+      show(url)
     end),
   }, vim.schedule_wrap(function(r)
-    server = nil
     if r.code ~= 0 and r.stderr and r.stderr ~= '' then say(r.stderr, vim.log.levels.ERROR) end
   end))
-  if vim.api.nvim_buf_get_name(0):find('study-cards', 1, true) then draft(0) end
 end, {})
-
-vim.api.nvim_create_autocmd('VimLeavePre', { callback = function() if server then server:kill('sigterm') end end })

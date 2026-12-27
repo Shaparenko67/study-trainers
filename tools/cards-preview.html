@@ -10,6 +10,8 @@ main{max-width:860px;margin:0 auto;padding:20px 16px}
 section{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 18px;margin:12px 0;overflow-wrap:anywhere}
 h1{font-size:22px}h2{font-size:14px;color:var(--soft);margin:0 0 8px}
 .chunk{margin:0 0 .7em;white-space:pre-line}.chunk-li{margin-left:1.2em;display:list-item;list-style:disc}.chunk-h{font-weight:700}
+.chunk [data-at],pre [data-at]{cursor:pointer;border-radius:4px}[data-at]:hover{background:var(--tint)}.here{background:var(--selection-bg)!important;color:var(--selection-ink)}
+main{padding-bottom:70vh}
 .tk-note,.problem{color:var(--brick)}pre{white-space:pre-wrap;font:14px/1.6 ui-monospace,monospace}
 </style>
 <main><h1 id="title"></h1><div id="parts"></div></main>
@@ -17,7 +19,7 @@ h1{font-size:22px}h2{font-size:14px;color:var(--soft);margin:0 0 8px}
 <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
 <script src="card-text.js"></script>
 <script>
-let shown=[];
+let shown=[],place='',clicked=false;
 async function refresh(){
  try{
   const card=await (await fetch('card.json')).json(),parts=document.getElementById('parts');
@@ -30,12 +32,29 @@ async function refresh(){
    const box=document.createElement('section'),name=document.createElement('h2'),text=document.createElement('div'),wrong=document.createElement('p');
    name.textContent=f.label;wrong.className='problem';wrong.textContent=f.problem;box.append(name,text,wrong);
    parts.children[i]?parts.children[i].replaceWith(box):parts.append(box);
-   shown[i]=now;
+   shown[i]=now;place='';
    CardText.preview(text,f.value,{plain:f.label.startsWith('Код'),onError:()=>{wrong.textContent||='Проверьте синтаксис LaTeX.'}});
   });
+  // The phrase under the cursor stands at the same height as in the terminal.
+  const now=JSON.stringify([card.title,card.cursor]);
+  if(now===place)return;
+  place=now;
+  document.querySelector('.here')?.classList.remove('here');
+  if(!card.cursor)return;
+  const box=parts.children[card.cursor.part],near=[...box.querySelectorAll('[data-at]')].filter(p=>+p.dataset.at<=card.cursor.at).pop();
+  near?.classList.add('here');
+  if(clicked){clicked=false;return} // the clicked phrase is already before the eyes
+  scrollTo(0,scrollY+(near||box).getBoundingClientRect().top-card.cursor.height*innerHeight);
  }catch{document.getElementById('title').textContent='Предпросмотр остановлен'}
- setTimeout(refresh,400);
+ finally{setTimeout(refresh,120)}
 }
+document.onclick=e=>{
+ const spot=e.target.closest('[data-at]');
+ if(!spot||!getSelection().isCollapsed)return;
+ const part=[...document.getElementById('parts').children].indexOf(spot.closest('section'));
+ clicked=true;
+ fetch('go',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({part,at:+spot.dataset.at})});
+};
 refresh();
 </script>
 </html>
