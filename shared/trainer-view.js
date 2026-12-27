@@ -69,3 +69,48 @@
   }
   window.TrainerView = { mount };
 })();
+
+// The editor lives in a separate tab so the trainers never handle GitHub credentials.
+(() => {
+ const subject=location.pathname.match(/^\/study-trainers\/session\/(matan|diffeq|mots|electrical|java|scilab|glossary)\//)?.[1];
+ if(!subject)return;
+ function mountEditor(){
+  const panel=document.querySelector('.trainer-session');
+  if(!panel||panel.querySelector('[data-edit-card]'))return;
+  function link(label){
+   const el=document.createElement('a');
+   el.textContent=label;el.href='../shared/editor.html?subject='+subject;
+   el.target='_blank';el.rel='noopener noreferrer';el.dataset.editCard='';
+   return el;
+  }
+  panel.append(' · ',link('Редактор'));
+  const selector={matan:'#thcard,#pcard',diffeq:'.prob,#broadCard',mots:'#content article',electrical:'#task',scilab:'#thcard,#tkcard',java:'#practice article,#qPrompt',glossary:'article.card'}[subject];
+  function attach(){
+   for(const node of document.querySelectorAll(selector)){
+    const card=node.id==='qPrompt'?node.closest('article'):node;
+    if(!card||card.querySelector('[data-edit-card]')||!card.children.length)continue;
+    const a=link('✎ Редактировать');
+    a.style.cssText='display:inline-block;margin-top:12px;font-size:14px;color:var(--soft)';
+    const base=a.href;
+    const setTarget=()=>{
+     const heading=card.querySelector('.tag,.ph h3,.meta,h3,h2,.t,#qPrompt')?.textContent.trim()||'';
+     let id='';
+     if(subject==='matan')id=card.querySelector('.tag')?.textContent.split(' ')[0].replace(/^[ДФ]/,'№');
+     if(subject==='diffeq'||subject==='scilab')id=heading.match(/^(?:Задача )?([A-ZА-Я]\d+)/)?.[1].replace(/^Q/,'СДО ');
+     if(subject==='mots')id=heading.match(/(?:^|· )([ТДЗ№]\d+)/)?.[1].replace('№','З');
+     const title=card.querySelector('#qPrompt,#question,.t,h3,h2')?.textContent.trim()||heading;
+     a.href=base+(id?'&card='+encodeURIComponent(id):'&title='+encodeURIComponent(title.slice(0,90)));
+    };
+    setTarget();a.addEventListener('click',setTarget);a.addEventListener('contextmenu',setTarget);
+    card.append(a);
+   }
+  }
+  let pending=false;
+  new MutationObserver(records=>{
+   if(pending||!records.some(r=>[...r.addedNodes].some(n=>n.nodeType===1&&!n.hasAttribute('data-edit-card'))))return;
+   pending=true;requestAnimationFrame(()=>{pending=false;attach()});
+  }).observe(document.body,{childList:true,subtree:true});
+  attach();
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mountEditor,{once:true});else mountEditor();
+})();
