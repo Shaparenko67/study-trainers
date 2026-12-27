@@ -51,12 +51,12 @@ function render(){
  // Supabase still enforces the provider and manual-linking settings.
  $("link-github").hidden = !googleEnabled || !signedIn || linked;
  $("link-github").disabled = busy || !googleAuth;
- $("github-hint").hidden = !googleEnabled || (!signedIn && githubEnabled !== true);
+ $("github-hint").hidden = !googleEnabled || !signedIn;
  $("github-hint").textContent = linked
    ? "GitHub привязан. Прогресс общий при входе через Google и GitHub."
    : signedIn
      ? "Привяжите GitHub, чтобы входить любым из двух способов с одним и тем же прогрессом." + (githubEnabled === true ? "" : githubEnabled === false ? " Сервер пока не подтвердил доступность GitHub; результат привязки проверит Supabase." : " Не удалось проверить доступность GitHub; результат привязки проверит Supabase.")
-     : "Уже занимались через Google? Сначала войдите через Google и привяжите GitHub. Иначе вход через GitHub может создать отдельный аккаунт без вашего прогресса.";
+     : "";
  $("summary").textContent="Локальные данные: "+Object.keys(snapshot()).map(k=>labels[k]||"Черновик ДУ").filter((v,i,a)=>a.indexOf(v)===i).join(" · ");
 }
 async function request(path,opt={},token){const c=cfg();const res=await fetch(c.url+path,{...opt,headers:{apikey:c.key,"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{}),...(opt.headers||{})}});const raw=await res.text();let j;try{j=JSON.parse(raw)}catch{j=raw}if(!res.ok)throw Error(j?.msg||j?.message||j?.error_description||("HTTP "+res.status));return j}
