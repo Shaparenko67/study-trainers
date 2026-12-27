@@ -1,0 +1,25 @@
+# Server-side Study Trainers editor SSO (draft rollout)
+ 
+**Scope:** existing private GitHub App installation for `shafed/study-trainers` (repository ID 1497448477; verified GitHub owner ID 187179572). This backend cannot accept arbitrary GitHub paths, branches, Git refs, or full-file replacements. The only write reconstructs the existing card-field parser's edits from current `main` + matching file SHA. No GitHub bearer is returned to the browser. The ordinary Supabase account / progress data are not changed.
+
+## Deployment prerequisites (owner/admin only)
+
+1. Verify the existing app is private, installed on only `shafed/study-trainers`, Contents read/write and mandatory Metadata read; no additional permissions are requested. Use the existing installation ID. Do not change any existing OAuth redirect or progress policies.
+2. Generate an additional private key for this existing app (do not revoke or overwrite an unrelated key). GitHub downloads an RSA PEM. The broker supports both PKCS#1 (`BEGIN RSA PRIVATE KEY`) and PKCS#8 (`BEGIN PRIVATE KEY`) directly. Protect temporary key files and never log, commit, attach, or message their contents. Upload the private PEM to Supabase Edge Function Secrets using its secure owner UI. Remove temporary copies once secure storage is verified.
+3. Configure these **server-only** secrets:
+   - `STUDY_EDITOR_GITHUB_APP_ID` — existing App ID
+   - `STUDY_EDITOR_GITHUB_INSTALLATION_ID` — verified installation ID
+   - `STUDY_EDITOR_GITHUB_PRIVATE_KEY` — PKCS#1 or PKCS#8 PEM
+   Built-in Supabase `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` are consumed exclusively on the Edge. Never send a service-role key to the browser or store it in source.
+4. Apply `supabase/migrations/20261227_study_editor_session_grants.sql` once through the project SQL editor. It creates a private table, uses read-only checks of managed auth.sessions/auth.identities, and grants RPC execution to service_role only. Do not modify the managed auth tables or grant wider privileges. Verify anon/authenticated cannot execute these RPCs. Reload the PostgREST schema cache if needed.
+5. Deploy new Edge Function `study-editor-broker` with standalone `index.ts` (contains the generated broker and parser; dashboard single-file deployment is enough). For CLI and source review, the same directory also includes broker.js and cards-parser.js; `node tools/build-study-editor-broker.mjs --check` confirms the standalone entry matches both sources. Keep the platform JWT gate enabled; the function also validates the exact bearer against the Auth server. Existing `study-editor-login` remains unchanged during rollout. No real card write is required for verification.
+6. Verify anonymous/forged requests fail closed; authenticated normal Google account with no GitHub session proof has no grant. In the verified owner's existing normal GitHub OAuth callback, pass only the present ordinary GitHub provider OAuth token once to action bind; never send a Google provider token. The broker forwards the proof only to GitHub /user and stores no provider token. It binds the owner to the verified Supabase session_id. Read-only owner `status` and `read` must succeed before frontend cutover. The same Supabase session survives closing/reopening a tab; sign-out/expired or missing session cannot access the broker. A new session that has no proof may require one normal GitHub sign-in; not a separate GitHub App approval.
+7. Only then enable the draft frontend. Stable stays unchanged. After owner verification, retire previous browser-bearer editor flow separately if authorized; never break preexisting progress login.
+
+## Narrow API
+
+Every POST uses the ordinary Supabase user JWT (Authorization Bearer), JSON, exact Pages origin. `status`, `bind` (ordinary GitHub OAuth proof), `revoke`; `read/history/version` (allowlisted trainer subject only; historical SHA must appear in main history); `save` (subject, expectedSha, edits [{key,field,value}]). Field index is the existing zero-based card field. The broker validates grants and live sessions for reads and checks again immediately before a PUT. It rejects new malformed raw HTML; use LaTeX \\lt/\\gt instead of new ambiguous HTML-like sequences. Installation token is memory-only, restricted by repository_ids and explicit Contents write, verified response scope and expiry.
+
+## Tests
+
+`node --test tests/study-editor-broker.test.mjs` uses entirely mocked HTTP and a generated ephemeral RSA test key. No credentials or real GitHub/Supabase writes. The parser snapshot is derived from shared/cards.js with only the IIFE wrapper/export changed; keep it synchronized with later parser changes and run the test suite. Be aware that the private app's key has installation authority: restrict secret access, rotate the new key if exposed, never grant new repos/permissions. To roll back, first disable the new function or frontend cutover, then revoke only the newly added App key if desired; do not remove a working unrelated key or delete progress.
