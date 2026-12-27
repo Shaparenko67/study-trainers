@@ -18,6 +18,8 @@ import re
 import shutil
 import subprocess
 import sys
+import threading
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -29,6 +31,7 @@ BRANCH = os.environ.get("STUDY_CARDS_BRANCH", "main")
 API = "https://api.github.com"
 CACHE = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "study-cards"
 PORT = 8765
+IDLE = 600  # seconds without a request
 
 BANKS = {
     "matan": "T P PROOF_IDEAS ANSWER_CHECKLIST", "diffeq": "P S X", "mots": "rows optimizationMethods",
@@ -466,7 +469,7 @@ def open_card(subject, key):
     _, _, cards = fetch(subject)
     card = find(cards, key)
     CACHE.mkdir(parents=True, exist_ok=True)
-    path = CACHE / (subject + "-" + re.sub(r"[^\w-]+", "_", card.key) + ".md")
+    path = CACHE / (subject + "-" + re.sub(r"[^\w-]+", "_", card.key) + ".card")
     if path.exists() and base_path(path).exists():
         try:
             unsaved = from_text(to_units(path.read_text(encoding="utf-8"))) != from_text(read_base(path)["text"])
@@ -476,7 +479,9 @@ def open_card(subject, key):
             print("Здесь остались правки, которых нет на GitHub. Чтобы начать заново, удалите этот файл.", file=sys.stderr)
             return path
     write_base(path, subject, card)
-    path.write_text(from_units(to_text(subject, card)), encoding="utf-8", newline="\n")
+    text = from_units(to_text(subject, card))
+    if not path.exists() or path.read_text(encoding="utf-8") != text:
+        path.write_text(text, encoding="utf-8", newline="\n")
     return path
 
 
@@ -522,29 +527,63 @@ def save(path):
 
 # --- preview ---------------------------------------------------------------------------------
 
+def shown():
+    """What Neovim shows: a line about the cursor, the text, and where each part of it starts."""
+    head, text = (CACHE / "preview.txt").read_text(encoding="utf-8").split("\n", 1)
+    text, places = to_units(text), []
+    found = list(PART.finditer(text))
+    for m, n in zip(found, found[1:] + [None]):
+        body = text[m.end():n.start() if n else len(text)]
+        places.append((m.end() + len(body) - len(body.lstrip()), m.start()))
+    return json.loads(head), text, places
+
+
+def cursor(head, text, places):
+    """The part under the cursor and the offset in it, counted as in the page."""
+    lines = text.split("\n")
+    line = max(0, min(head["line"], len(lines)) - 1)
+    before = from_units(lines[line]).encode("utf-8")[:head["col"]].decode("utf-8", "ignore")
+    at = sum(len(x) + 1 for x in lines[:line]) + len(to_units(before))
+    part = max((i for i, (_, start) in enumerate(places) if start <= at), default=None)
+    return None if part is None else {"part": part, "at": max(0, at - places[part][0]), "height": head["height"]}
+
+
 def draft():
     """The text the editor shows right now, with the same checks as on saving."""
     try:
-        path, text = (CACHE / "preview.txt").read_text(encoding="utf-8").split("\n", 1)
-        base = read_base(Path(path))
-        parts, labels = from_text(text), [m[0][5:-4].split(": ", 1)[1] for m in PART.finditer(text.replace("\r", ""))]
+        head, text, places = shown()
+        base = read_base(Path(head["path"]))
+        parts, labels = from_text(text), [m[0].rstrip()[5:-4].split(": ", 1)[1] for m in PART.finditer(text)]
         fields = []
         for label, (i, value) in zip(labels, parts.items()):
-            old = Field(label, 0, 0, from_units(base["values"][i - 1]), None)
+            old = Field(label, 0, 0, base["values"][i - 1], None)
             old.markers = [{"marker": m} for m in NOTE.findall(old.value)] if base["subject"] == "matan" else []
-            fields.append({"label": label, "value": value, "problem": problem(old, full(old, value))})
-        return {"title": f"{base['subject']} · {base['key']}", "fields": fields}
-    except (OSError, ValueError, IndexError):
+            fields.append({"label": label, "value": from_units(value), "problem": problem(old, full(old, value))})
+        return {"title": f"{base['subject']} · {base['key']}", "fields": fields, "cursor": cursor(head, text, places)}
+    except (OSError, ValueError, IndexError, KeyError):
         return {"title": "Откройте карточку в Neovim", "fields": []}
     except CardError as e:
         return {"title": str(e), "fields": []}
+
+
+def go_to(part, at):
+    """A click in the page: put the cursor of that Neovim on the same place."""
+    head, text, places = shown()
+    before = text[:places[part][0] + at].split("\n")
+    column = len(from_units(before[-1]).encode("utf-8", "ignore"))
+    quote = lambda v: "'" + str(v).replace("'", "''") + "'"
+    ask = f"luaeval('StudyCards.go(_A[1], _A[2], _A[3])', [{quote(head['path'])}, {len(before)}, {column}])"
+    subprocess.run(["nvim", "--server", head["server"], "--remote-expr", ask], capture_output=True, timeout=3)
 
 
 class Preview(http.server.BaseHTTPRequestHandler):
     FILES = {"/": ("tools/cards-preview.html", "text/html"), "/card-text.js": ("shared/card-text.js", "text/javascript"),
              "/theme.css": ("shared/theme.css", "text/css")}
 
+    asked = time.monotonic()
+
     def do_GET(self):
+        Preview.asked = time.monotonic()
         if self.path == "/card.json":
             body, kind = json.dumps(draft(), ensure_ascii=False).encode("utf-8", "replace"), "application/json"
         elif self.path in self.FILES:
@@ -558,16 +597,50 @@ class Preview(http.server.BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def do_POST(self):
+        # Another site can neither set this type without asking nor use this host name.
+        size = int(self.headers.get("Content-Length") or 0)
+        if (self.path, self.headers.get("Content-Type"), self.headers.get("Host")) != (
+                "/go", "application/json", f"127.0.0.1:{PORT}") or size > 200:
+            return self.send_error(403)
+        try:
+            place = json.loads(self.rfile.read(size))
+            go_to(abs(int(place["part"])), abs(int(place["at"])))
+        except (OSError, ValueError, TypeError, KeyError, IndexError, subprocess.SubprocessError):
+            return self.send_error(409)
+        self.send_response(204)
+        self.end_headers()
+
     def log_message(self, *args):
         pass
 
 
+class PreviewServer(http.server.ThreadingHTTPServer):
+    allow_reuse_address = os.name != "nt"  # on Windows it would let two programs share the port
+    daemon_threads = True
+
+
 def preview():
     try:
-        server = http.server.ThreadingHTTPServer(("127.0.0.1", PORT), Preview)
+        server = PreviewServer(("127.0.0.1", PORT), Preview)
     except OSError:
-        raise CardError(f"Порт {PORT} занят. Возможно, предпросмотр уже открыт: http://127.0.0.1:{PORT}/")
+        try:
+            with urllib.request.urlopen(f"http://127.0.0.1:{PORT}/card.json", timeout=3) as answer:
+                ours = "fields" in json.load(answer)
+        except (OSError, ValueError):
+            ours = False
+        if not ours:
+            raise CardError(f"Порт {PORT} занят другой программой.")
+        return print(f"http://127.0.0.1:{PORT}/")
     print(f"http://127.0.0.1:{PORT}/", flush=True)
+
+    # An open page asks all the time, a hidden one at least once a minute.
+    def stop_when_unused():
+        while time.monotonic() - Preview.asked < IDLE:
+            time.sleep(5)
+        server.shutdown()
+
+    threading.Thread(target=stop_when_unused, daemon=True).start()
     server.serve_forever()
 
 
@@ -604,26 +677,48 @@ def install(terminal=None):
     return f"Готово. Кнопка на сайте откроет Neovim в {terminal}."
 
 
-def nvim_command(url):
+def nvim_lua(url):
     """Any web page can send such an address, so only a trainer, a plain card key and a number pass."""
     m = re.fullmatch(r"study-cards://([a-z]+)/([^/]+)/([0-9]{1,3})/?", url)
     key = urllib.parse.unquote(m[2]) if m else ""
     if not m or m[1] not in BANKS or not re.fullmatch(r"[\w№ .-]{1,60}", key):
         raise CardError("Неверный адрес карточки.")
     plugin = ROOT / "tools/nvim/plugin/study-cards.lua"
-    return ["nvim", "-c", f"lua dofile({json.dumps(str(plugin), ensure_ascii=False)})",
-            "-c", f"let g:study_cards_part = {int(m[3])}", "-c", f"Cards {m[1]} {key}"]
+    quote = lambda s: json.dumps(s, ensure_ascii=False)
+    return f"dofile({quote(str(plugin))}) ", f"StudyCards.open({quote(m[1])}, {quote(key)}, {int(m[3])})"
+
+
+def running_nvim():
+    """Sockets of running Neovims: the one used last, then from the newest."""
+    run = Path(os.environ.get("XDG_RUNTIME_DIR") or "/nonexistent")
+    found = [*run.glob("nvim.*"), *Path("/tmp").glob(f"nvim.{os.environ.get('USER', '')}/*/nvim.*")]
+    found = sorted((p for p in found if p.is_socket()), key=lambda p: -p.stat().st_mtime)
+    try:
+        last = (CACHE / "server").read_text(encoding="utf-8").strip()
+    except OSError:
+        last = ""
+    return sorted(map(str, found), key=lambda p: p != last)
 
 
 def open_url(url):
-    command = nvim_command(url)
+    load, call = nvim_lua(url)
     try:
         config = json.loads(CONFIG.read_text(encoding="utf-8"))
     except OSError:
         raise CardError("Сначала выполните cards.py install.")
     terminal = config["terminal"]
     os.environ["PATH"] = config["path"]
-    subprocess.Popen([terminal, *TERMINALS.get(Path(terminal).name, ["-e"]), *command], start_new_session=True)
+    ask = "luaeval('" + f"(function() {load}return {call} end)()".replace("'", "''") + "')"
+    for server in running_nvim():
+        try:
+            answer = subprocess.run(["nvim", "--server", server, "--remote-expr", ask],
+                                    capture_output=True, text=True, timeout=3)
+        except subprocess.TimeoutExpired:
+            continue
+        if (answer.stdout + answer.stderr).strip() == "ok":
+            return
+    subprocess.Popen([terminal, *TERMINALS.get(Path(terminal).name, ["-e"]), "nvim", "-c", f"lua {load}{call}"],
+                     start_new_session=True)
 
 
 def main(argv):
