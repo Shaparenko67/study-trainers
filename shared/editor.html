@@ -43,7 +43,7 @@ footer{justify-content:space-between}#changes{white-space:pre-wrap;max-height:28
 <p class="muted" id="context"></p>
 <section id="login" hidden>
 <h2>Вход через GitHub</h2>
-<p>Редактирование доступно владельцу shafed. Доступ действует в этой вкладке.</p>
+<p>Редактирование доступно владельцу shafed. Подготовьте доступ в <a href="../account/">аккаунте учебной сессии</a>, затем откройте редактор в той же вкладке.</p>
 <button type="button" class="primary" id="enter">Войти через GitHub</button><p class="muted">Вход сохраняется в этой вкладке до закрытия, выхода или истечения срока доступа.</p>
 </section>
 <p id="status" role="status"></p>
@@ -78,6 +78,7 @@ python3 ~/study-trainers/tools/cards.py install</pre>
 <script src="vendor/katex-0.16.9/contrib/auto-render.min.js"></script>
 <script src="cards.js?v=1"></script>
 <script src="card-text.js?v=2"></script>
+<script src="editor-auth.js?v=1"></script>
 <script>
 'use strict';
 
@@ -90,29 +91,8 @@ const encode64=str=>{
 const decode64=str=>new TextDecoder().decode(Uint8Array.from(atob(str),ch=>ch.charCodeAt(0)));
 
 const $=id=>document.getElementById(id);
-const flowKey='study-editor:github:pkce';
-const sessionKey='study-editor:github:tab-session';
-const loginKey='study-editor:github-login',autoKey='study-editor:github:auto',autoDisabledKey='study-editor:github:auto-disabled',nvimKey='study-editor:nvim-ready'; // The first one is set by account/account.js.
-const SESSION_MAX_MS=8*60*60*1000;
-function canAutoEnter(){
- try{
-  const hint=JSON.parse(localStorage.getItem(loginKey)||'null');
-  return hint?.provider==='github'&&hint.login==='shafed'&&typeof hint.uid==='string'&&hint.uid.length>0
-   &&!localStorage.getItem(autoDisabledKey)&&!sessionStorage.getItem(autoKey);
- }catch{return false}
-}
-function blockAuto(){try{localStorage.setItem(autoDisabledKey,'1')}catch{};sessionStorage.setItem(autoKey,'1')}
-function allowAuto(){try{localStorage.removeItem(autoDisabledKey)}catch{}}
-function clearEditorSession(){try{sessionStorage.removeItem(sessionKey)}catch{}}
-function rememberEditorSession(value,expiresIn){
- const ttl=Number(expiresIn),now=Date.now();
- const expiry=now+Math.min(SESSION_MAX_MS,Number.isFinite(ttl)&&ttl>0?ttl*1000:SESSION_MAX_MS);
- try{sessionStorage.setItem(sessionKey,JSON.stringify({token:value,expiry}))}catch{}
-}
-function readEditorSession(){
- try{const item=JSON.parse(sessionStorage.getItem(sessionKey));if(item&&typeof item.token==='string'&&item.token&&Number.isFinite(item.expiry)&&item.expiry>Date.now()&&item.expiry<=Date.now()+SESSION_MAX_MS)return item.token}catch{}
- clearEditorSession();return '';
-}
+const {flowKey,autoKey,clearEditorSession,rememberEditorSession,readEditorSession,blockAuto,begin,returnToAccount}=window.StudyEditorAuth;
+const nvimKey='study-editor:nvim-ready';
 const incoming=new URLSearchParams(location.search);
 const returning=incoming.has('code')||incoming.has('error');
 let flow=null;
@@ -298,24 +278,21 @@ for(const [id,d] of [['inline','$'],['block','$$']])$(id).onclick=()=>{
  const el=$('text'),a=el.selectionStart,b=el.selectionEnd;
  el.setRangeText(d+el.value.slice(a,b)+d,a,b);el.focus();el.setSelectionRange(a+d.length,b+d.length);update();
 };
-const redirect='https://shafed.github.io/study-trainers/session/shared/editor.html';
-const base64url=bytes=>btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replaceAll('=','');
-const random=()=>base64url(crypto.getRandomValues(new Uint8Array(32)));
-const enter=(manual=false)=>run(async()=>{
- if(manual)allowAuto();
+const enter=()=>run(async()=>{
  $('login').hidden=true;
- sessionStorage.setItem(autoKey,'1');
  status('Открываю GitHub…');
- const verifier=random(),state=random();
- const code_challenge=base64url(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier))));
- sessionStorage.setItem(flowKey,JSON.stringify({state,verifier,query:query.toString(),time:Date.now()}));
- const params=new URLSearchParams({client_id:'Iv23lidqQvoQNHZA87rs',redirect_uri:redirect,state,code_challenge,code_challenge_method:'S256',login:'shafed'});
- location.assign('https://github.com/login/oauth/authorize?'+params);
+ await begin({query:query.toString(),manual:true});
 });
-$('enter').onclick=()=>enter(true);
-async function openAuthenticatedEditor(){
+$('enter').onclick=enter;
+async function assertEditorOwner(){
  const user=await request('/user');
- if(user.login.toLowerCase()!=='shafed'){blockAuto();throw Error('Редактировать может только shafed.')}
+ if(typeof user.login!=='string'||user.login.toLowerCase()!=='shafed'){
+  clearEditorSession();token='';blockAuto();throw Error('Редактировать может только shafed.');
+ }
+}
+async function openAuthenticatedEditor(){
+ // Reading a public card with a current bearer requires no second OAuth/user check.
+ // All writes still call assertEditorOwner and GitHub enforces repository permissions.
  const data=await request(endpoint+'?ref=main');
  init(decode64(data.content),data.sha,query.get('card'));
  const title=query.get('title');
@@ -329,8 +306,9 @@ async function openAuthenticatedEditor(){
 }
 if(returning)run(async()=>{
  if(!flow||!flow.state||flow.state!==incoming.get('state')||Date.now()-flow.time>600000)throw Error('Сессия входа истекла. Войдите снова.');
- if(!incoming.get('code')){blockAuto();throw Error('Вход отменён.')}
- status('Проверяю доступ…');
+ const back=flow.returnToAccount===true;
+ if(!incoming.get('code')){blockAuto();if(back){returnToAccount('denied');return}throw Error('Вход отменён.')}
+ status('Подготавливаю доступ GitHub…');
  try{
   const result=await fetch('https://cdrlnohkndbhzfhkwikz.supabase.co/functions/v1/study-editor-login',{
    method:'POST',credentials:'omit',cache:'no-store',redirect:'error',headers:{'Content-Type':'application/json'},
@@ -341,19 +319,18 @@ if(returning)run(async()=>{
   const credentials=await result.json();
   token=credentials.access_token;
   if(!token)throw Error('Не удалось завершить вход.');
-  await openAuthenticatedEditor();
+  await assertEditorOwner();
   rememberEditorSession(token,credentials.expires_in);
- }catch(e){token='';clearEditorSession();throw e}
+  if(back){returnToAccount('ok');return}
+  await openAuthenticatedEditor();
+ }catch(e){token='';clearEditorSession();if(back){returnToAccount('error');return}throw e}
 });
 else {
  const stored=readEditorSession();
  if(stored)run(async()=>{
-  token=stored;status('Проверяю сохранённый вход…');
+  token=stored;status('Загружаю карточки…');
   try{await openAuthenticatedEditor()}catch(e){token='';clearEditorSession();throw e}
  });
- // The verified account hint starts the separate GitHub App PKCE flow automatically.
- // The first grant can require consent. Refusal or logout blocks future auto-start.
- else if(canAutoEnter())enter();
  else $('login').hidden=false;
 }
 
@@ -362,6 +339,7 @@ $('save').onclick=()=>run(async()=>{
  const keys=cards.filter(c=>c.fields.some(f=>edits.has(f))).map(c=>c.key).join(', ');
  if(!confirm('Сохранить в main: '+keys+'? Изменено полей: '+edits.size))return;
  status('Сохраняю…');
+ await assertEditorOwner();
  const r=await request(endpoint,{message:'[editor] '+subject+': '+keys.slice(0,140),branch:'main',sha,content:encode64(next)});
  init(next,r.content.sha,card?.key,part);
  status('Сохранено в main · '+r.commit.sha.slice(0,7)+'. После сборки обновите тренажёр.');
