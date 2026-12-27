@@ -1,0 +1,597 @@
+#!/usr/bin/env python3
+"""Edit trainer cards in your own text editor and save them to main on GitHub.
+
+  cards.py list SUBJECT          cards of a trainer: key, tab, title
+  cards.py open SUBJECT KEY      write the card to a text file and print its path
+  cards.py save FILE             check the file and commit the changed parts
+  cards.py preview               serve a live preview of the card on this computer
+
+GitHub access comes from GH_TOKEN, GITHUB_TOKEN or `gh auth login`.
+The parsing below is the Python twin of shared/cards.js: change both together.
+"""
+import base64
+import http.server
+import json
+import os
+import re
+import subprocess
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+REPO = os.environ.get("STUDY_CARDS_REPO", "shafed/study-trainers")
+BRANCH = os.environ.get("STUDY_CARDS_BRANCH", "main")
+API = "https://api.github.com"
+CACHE = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "study-cards"
+PORT = 8765
+
+BANKS = {
+    "matan": "T P PROOF_IDEAS ANSWER_CHECKLIST", "diffeq": "P S X", "mots": "rows optimizationMethods",
+    "java": "Q JAVA_BASICS QUIZ COURSE_QUIZ", "electrical": "BANK REF", "scilab": "TH TK CHEAT CODE",
+    "glossary": "ITEMS",
+}
+NAMES = {
+    "refs": "Источник", "extra": "Дополнение", "deps": "Что нужно знать", "t": "Название", "s": "Формулировка",
+    "p": "Доказательство", "q": "Задание", "cond": "Условие", "steps": "Решение", "title": "Название",
+    "source": "Источник", "short": "Кратко", "prompt": "Вопрос", "options": "Ответы", "body": "Пояснение",
+    "notes": "Сноски", "plan": "План", "a": "Ответ", "desc": "Описание", "hint": "Подсказка", "answer": "Ответ",
+    "proof": "Доказательство", "label": "Текст", "ref": "Определение", "ru": "Перевод",
+}
+SKIP = {"id", "n", "g", "group", "tr", "type", "img", "image", "url", "key", "kind"}
+TAG = re.compile(r"</?[A-Za-z][A-Za-z0-9_-]*(?:\s+[^<>]*?)?/?>")
+DOLLAR = re.compile(r"(?<!\\)\$")
+NOTE = re.compile(r"⟦[0-9]+⟧")
+INSERT = re.compile(r"(\$\{(?:[^{}]|\{[^{}]*\})*\})")
+TITLE = re.compile(r"(Название|Вопрос|Условие|Задание|Кратко|Формулировка|1)")
+
+
+class CardError(Exception):
+    pass
+
+
+# Footnote positions count UTF-16 units, as JavaScript does.
+def to_units(text):
+    raw = text.encode("utf-16-le", "surrogatepass")
+    return "".join(chr(raw[i] | raw[i + 1] << 8) for i in range(0, len(raw), 2)) if any(ord(c) > 0xFFFF for c in text) else text
+
+
+def from_units(text):
+    return text.encode("utf-16-le", "surrogatepass").decode("utf-16-le")
+
+
+class Field:
+    def __init__(self, label, start, end, value, encode):
+        self.label, self.start, self.end, self.value, self.encode = label, start, end, value, encode
+        self.markers, self.attr = [], None
+
+
+class Card:
+    def __init__(self, key):
+        self.key, self.fields = key, []
+
+    @property
+    def title(self):
+        return next((f.value for f in self.fields if TITLE.fullmatch(f.label) and f.value), self.fields[0].value)
+
+
+def encode_json(value):
+    return json.dumps(value, ensure_ascii=False).replace("<", "\\u003c")
+
+
+def template_encoder(raw, value):
+    parts, head = INSERT.split(value), raw[:raw.index("`") + 1]
+
+    def encode(new):
+        now = INSERT.split(new)
+        if len(now) != len(parts) or any(
+            s != parts[i] if i % 2 else re.search(r"`|\$\{|\\\Z|</script", s, re.I) for i, s in enumerate(now)
+        ):
+            raise CardError("Сохраните вставки шаблона и обратные кавычки без изменений.")
+        return head + new + "`"
+
+    return encode
+
+
+class Reader:
+    """Reads one literal data bank. Never executes a trainer."""
+
+    def __init__(self, source, bank, pos, on_item):
+        self.s, self.bank, self.pos, self.on_item = source, bank, pos, on_item
+
+    def fail(self, what):
+        raise CardError(f"Не удалось прочитать раздел {self.bank} ({what}, {self.pos}). Запись остановлена.")
+
+    def skip(self):
+        s = self.s
+        while self.pos < len(s):
+            if s[self.pos].isspace():
+                self.pos += 1
+            elif s.startswith("//", self.pos):
+                self.pos = s.find("\n", self.pos) + 1 or len(s)
+            elif s.startswith("/*", self.pos):
+                stop = s.find("*/", self.pos + 2)
+                if stop < 0:
+                    self.fail("comment")
+                self.pos = stop + 2
+            else:
+                break
+
+    def at(self):
+        return self.s[self.pos] if self.pos < len(self.s) else ""
+
+    def read(self, path, fields):
+        s = self.s
+        self.skip()
+        ch = self.at()
+        if ch and ch in "[{":
+            close = "}" if ch == "{" else "]"
+            self.pos += 1
+            self.skip()
+            index = 0
+            while self.pos < len(s) and self.at() != close:
+                prop, index = index, index + 1
+                if ch == "{":
+                    m = re.compile(r"""(?:"([^"]+)"|'([^']+)'|([A-Za-z0-9_$]+))\s*:""").match(s, self.pos)
+                    if not m:
+                        self.fail("key")
+                    prop, self.pos = m[1] or m[2] or m[3], m.end()
+                inner = fields if path else []
+                self.read(path + [prop], inner)
+                if not path:
+                    self.on_item(prop, inner)
+                self.skip()
+                if self.at() == ",":
+                    self.pos += 1
+                    self.skip()
+                elif self.at() != close:
+                    self.fail("separator")
+            self.pos += 1
+            return
+        start = self.pos
+        if s.startswith("R`", self.pos):
+            self.pos += 1
+            ch = "`"
+        if ch and ch in "\"'`":
+            self.pos += 1
+            depth = 0
+            while self.pos < len(s):
+                c = s[self.pos]
+                if c == "\\":
+                    self.pos += 2
+                    continue
+                if ch == "`" and s.startswith("${", self.pos):
+                    depth += 1
+                    self.pos += 2
+                    continue
+                if depth and c == "}":
+                    depth -= 1
+                if not depth and self.at() == ch:
+                    break
+                self.pos += 1
+            if self.pos >= len(s):
+                self.fail("string")
+            self.pos += 1
+            raw, encode = s[start:self.pos], encode_json
+            try:
+                if ch == '"':
+                    value = json.loads(raw)
+                elif ch == "'":
+                    value = json.loads('"' + raw[1:-1].replace("\\'", "'").replace('"', '\\"') + '"')
+                else:
+                    value = raw[raw.index("`") + 1:-1]
+                    encode = template_encoder(raw, value)
+            except ValueError:
+                self.fail("string")
+            fields.append({"path": path[1:], "value": value, "start": start, "end": self.pos, "encode": encode})
+            return
+        atom = re.compile(r"[^,\]}]+").match(s, self.pos)
+        if not atom:
+            self.fail("value")
+        self.pos = atom.end()
+        fields.append({"path": path[1:], "value": atom[0].strip(), "start": start, "end": self.pos, "encode": None})
+
+
+def scan(source, subject):
+    cards = {}
+
+    def add(key, label, start, end, value, encode):
+        field = Field(label, start, end, value, encode)
+        cards.setdefault(key, Card(key)).fields.append(field)
+        return field
+
+    def take(bank, prop, items):
+        ident = next((f["value"] for f in items if len(f["path"]) == 1 and f["path"][0] in ("id", "n")), None)
+        if bank == "rows":
+            ident = items[0]["value"]
+        if bank == "T":
+            key = f"№{ident}"
+        elif bank in ("PROOF_IDEAS", "ANSWER_CHECKLIST"):
+            key = f"№{prop}"
+        elif bank == "optimizationMethods":
+            key = f"Метод {prop}"
+        elif bank == "CODE":
+            key = prop
+        elif ident and bank not in ("QUIZ", "COURSE_QUIZ"):
+            key = ident
+        else:
+            key = f"{bank} {ident or int(prop) + 1}"
+        for item in items:
+            path = item["path"]
+            first = path[0] if path else None
+            if not item["encode"] or first in SKIP or bank == "rows" and first == 0:
+                continue
+            if bank == "T" and ident == "1" and first == "s":
+                continue
+            if bank in ("PROOF_IDEAS", "ANSWER_CHECKLIST") and key not in cards:
+                continue
+            words = [{"PROOF_IDEAS": "Идея доказательства", "ANSWER_CHECKLIST": "Самопроверка", "CODE": "Код"}.get(bank)]
+            for i, x in enumerate(path):
+                if i == 0 and bank == "rows":
+                    row = ["", "", "Условие" if key.startswith("З") else "Вопрос", "Подсказка", "Ответ", "Название", "Учебник", "Тема"]
+                    words.append(x < len(row) and row[x] or f"Часть {x}")
+                else:
+                    words.append(NAMES.get(x) or (str(x + 1) if isinstance(x, int) else x))
+            field = add(key, " · ".join(filter(None, words)), item["start"], item["end"], item["value"], item["encode"])
+            if bank == "T" and first == "p":
+                notes = [t for t in items if t["path"][0] == "notes" and len(t["path"]) > 2
+                         and t["path"][2] in ("at", "alsoAt") and re.fullmatch("[0-9]+", t["value"])]
+                field.markers = sorted(({**t, "marker": f"⟦{t['path'][1] + 1}⟧"} for t in notes), key=lambda t: -int(t["value"]))
+                for m in field.markers:
+                    at = int(m["value"])
+                    field.value = field.value[:at] + m["marker"] + field.value[at:]
+
+    for bank in BANKS[subject].split():
+        found = re.search(r"(?:\bconst\s+|,)\s*" + bank + r"\s*=\s*(?=[\[{])", source)
+        if found:
+            Reader(source, bank, found.end(), lambda prop, items, bank=bank: take(bank, prop, items)).read([], [])
+
+    if subject == "matan":
+        marker = "t.n===1?"
+        i = source.find(marker + '"') + len(marker)
+        m = re.compile(r'"(?:\\.|[^"\\])*"', re.S).match(source, i)
+        if m:
+            add("№1", "Формулировка · HTML", i, m.end(), json.loads(m[0]), encode_json)
+
+    if subject == "diffeq":
+        same = lambda v: v
+        for m in re.finditer(r'<article class="q"[^>]*\bid="q(k?)([0-9]+)"[^>]*>[\s\S]*?</article>', source):
+            key, html, base = ("К" if m[1] else "СДО ") + m[2], m[0], m.start()
+            title = re.search(r"<h4[^>]*>([\s\S]*?)</h4>", html)
+            if title:
+                field = add(key, "Название", base + title.start(1), base + title.end(1), title[1], same)
+                attr = re.search(r' data-name="([^"]*)"', html.split(">")[0])
+                if attr:
+                    field.attr = (base + attr.start(1), base + attr.end(1))
+            segments = list(re.finditer(r'<div class="(f|proof-idea|pf|proof-note-bank)"[^>]*>', html))
+            labels = {"f": "Формулировка", "proof-idea": "Идея доказательства", "pf": "Доказательство", "proof-note-bank": "Сноски"}
+
+            def block(label, a, b):
+                if b > a:
+                    add(key, label + " · HTML", base + a, base + b, html[a:b], same)
+
+            if not segments:
+                block("Ответ", html.find("</summary>") + 10, html.find("</details>"))
+            for seg in segments:
+                depth = 1
+                for tag in re.compile(r"</?div\b[^>]*>").finditer(html, seg.end()):
+                    depth += -1 if tag[0][1] == "/" else 1
+                    if not depth:
+                        block(labels[seg[1]], seg.end(), tag.start())
+                        break
+    return list(cards.values())
+
+
+def short(value):
+    """Tags without attributes: that is what people edit. full() puts the attributes back."""
+    return TAG.sub(lambda m: re.sub(r"\s[\s\S]*?(/?>)\Z", r"\1", m[0]), value)
+
+
+def full(field, text):
+    was = iter(TAG.findall(field.value))
+
+    def back(m):
+        old = next(was, None)
+        return old if old is not None and short(old) == m[0] else m[0]
+
+    return TAG.sub(back, text)
+
+
+def problem(field, value):
+    if not value.strip() and field.value.strip():
+        return "Поле пустое."
+    if re.search(r"</?script\b", value, re.I):
+        return "Тег script здесь запрещён."
+    was, now = TAG.findall(field.value), TAG.findall(value)
+    for i in range(max(len(was), len(now))):
+        a, b = was[i] if i < len(was) else None, now[i] if i < len(now) else None
+        if a != b:
+            if a and len(now) <= len(was):
+                return f"Верните служебный тег {short(a)} на место."
+            return f"Уберите лишний тег {short(b)}."
+    if len(DOLLAR.findall(value)) % 2 != len(DOLLAR.findall(field.value)) % 2:
+        return "Не хватает знака $: у каждой формулы он стоит в начале и в конце."
+    names = [m["marker"] for m in field.markers]
+    for name in names:
+        need, have = names.count(name), value.count(name)
+        if have != need:
+            return ("Верните метку сноски " if have < need else "Уберите лишнюю метку сноски ") + name + "."
+    return ""
+
+
+def patch(source, subject, cards, edits):
+    """edits: {field: new value}. Returns the new source or raises; nothing else in the file changes."""
+    replacements = []
+    for field, value in edits.items():
+        wrong = problem(field, value)
+        if wrong:
+            raise CardError(f"«{field.label}». {wrong}")
+        if field.attr:
+            replacements.append((*field.attr, re.sub(r"<[^>]*>", "", value).replace('"', "&quot;")))
+        clean = value
+        if field.markers:
+            markers, out, last = list(reversed(field.markers)), "", 0
+            for m in NOTE.finditer(value):
+                mark = next((x for x in markers if x["marker"] == m[0]), None)
+                if not mark:
+                    raise CardError("Лишняя метка сноски " + m[0])
+                markers.remove(mark)
+                out += value[last:m.start()]
+                last = m.end()
+                replacements.append((mark["start"], mark["end"], str(len(out))))
+            clean = out + value[last:]
+        replacements.append((field.start, field.end, field.encode(clean)))
+    result, limit = source, len(source)
+    for start, end, text in sorted(replacements, key=lambda r: -r[0]):
+        if end > limit:
+            raise CardError("Пересечение полей. Сохраните изменения отдельно.")
+        result, limit = result[:start] + text + result[end:], start
+    want = [(c.key, [edits.get(f, f.value) for f in c.fields]) for c in cards]
+    if [(c.key, [f.value for f in c.fields]) for c in scan(result, subject)] != want:
+        raise CardError("Структура карточек изменилась. Запись отменена.")
+    return result
+
+
+# --- the text file ---------------------------------------------------------------------------
+
+PART = re.compile(r"^<!-- часть ([0-9]+): .*-->[ \t]*$", re.M)
+
+
+def to_text(subject, card):
+    plain = " ".join(re.sub(r"<[^>]*>", "", short(card.title)).split()).replace("--", "—")[:90]
+    out = [f"<!-- {subject} · {card.key} · {plain} -->",
+           "<!-- Меняйте текст под строками «часть». Сами эти строки и теги <...> оставьте как есть. -->"]
+    for i, f in enumerate(card.fields, 1):
+        out += ["", f"<!-- часть {i}: {f.label.replace(' · HTML', '')} -->", short(f.value).strip()]
+    return "\n".join(out) + "\n"
+
+
+def from_text(text):
+    found = list(PART.finditer(text))
+    parts = {int(m[1]): text[m.end():n.start() if n else len(text)].strip()
+             for m, n in zip(found, found[1:] + [None])}
+    if len(parts) != len(found):
+        raise CardError("Одна из строк «часть» повторяется.")
+    return parts
+
+
+def changed(card, parts):
+    """The fields whose text differs from the card."""
+    if set(parts) != set(range(1, len(card.fields) + 1)):
+        raise CardError("Верните строки «<!-- часть … -->»: по ним видно, где какая часть карточки.")
+    edits = {}
+    for i, f in enumerate(card.fields, 1):
+        old = short(f.value)
+        if parts[i] != old.strip():
+            lead, tail = old[:len(old) - len(old.lstrip())], old[len(old.rstrip()):]
+            edits[f] = full(f, lead + parts[i] + tail)
+    return edits
+
+
+# --- GitHub ----------------------------------------------------------------------------------
+
+def token():
+    value = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
+    if not value:
+        try:
+            value = subprocess.run(["gh", "auth", "token"], capture_output=True, text=True).stdout.strip()
+        except OSError:
+            pass
+    if not value:
+        raise CardError("Нет доступа к GitHub. Выполните gh auth login.")
+    return value
+
+
+class Conflict(CardError):
+    pass
+
+
+def request(subject, body=None):
+    url = f"{API}/repos/{REPO}/contents/{subject}/index.html"
+    req = urllib.request.Request(url if body else f"{url}?ref={urllib.parse.quote(BRANCH)}",
+                                 data=json.dumps(body).encode() if body else None, method="PUT" if body else "GET",
+                                 headers={"Authorization": "Bearer " + token(), "Accept": "application/vnd.github+json",
+                                          "User-Agent": "study-cards"})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as answer:
+            return json.load(answer)
+    except urllib.error.HTTPError as e:
+        if e.code == 409:
+            raise Conflict("Файл на GitHub изменился во время записи. Сохраните ещё раз.")
+        raise CardError({401: "GitHub не принял ключ доступа. Выполните gh auth login.",
+                         403: "Нет права записи в репозиторий.",
+                         404: "Файл не найден или нет права записи в репозиторий."}.get(e.code, f"GitHub ответил {e.code}."))
+    except OSError as e:
+        raise CardError(f"Нет связи с GitHub: {getattr(e, 'reason', e)}")
+
+
+def fetch(subject):
+    if subject not in BANKS:
+        raise CardError("Тренажёры: " + ", ".join(BANKS))
+    answer = request(subject)
+    source = to_units(base64.b64decode(answer["content"]).decode("utf-8"))
+    return source, answer["sha"], scan(source, subject)
+
+
+def find(cards, key):
+    card = next((c for c in cards if c.key.casefold() == key.casefold()), None)
+    if not card:
+        raise CardError(f"Карточка {key} не найдена.")
+    return card
+
+
+def base_path(path):
+    return path.with_suffix(".base.json")
+
+
+def write_base(path, subject, card):
+    base_path(path).write_text(json.dumps(
+        {"subject": subject, "key": card.key, "values": [f.value for f in card.fields], "text": to_text(subject, card)},
+        ensure_ascii=True), encoding="utf-8")
+
+
+def read_base(path):
+    try:
+        base = json.loads(base_path(path).read_text(encoding="utf-8"))
+        return {**base, "values": [to_units(v) for v in base["values"]], "text": to_units(base["text"])}
+    except OSError:
+        raise CardError("Откройте карточку командой :Cards или cards.py open.")
+
+
+def open_card(subject, key):
+    _, _, cards = fetch(subject)
+    card = find(cards, key)
+    CACHE.mkdir(parents=True, exist_ok=True)
+    path = CACHE / (subject + "-" + re.sub(r"[^\w-]+", "_", card.key) + ".md")
+    if path.exists() and base_path(path).exists():
+        try:
+            unsaved = from_text(to_units(path.read_text(encoding="utf-8"))) != from_text(read_base(path)["text"])
+        except CardError:
+            unsaved = True
+        if unsaved:
+            print("Здесь остались правки, которых нет на GitHub. Чтобы начать заново, удалите этот файл.", file=sys.stderr)
+            return path
+    write_base(path, subject, card)
+    path.write_text(from_units(to_text(subject, card)), encoding="utf-8", newline="\n")
+    return path
+
+
+def save(path):
+    path = Path(path).resolve()
+    base = read_base(path)
+    subject, key = base["subject"], base["key"]
+    text = from_text(to_units(path.read_text(encoding="utf-8")))
+    before = from_text(base["text"])
+    if text == before:
+        return "Изменений нет."
+    for attempt in range(2):
+        source, sha, cards = fetch(subject)
+        card, parts = find(cards, key), dict(text)
+        if len(card.fields) != len(base["values"]) or set(parts) != set(before):
+            changed(card, parts)
+            raise CardError("Карточка на GitHub стала другой. Скопируйте свои правки, удалите файл и откройте карточку снова.")
+        # Parts that were not touched here follow GitHub; a part changed on both sides is never overwritten.
+        now = {i: short(f.value).strip() for i, f in enumerate(card.fields, 1)}
+        for i, f in enumerate(card.fields, 1):
+            if parts[i] == before[i]:
+                parts[i] = now[i]
+            elif f.value != base["values"][i - 1] and parts[i] != now[i]:
+                raise CardError(f"«{f.label}» тем временем изменили на GitHub. Скопируйте свой текст, удалите файл и откройте карточку снова.")
+        edits = changed(card, parts)
+        if not edits:
+            commit = None
+            break
+        result = from_units(patch(source, subject, cards, edits))
+        try:
+            commit = request(subject, {"message": f"[editor] {subject}: {key}", "branch": BRANCH, "sha": sha,
+                                       "content": base64.b64encode(result.encode("utf-8")).decode()})["commit"]["sha"]
+            break
+        except Conflict:
+            if attempt:
+                raise
+    # An untouched part keeps its old base: the file still shows the old text, and the next save must not send it.
+    for i, f in enumerate(card.fields, 1):
+        f.value = base["values"][i - 1] if text[i] == before[i] else edits.get(f, f.value)
+    write_base(path, subject, card)
+    return f"Сохранено в {BRANCH} · {commit[:7]}" if commit else "На GitHub уже такой текст."
+
+
+# --- preview ---------------------------------------------------------------------------------
+
+def draft():
+    """The text the editor shows right now, with the same checks as on saving."""
+    try:
+        path, text = (CACHE / "preview.txt").read_text(encoding="utf-8").split("\n", 1)
+        base = read_base(Path(path))
+        parts, labels = from_text(text), [m[0][5:-4].split(": ", 1)[1] for m in PART.finditer(text.replace("\r", ""))]
+        fields = []
+        for label, (i, value) in zip(labels, parts.items()):
+            old = Field(label, 0, 0, from_units(base["values"][i - 1]), None)
+            old.markers = [{"marker": m} for m in NOTE.findall(old.value)] if base["subject"] == "matan" else []
+            fields.append({"label": label, "value": value, "problem": problem(old, full(old, value))})
+        return {"title": f"{base['subject']} · {base['key']}", "fields": fields}
+    except (OSError, ValueError, IndexError):
+        return {"title": "Откройте карточку в Neovim", "fields": []}
+    except CardError as e:
+        return {"title": str(e), "fields": []}
+
+
+class Preview(http.server.BaseHTTPRequestHandler):
+    FILES = {"/": ("tools/cards-preview.html", "text/html"), "/card-text.js": ("shared/card-text.js", "text/javascript"),
+             "/theme.css": ("shared/theme.css", "text/css")}
+
+    def do_GET(self):
+        if self.path == "/card.json":
+            body, kind = json.dumps(draft(), ensure_ascii=False).encode("utf-8", "replace"), "application/json"
+        elif self.path in self.FILES:
+            name, kind = self.FILES[self.path]
+            body = (ROOT / name).read_bytes()
+        else:
+            return self.send_error(404)
+        self.send_response(200)
+        self.send_header("Content-Type", kind + "; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *args):
+        pass
+
+
+def preview():
+    try:
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", PORT), Preview)
+    except OSError:
+        raise CardError(f"Порт {PORT} занят. Возможно, предпросмотр уже открыт: http://127.0.0.1:{PORT}/")
+    print(f"http://127.0.0.1:{PORT}/", flush=True)
+    server.serve_forever()
+
+
+def main(argv):
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(encoding="utf-8")
+    try:
+        if len(argv) == 2 and argv[0] == "list":
+            for card in fetch(argv[1])[2]:
+                print(card.key, " ".join(re.sub(r"<[^>]*>", "", from_units(card.title)).split())[:110], sep="\t")
+        elif len(argv) == 3 and argv[0] == "open":
+            print(open_card(argv[1], argv[2]))
+        elif len(argv) == 2 and argv[0] == "save":
+            print(save(argv[1]))
+        elif argv == ["preview"]:
+            preview()
+        else:
+            print(__doc__)
+            return 2
+    except CardError as e:
+        print(e, file=sys.stderr)
+        return 1
+    except KeyboardInterrupt:
+        pass
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

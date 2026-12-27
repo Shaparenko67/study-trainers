@@ -17,11 +17,25 @@ input,select,textarea,button{padding:10px 12px;border:1px solid var(--line);bord
 button,summary{cursor:pointer}button:disabled{opacity:.5;cursor:default}
 .primary{color:var(--inv);background:var(--ink)}a{color:inherit}small,.muted{color:var(--soft)}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-textarea,#preview{width:100%;height:44vh;min-height:210px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6;padding:14px}
-textarea{font:15px/1.6 ui-monospace,monospace;resize:vertical}#preview{background:var(--tint);border-radius:10px}
+.code,#preview{width:100%;height:56vh;min-height:240px}
+.code{position:relative;resize:vertical;overflow:hidden;border:1px solid var(--line);border-radius:9px;background:var(--panel)}
+.code:focus-within{outline:2px solid var(--brick);outline-offset:2px}
+.code>*{position:absolute;inset:0;width:100%;height:100%;margin:0;border:0;padding:14px;font:15px/1.7 ui-monospace,monospace;letter-spacing:0;tab-size:2;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;overflow-y:scroll;overflow-x:hidden}
+#colors{color:var(--ink);pointer-events:none}
+#text{background:transparent;color:transparent;caret-color:var(--ink);resize:none;outline:0}
+#text:disabled{opacity:1}#text::selection{background:var(--selection-bg);color:var(--selection-ink)}
+:root{--c-math:#1d5fa8;--c-command:#8a3ea8;--c-tag:#8b857d;--c-note:#a85a00;--c-code:#2c7a45}
+:root[data-theme=dark]{--c-math:#8ab8f0;--c-command:#d3a0ea;--c-tag:#8d867d;--c-note:#f0b060;--c-code:#86cf9c}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--c-math:#8ab8f0;--c-command:#d3a0ea;--c-tag:#8d867d;--c-note:#f0b060;--c-code:#86cf9c}}
+.tk-math{color:var(--c-math)}.tk-command{color:var(--c-command)}.tk-mark,.tk-tag,.tk-entity{color:var(--c-tag)}.tk-note{color:var(--c-note)}.tk-code{color:var(--c-code)}
+#preview{overflow:auto;overflow-wrap:anywhere;line-height:1.6;padding:14px;background:var(--tint);border-radius:10px}
+.chunk,#preview pre{margin:0 0 .7em;padding:2px 6px;border-radius:6px;cursor:pointer;white-space:pre-line}#preview pre{white-space:pre-wrap;font:14px/1.6 ui-monospace,monospace}
+.chunk:hover,.chunk.here{background:var(--panel);box-shadow:inset 2px 0 var(--brick)}.chunk-li{margin-left:1.2em;display:list-item;list-style:disc}.chunk-h{font-weight:700}
+#parts{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}#parts button[aria-pressed=true]{color:var(--inv);background:var(--ink)}#parts .changed::after{content:" •";color:var(--brick)}
+#legend{display:flex;flex-wrap:wrap;gap:4px 16px;margin:8px 0;font-size:14px}
 .katex-display{overflow-x:auto;padding:5px 0}#status{font-weight:600}#status.error,#warn{color:var(--brick)}
 footer{justify-content:space-between}#changes{white-space:pre-wrap;max-height:28vh;overflow:auto;overflow-wrap:anywhere}
-[hidden]{display:none!important}@media(max-width:720px){.grid{grid-template-columns:1fr}.row label{flex-basis:100%}textarea,#preview{height:30vh}}
+[hidden]{display:none!important}@media(max-width:720px){.grid{grid-template-columns:1fr}.row label{flex-basis:100%}.code,#preview{height:38vh}}
 </style></head>
 <body>
 <header><h1>Редактор карточек</h1><a id="back">Вернуться в тренажёр</a></header>
@@ -35,11 +49,13 @@ footer{justify-content:space-between}#changes{white-space:pre-wrap;max-height:28
 <fieldset id="work" hidden>
 <label>Тренажёр<select id="subject"><option value="matan">Математический анализ</option><option value="diffeq">Дифференциальные уравнения</option><option value="mots">МОТС</option><option value="java">АиСД и Java</option><option value="scilab">Scilab</option><option value="electrical">Электротехника</option><option value="glossary">Словарь</option></select></label><br>
 <div class="row"><label>Поиск по номеру или тексту<input id="search" type="search" placeholder="Например, Фурье"></label><label style="flex-grow:2">Карточка<select id="card"></select></label></div>
-<p><label>Раздел<select id="field"></select></label></p>
-<div class="row"><button id="inline">В строке $…$</button><button id="block">Отдельно $$…$$</button><button id="undo">Сбросить поле</button><button id="history">История поля</button></div>
+<div id="parts" role="group" aria-label="Части карточки"></div>
+<p id="help"></p>
+<div class="row"><button id="inline">В строке $…$</button><button id="block">Отдельно $$…$$</button><button id="undo">Вернуть как было</button><button id="history">История этой части</button><button id="nvim">Для Neovim</button></div>
 <p id="versions"></p>
-<div class="grid"><div><p>Текст</p><textarea id="text" spellcheck="false" aria-label="Текст поля"></textarea></div><div><p>Предпросмотр</p><div id="preview"></div></div></div>
-<small>Пустая строка разделяет абзацы. Метки сносок ⟦1⟧ можно перемещать. В полях HTML сохраните служебные теги. Предпросмотр показывает текст и формулы без оформления карточки.</small>
+<div class="grid"><div><p>Текст</p><div class="code"><pre id="colors" aria-hidden="true"></pre><textarea id="text" spellcheck="false" aria-label="Текст поля"></textarea></div></div><div><p>Предпросмотр · нажмите на абзац, чтобы найти его в тексте</p><div id="preview"></div></div></div>
+<div id="legend"><span>Обычный текст</span><span class="tk-math">$формула$</span><span class="tk-command">\команда</span><span class="tk-tag">&lt;служебный тег&gt;</span><span class="tk-note">⟦1⟧ сноска</span><span class="tk-code">`код`</span></div>
+<small>Пустая строка разделяет абзацы. Метки сносок ⟦1⟧ можно перемещать. Предпросмотр показывает текст и формулы без оформления карточки. Ctrl+S сохраняет.</small>
 <p id="warn"></p>
 <details><summary id="count">Изменения</summary><div id="changes"></div></details>
 <footer><div class="row"><button id="save" class="primary">Сохранить в main</button><button id="reset">Отменить всё</button></div>
@@ -47,173 +63,12 @@ footer{justify-content:space-between}#changes{white-space:pre-wrap;max-height:28
 </fieldset>
 <script src="vendor/katex-0.16.9/katex.min.js"></script>
 <script src="vendor/katex-0.16.9/contrib/auto-render.min.js"></script>
+<script src="cards.js?v=1"></script>
+<script src="card-text.js?v=1"></script>
 <script>
 'use strict';
 
-const banks={
- matan:'T P PROOF_IDEAS ANSWER_CHECKLIST',diffeq:'P S X',mots:'rows optimizationMethods',
- java:'Q JAVA_BASICS QUIZ COURSE_QUIZ',electrical:'BANK REF',scilab:'TH TK CHEAT CODE',glossary:'ITEMS'
-};
-const names={refs:'Источник',extra:'Дополнение',deps:'Что нужно знать',t:'Название',s:'Формулировка',p:'Доказательство',q:'Задание',cond:'Условие',steps:'Решение',title:'Название',source:'Источник',short:'Кратко',prompt:'Вопрос',options:'Ответы',body:'Пояснение',notes:'Сноски',plan:'План',a:'Ответ',desc:'Описание',hint:'Подсказка',answer:'Ответ',proof:'Доказательство',label:'Текст',ref:'Определение',ru:'Перевод'};
-function scan(source,subject){
- const cards=new Map();
- function add(key,label,start,end,value,encode,kind='text'){
-  if(!cards.has(key))cards.set(key,{key,fields:[]});
-  cards.get(key).fields.push({label,start,end,value,encode,kind});
- }
- // Read literal data only. Never execute a trainer or an interpolated expression.
- const encodeJSON=v=>JSON.stringify(v).replace(/</g,'\\u003c');
- const quoted=/^"(?:\\.|[^"\\])*"/s;
- for(const bank of banks[subject].split(' ')){
-  const found=new RegExp('(?:\\bconst\\s+|,)\\s*'+bank+'\\s*=\\s*(?=[\\[{])').exec(source);
-  if(!found)continue;
-  let pos=found.index+found[0].length;
-  const skip=()=>{while(pos<source.length){
-   if(/\s/.test(source[pos]))pos++;
-   else if(source.startsWith('//',pos))pos=source.indexOf('\n',pos)+1||source.length;
-   else if(source.startsWith('/*',pos)){const stop=source.indexOf('*/',pos+2);if(stop<0)throw Error(bank);pos=stop+2}
-   else break;
-  }};
-  function read(path,fields){
-   skip();
-   let ch=source[pos];
-   if(ch==='['||ch==='{'){
-    const obj=ch==='{',close=obj?'}':']';pos++;skip();
-    let idx=0;
-    while(pos<source.length&&source[pos]!==close){
-     let prop=idx++;
-     if(obj){
-      const m=/^(?:"([^"]+)"|'([^']+)'|([\w$]+))\s*:/.exec(source.slice(pos));
-      if(!m)throw Error(bank+' key '+pos);
-      prop=m[1]||m[2]||m[3];pos+=m[0].length;
-     }
-     let list=path.length?fields:[];
-     read([...path,prop],list);
-     if(!path.length){
-      let id=list.find(f=>f.path.length===1&&['id','n'].includes(f.path[0]))?.value;
-      if(bank==='rows')id=list[0]?.value;
-      const key=bank==='T'?'№'+id:bank==='PROOF_IDEAS'||bank==='ANSWER_CHECKLIST'?'№'+prop:
-       bank==='optimizationMethods'?'Метод '+prop:bank==='CODE'?prop:id&&!['QUIZ','COURSE_QUIZ'].includes(bank)?String(id):bank+' '+(id||(+prop+1));
-      for(const f of list){
-       const first=f.path[0];
-       if(!f.encode||['id','n','g','group','tr','type','img','image','url','key','kind'].includes(first)||bank==='rows'&&first===0)continue;
-       if(bank==='T'&&id==='1'&&first==='s')continue;
-       if(['PROOF_IDEAS','ANSWER_CHECKLIST'].includes(bank)&&!cards.has(key))continue;
-       const prefix={PROOF_IDEAS:'Идея доказательства',ANSWER_CHECKLIST:'Самопроверка',CODE:'Код'}[bank];
-       let label=f.path.map((x,i)=>i===0&&bank==='rows'?(['','',key.startsWith('З')?'Условие':'Вопрос','Подсказка','Ответ','Название','Учебник','Тема'][x]||'Часть '+x):names[x]||(typeof x==='number'?String(x+1):x)).join(' · ');
-       add(key,[prefix,label].filter(Boolean).join(' · '),f.start,f.end,f.value,f.encode);
-       if(bank==='T'&&first==='p'){
-        const proof=cards.get(key).fields.at(-1);
-        proof.markers=list.filter(t=>t.path[0]==='notes'&&['at','alsoAt'].includes(t.path[2])&&/^\d+$/.test(t.value))
-         .map(t=>({...t,marker:'⟦'+(t.path[1]+1)+'⟧'})).sort((a,b)=>+b.value-+a.value);
-        for(const m of proof.markers){
-         const pos=+m.value;
-         proof.value=proof.value.slice(0,pos)+m.marker+proof.value.slice(pos);
-        }
-       }
-      }
-     }
-     skip();if(source[pos]===','){pos++;skip()}else if(source[pos]!==close)throw Error(bank+' separator '+pos);
-    }
-    pos++;return;
-   }
-   const start=pos;
-   if(source.startsWith('R`',pos)){pos++;ch='`'}
-   if(['"',"'","`"].includes(ch)){
-    pos++;let depth=0;
-    while(pos<source.length){
-     if(source[pos]==='\\'){pos+=2;continue}
-     if(ch==='`'&&source.startsWith('$'+'{',pos)){depth++;pos+=2;continue}
-     if(depth&&source[pos]==='}')depth--;
-     if(!depth&&source[pos]===ch)break;
-     pos++;
-    }
-    if(pos>=source.length)throw Error(bank+' string');
-    const raw=source.slice(start,++pos);
-    let value,encode=encodeJSON;
-    if(ch==='"')value=JSON.parse(raw);
-    if(ch==="'")value=JSON.parse('"'+raw.slice(1,-1).replace(/\\'/g,"'").replace(/"/g,'\\"')+'"');
-    if(ch==='`'){
-     value=raw.slice(raw.indexOf(ch)+1,-1);
-     const literals=v=>v.split(/(\$\{(?:[^{}]|\{[^{}]*\})*\})/g);
-     const parts=literals(value);
-     encode=v=>{
-      const next=literals(v);
-      if(next.length!==parts.length||next.some((s,i)=>i%2?s!==parts[i]:/`|\$\{|\\$|<\/script/i.test(s)))throw Error('Сохраните вставки шаблона и обратные кавычки без изменений.');
-      return raw.slice(0,raw.indexOf(ch)+1)+v+ch;
-     };
-    }
-    fields.push({path:path.slice(1),value,start,end:pos,encode});return;
-   }
-   const atom=/^[^,\]}]+/.exec(source.slice(pos));
-   if(!atom)throw Error(bank+' value '+pos);
-   pos+=atom[0].length;fields.push({path:path.slice(1),start,end:pos,value:atom[0].trim()});
-  }
-  try{read([],[])}catch(e){console.warn(e.message);throw Error("Не удалось прочитать раздел "+bank+". Запись остановлена.")}
- }
- if(subject==='matan'){
-  const marker='t.n===1?',i=source.indexOf(marker+'"')+marker.length;
-  const str=source.slice(i).match(quoted)?.[0];
-  if(str)add('№1','Формулировка · HTML',i,i+str.length,JSON.parse(str),encodeJSON,'html');
- }
- if(subject==='diffeq')for(const m of source.matchAll(/<article class="q"[^>]*\bid="q(k?)(\d+)"[^>]*>[\s\S]*?<\/article>/g)){
-  const key=(m[1]?'К':'СДО ')+m[2],html=m[0];
-  const title=/<h4[^>]*>([\s\S]*?)<\/h4>/.exec(html);
-  if(title){
-   const start=m.index+title.index+title[0].indexOf('>')+1;
-   add(key,'Название',start,start+title[1].length,title[1],v=>v,'title');
-   const attr=/ data-name="([^"]*)"/.exec(html.split('>')[0]);
-   if(attr)cards.get(key).fields[0].attr=[m.index+attr.index+12,attr[1].length];
-  }
-  const segments=[...html.matchAll(/<div class="(f|proof-idea|pf|proof-note-bank)"[^>]*>/g)];
-  const labels={f:'Формулировка','proof-idea':'Идея доказательства',pf:'Доказательство','proof-note-bank':'Сноски'};
-  function block(label,a,b){if(b>a)add(key,label+' · HTML',m.index+a,m.index+b,html.slice(a,b),v=>v,'html')}
-  if(!segments.length)block('Ответ',html.indexOf('</summary>')+10,html.indexOf('</details>'));
-  for(const seg of segments){
-   const a=seg.index+seg[0].length;let depth=1;
-   for(const tag of html.slice(a).matchAll(/<\/?div\b[^>]*>/g)){
-    depth+=tag[0][1]==='/'?-1:1;
-    if(!depth){block(labels[seg[1]],a,a+tag.index);break}
-   }
-  }
- }
- return [...cards.values()].map(c=>({...c,title:c.fields.find(f=>/^(Название|Вопрос|Условие|Задание|Кратко|Формулировка|1)$/.test(f.label))?.value||c.fields[0].value}));
-}
-
-function patch(source,subject,cards,edits){
- const replacements=[];
- const tags=v=>JSON.stringify(v.match(/<\/?[A-Za-z][\w-]*(?:\s+[^<>]*?)?\/?>/g)||[]);
- for(const [field,value] of edits){
-  if(!value.trim()&&field.value.trim())throw Error('Пустое поле: '+field.label);
-  if(tags(value)!==tags(field.value)||/<\/?script\b/i.test(value))throw Error('Проверьте HTML в поле «'+field.label+'». Служебные теги должны остаться прежними.');
-  if((value.match(/(?<!\\)\$/g)||[]).length%2!==(field.value.match(/(?<!\\)\$/g)||[]).length%2)throw Error('Непарный $ в поле «'+field.label+'».');
-  if(field.attr){
-   const [start,len]=field.attr;
-   replacements.push([start,start+len,value.replace(/<[^>]*>/g,'').replaceAll('"','&quot;')]);
-  }
-  let clean=value;
-  if(field.markers?.length){
-   const markers=[...field.markers].reverse();let removed=0;
-   clean=value.replace(/⟦\d+⟧/g,(marker,at)=>{
-    const i=markers.findIndex(m=>m.marker===marker);
-    if(i<0)throw Error('Лишняя метка сноски '+marker);
-    const m=markers.splice(i,1)[0];
-    replacements.push([m.start,m.end,String(at-removed)]);removed+=marker.length;return '';
-   });
-   if(markers.length)throw Error('Верните метку сноски '+markers[0].marker+' в текст.');
-  }
-  replacements.push([field.start,field.end,field.encode(clean)]);
- }
- let next=source,limit=source.length;
- for(const [start,end,v] of replacements.sort((a,b)=>b[0]-a[0])){
-  if(end>limit||start<0)throw Error('Пересечение полей. Сохраните изменения отдельно.');
-  next=next.slice(0,start)+v+next.slice(end);limit=start;
- }
- const result=scan(next,subject);
- if(result.length!==cards.length||cards.some((c,i)=>c.key!==result[i].key||c.fields.length!==result[i].fields.length||
-   c.fields.some((f,j)=>(edits.get(f)??f.value)!==result[i].fields[j].value)))throw Error('Структура карточек изменилась. Запись отменена.');
- return next;
-}
+const {banks,scan,patch,problem,short,full}=window.StudyCards;
 const encode64=str=>{
  const bytes=new TextEncoder().encode(str);let binary='';
  for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
@@ -224,6 +79,7 @@ const decode64=str=>new TextDecoder().decode(Uint8Array.from(atob(str),ch=>ch.ch
 const $=id=>document.getElementById(id);
 const flowKey='study-editor:github:pkce';
 const sessionKey='study-editor:github:tab-session';
+const loginKey='study-editor:github-login',autoKey='study-editor:github:auto'; // The first one is set by account/account.js.
 const SESSION_MAX_MS=8*60*60*1000;
 function clearEditorSession(){try{sessionStorage.removeItem(sessionKey)}catch{}}
 function rememberEditorSession(value,expiresIn){
@@ -286,17 +142,34 @@ async function run(action){
  try{await action()}catch(e){status(e.message,true)}
  finally{busy=false;$('work').disabled=$('enter').disabled=false}
 }
+let part=0;
+function drawParts(){
+ $('parts').replaceChildren(...(card?.fields||[]).map((f,i)=>{
+  const b=document.createElement('button');
+  b.type='button';b.textContent=f.label.replace(' · HTML','');b.classList.toggle('changed',edits.has(f));
+  b.setAttribute('aria-pressed',String(i===part));b.onclick=()=>{part=i;selectField()};
+  return b;
+ }));
+}
+const isCode=f=>Boolean(f?.label.startsWith('Код'));
+function help(){
+ const v=field?.value||'';
+ $('help').textContent=!field?'':isCode(field)?'Это программа. Она показывается в карточке как есть.':
+  /<\/?[A-Za-z]/.test(v)?'Меняйте слова и формулы. Серые теги в угловых скобках задают вид карточки, их оставьте на местах.':
+  field.label.startsWith('Источник')?'Ссылка или описание источника.':'Обычный текст. Формулы пишутся между знаками $.';
+}
+function paint(){CardText.highlight($('colors'),$('text').value,isCode(field));$('colors').scrollTop=$('text').scrollTop}
 function selectField(){
- field=card?.fields[$('field').selectedIndex];
+ field=card?.fields[part];
+ drawParts();help();
  $('versions').replaceChildren();
- $('text').value=edits.get(field)??field?.value??'';
+ $('text').value=short(edits.get(field)??field?.value??'');
  for(const id of ['text','inline','block','undo','history'])$(id).disabled=!field;
  preview();
 }
 function selectCard(index=0){
  card=cards[$('card').value];
- $('field').replaceChildren(...(card?.fields||[]).map((f,i)=>new Option(f.label,i)));
- if(card)$('field').selectedIndex=Math.min(index,card.fields.length-1);
+ part=card?Math.min(index,card.fields.length-1):0;
  selectField();
 }
 const norm=v=>v.toLowerCase().replace(/\s+/g,' ').trim();
@@ -319,30 +192,62 @@ function init(content,hash,key,index){
  $('search').value='';filter(key,index);changes();
 }
 function preview(){
- const box=$('preview'),v=$('text').value;
- box.textContent=v.replace(/<\/(?:p|li|h\d|div)>|<br\s*\/?>/gi,'\n').replace(/<\/?[A-Za-z][\w-]*(?:\s+[^<>]*?)?\/?>/g,'').replaceAll('&lt;','<').replaceAll('&gt;','>').replaceAll('&amp;','&');
- $('warn').textContent='';
- try{renderMathInElement(box,{trust:false,maxExpand:500,maxSize:30,delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],errorCallback:()=>{$('warn').textContent='Проверьте синтаксис LaTeX.'}})}
- catch{$('warn').textContent='Формулы показаны исходным текстом.'}
+ const v=$('text').value;
+ paint();
+ $('warn').textContent=field?problem(field,full(field,v)):'';
+ try{CardText.preview($('preview'),v,{plain:isCode(field),onError:()=>{$('warn').textContent||='Проверьте синтаксис LaTeX.'}})}
+ catch{$('warn').textContent||='Формулы показаны исходным текстом.'}
+ here();
 }
+// The paragraph under the caret and the same paragraph in the preview.
+function here(){
+ const at=$('text').selectionStart;let found=null;
+ for(const el of $('preview').querySelectorAll('[data-at]')){el.classList.remove('here');if(+el.dataset.at<=at)found=el}
+ found?.classList.add('here');
+ return found;
+}
+$('preview').onclick=e=>{
+ const at=+e.target.closest('[data-at]')?.dataset.at,el=$('text');
+ if(!Number.isFinite(at)||el.disabled)return;
+ el.focus({preventScroll:true});el.setSelectionRange(at,at);
+ // The coloured layer has the same layout, so it gives the height of the caret.
+ const range=document.createRange(),walk=document.createTreeWalker($('colors'),NodeFilter.SHOW_TEXT);
+ let node,left=at;
+ while((node=walk.nextNode())&&left>node.length)left-=node.length;
+ if(node){
+  range.setStart(node,left);range.setEnd(node,Math.min(node.length,left+1));
+  el.scrollTop+=range.getBoundingClientRect().top-$('colors').getBoundingClientRect().top-el.clientHeight/3;
+ }
+ here();
+};
+$('text').onscroll=()=>{$('colors').scrollTop=$('text').scrollTop};
+$('text').onkeyup=$('text').onclick=here;
+document.addEventListener('keydown',e=>{
+ if((e.ctrlKey||e.metaKey)&&e.code==='KeyS'&&!$('work').hidden){e.preventDefault();if(edits.size&&!busy)$('save').click()}
+});
 function changes(){
  $('count').textContent='Изменено полей: '+edits.size;
  $('reset').disabled=$('save').disabled=!edits.size;
  const lines=[];
- for(const [f,v] of edits)lines.push(cards.find(c=>c.fields.includes(f)).key+' · '+f.label+'\nБыло: '+f.value+'\nСтало: '+v);
+ for(const [f,v] of edits)lines.push(cards.find(c=>c.fields.includes(f)).key+' · '+f.label+'\nБыло: '+short(f.value)+'\nСтало: '+short(v));
  $('changes').textContent=lines.join('\n\n');
 }
 function update(){
  if(!field)return;
- const v=$('text').value;
+ const v=full(field,$('text').value);
  if(v===field.value)edits.delete(field);else edits.set(field,v);
  preview();changes();
+ $('parts').children[part]?.classList.toggle('changed',edits.has(field));
 }
 $('text').oninput=update;
 $('search').oninput=()=>filter();
 $('card').onchange=()=>selectCard();
-$('field').onchange=selectField;
-$('undo').onclick=()=>{$('text').value=field.value;update()};
+$('nvim').onclick=async()=>{
+ if(!card)return;
+ const text=':Cards '+subject+' '+card.key;
+ try{await navigator.clipboard.writeText(text);status('Скопирована команда '+text)}catch{status('Команда для Neovim: '+text)}
+};
+$('undo').onclick=()=>{$('text').value=short(field.value);update()};
 $('reset').onclick=()=>{if(confirm('Отменить все несохранённые изменения?')){edits.clear();selectField();changes()}};
 for(const [id,d] of [['inline','$'],['block','$$']])$(id).onclick=()=>{
  const el=$('text'),a=el.selectionStart,b=el.selectionEnd;
@@ -351,13 +256,14 @@ for(const [id,d] of [['inline','$'],['block','$$']])$(id).onclick=()=>{
 const redirect='https://shafed.github.io/study-trainers/session/shared/editor.html';
 const base64url=bytes=>btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replaceAll('=','');
 const random=()=>base64url(crypto.getRandomValues(new Uint8Array(32)));
-$('enter').onclick=()=>run(async()=>{
+const enter=()=>run(async()=>{
  const verifier=random(),state=random();
  const code_challenge=base64url(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier))));
  sessionStorage.setItem(flowKey,JSON.stringify({state,verifier,query:query.toString(),time:Date.now()}));
  const params=new URLSearchParams({client_id:'Iv23lidqQvoQNHZA87rs',redirect_uri:redirect,state,code_challenge,code_challenge_method:'S256',login:'shafed'});
  location.assign('https://github.com/login/oauth/authorize?'+params);
 });
+$('enter').onclick=enter;
 async function openAuthenticatedEditor(){
  const user=await request('/user');
  if(user.login.toLowerCase()!=='shafed')throw Error('Редактировать может только shafed.');
@@ -369,6 +275,7 @@ async function openAuthenticatedEditor(){
   if(hit)filter(hit.key);
   else{$('search').value=title.slice(0,16);filter()}
  }
+ sessionStorage.removeItem(autoKey);
  $('login').hidden=true;$('work').hidden=false;status('Загружено карточек: '+cards.length);
 }
 if(returning)run(async()=>{
@@ -395,6 +302,11 @@ else {
   token=stored;status('Проверяю сохранённый вход…');
   try{await openAuthenticatedEditor()}catch(e){token='';clearEditorSession();throw e}
  });
+ // Signed in to the trainers with this GitHub account: GitHub returns at once, without a second question.
+ // One try only: a refusal or «Выйти» leaves the button.
+ else if(localStorage.getItem(loginKey)?.toLowerCase()==='shafed'&&!sessionStorage.getItem(autoKey)){
+  sessionStorage.setItem(autoKey,'1');status('Вы вошли через GitHub. Открываю редактор…');enter();
+ }
 }
 
 $('save').onclick=()=>run(async()=>{
@@ -403,7 +315,7 @@ $('save').onclick=()=>run(async()=>{
  if(!confirm('Сохранить в main: '+keys+'? Изменено полей: '+edits.size))return;
  status('Сохраняю…');
  const r=await request(endpoint,{message:'[editor] '+subject+': '+keys.slice(0,140),branch:'main',sha,content:encode64(next)});
- init(next,r.content.sha,card?.key,$('field').selectedIndex);
+ init(next,r.content.sha,card?.key,part);
  status('Сохранено в main · '+r.commit.sha.slice(0,7)+'. После сборки обновите тренажёр.');
 });
 $('history').onclick=()=>run(async()=>{
@@ -419,12 +331,12 @@ $('history').onclick=()=>run(async()=>{
   const f=old?.fields.find(x=>x.label===field.label);
   if(!f)throw Error('В этой версии нет такого поля.');
   if(confirm('Подставить значение из '+select.value.slice(0,7)+' в черновик?\n\n'+f.value.slice(0,350))){
-   $('text').value=f.value;update();status('Проверьте черновик перед сохранением.');
+   $('text').value=short(f.value);update();status('Проверьте черновик перед сохранением.');
   }
  });
  box.append(select,restore);status('Последние версии файла. Восстановление меняет только выбранное поле.');
 });
-$('logout').onclick=()=>{if(!edits.size||confirm('Выйти без сохранения?')){edits.clear();token='';clearEditorSession();location.reload()}};
+$('logout').onclick=()=>{if(!edits.size||confirm('Выйти без сохранения?')){edits.clear();token='';clearEditorSession();sessionStorage.setItem(autoKey,'1');location.reload()}};
 window.addEventListener('beforeunload',e=>{if(edits.size){e.preventDefault();e.returnValue=''}});
 window.addEventListener('pagehide',e=>{if(!e.persisted){token='';$('work').hidden=true;$('login').hidden=false}});
 window.addEventListener('pageshow',e=>{if(e.persisted&&!readEditorSession()){status('Срок входа истёк. Скопируйте изменения перед повторным входом.',true);token='';}});
