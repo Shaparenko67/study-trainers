@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; connect-src https://cdrlnohkndbhzfhkwikz.supabase.co; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Проверка редактора · Учебная сессия</title>
+<link rel="stylesheet" href="../shared/theme.css">
+<style>body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui;max-width:760px;margin:auto;padding:20px}button{font:inherit;padding:10px 14px}pre{white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid var(--line);padding:12px}a{color:inherit}</style>
+</head><body><main>
+<h1>Проверка серверного редактора</h1>
+<p>Только проверка текущей сессии и чтение публичной карточки. Изменения карточек не выполняются, ключи и данные учётной записи не отображаются.</p>
+<button type="button" id="check">Проверить текущий вход</button>
+<pre id="result" role="status" aria-live="polite">Готово к проверке.</pre>
+<p><a href="../account/">Аккаунт учебной сессии</a></p>
+</main>
+<script src="../shared/vendor/supabase-2.120.0/supabase.js"></script>
+<script src="../shared/sync.js?v=2"></script>
+<script>
+"use strict";
+const out=document.getElementById("result"),button=document.getElementById("check");
+button.onclick=async()=>{
+ button.disabled=true;out.textContent="";
+ const line=text=>out.textContent+=text+"\n";
+ try{
+  const {url,key}=window.TrainerSync.config;
+  const auth=window.supabase.createClient(url,key,{auth:{flowType:"pkce",detectSessionInUrl:false,persistSession:true}}).auth;
+  const {data,error}=await auth.getSession();
+  const session=data?.session;
+  if(error||!session?.access_token){line("Текущая сессия: отсутствует.");line("Войдите через GitHub с аккаунтом shafed.");return;}
+  line("Текущая сессия: есть.");
+  async function send(body){
+   const result=await fetch(url+"/functions/v1/study-editor-broker",{
+    method:"POST",cache:"no-store",credentials:"omit",redirect:"error",signal:AbortSignal.timeout(25000),
+    headers:{apikey:key,Authorization:"Bearer "+session.access_token,"Content-Type":"application/json"},
+    body:JSON.stringify(body)
+   });
+   let value;try{value=await result.json()}catch{value={}}
+   // Only the fixed, sanitized server messages, never credentials/private data.
+   line(body.action+": HTTP "+result.status+(value?.allowed===true?" — доступ разрешён":value?.allowed===false?" — доступ не разрешён":""));
+   if(!result.ok){
+    const safe=["Войдите через GitHub с аккаунтом shafed.","Сервис разрешений временно недоступен.","Сервис GitHub не настроен.","GitHub не выдал ограниченное разрешение.","GitHub вернул неподходящее разрешение.","GitHub временно недоступен.","Сервис редактора временно недоступен.","Сервис входа временно недоступен."];
+    if(safe.includes(value?.error))line(value.error);
+   }
+   return {ok:result.ok,value};
+  }
+  let status=await send({action:"status"});
+  if(!status.ok)return;
+  if(status.value.allowed!==true){
+   if(typeof session.provider_token!=="string"||!/^gho_[A-Za-z0-9_]{20,500}$/.test(session.provider_token)){
+    line("Подтверждённый GitHub-вход этой сессии недоступен. Войдите через shafed.");return;
+   }
+   const result=await send({action:"bind",provider_token:session.provider_token});
+   if(!result.ok||result.value.allowed!==true)return;
+   status=await send({action:"status"});
+   if(!status.ok||status.value.allowed!==true)return;
+  }
+  const read=await send({action:"read",subject:"matan"});
+  if(read.ok&&/^[0-9a-f]{40}$/i.test(read.value.sha||"")&&typeof read.value.content==="string"&&read.value.content.length>0){
+   line("Чтение matan/index.html: успешно.");
+   line("SHA: "+read.value.sha.slice(0,7)+". Данные получены, записи не было.");
+  }else if(read.ok)line("Получен неожиданный ответ, проверка не завершена.");
+ }catch{line("Проверка остановилась: ошибка подключения или сервиса.");}
+ finally{button.disabled=false;}
+};
+</script></body></html>

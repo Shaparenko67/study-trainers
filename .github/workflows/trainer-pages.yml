@@ -54,6 +54,14 @@ jobs:
             cp -R "$tmp/package/dist/fonts" "$vendor/"
             test -s "$vendor/fonts/KaTeX_Main-Regular.woff2"
           done
+          # Pinned existing Supabase SDK for the draft editor; no third-party script origin in its CSP.
+          curl --fail --silent --show-error --location --retry 3 --max-time 30 \
+            https://registry.npmjs.org/@supabase/supabase-js/-/supabase-js-2.120.0.tgz -o "$tmp/supabase.tgz"
+          printf '%s  %s\n' '6a117574ed33494a1e71e18b0955c62543689ac692c8b77a0f8a8bb2afb1ca50' "$tmp/supabase.tgz" | sha256sum --check
+          mkdir -p "$tmp/supabase" site/session/shared/vendor/supabase-2.120.0
+          tar -xzf "$tmp/supabase.tgz" -C "$tmp/supabase" package/LICENSE package/dist/umd/supabase.js
+          cp "$tmp/supabase/package/LICENSE" "$tmp/supabase/package/dist/umd/supabase.js" site/session/shared/vendor/supabase-2.120.0/
+          test -s site/session/shared/vendor/supabase-2.120.0/supabase.js
           python3 - "$CANDIDATE" <<'PY'
           import hashlib, html, pathlib, re, sys
           from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
