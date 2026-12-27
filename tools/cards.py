@@ -5,6 +5,7 @@
   cards.py open SUBJECT KEY      write the card to a text file and print its path
   cards.py save FILE             check the file and commit the changed parts
   cards.py preview               serve a live preview of the card on this computer
+  cards.py install [TERMINAL]    let the site's «Открыть в Neovim» button start Neovim (Linux)
 
 GitHub access comes from GH_TOKEN, GITHUB_TOKEN or `gh auth login`.
 The parsing below is the Python twin of shared/cards.js: change both together.
@@ -14,6 +15,7 @@ import http.server
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import urllib.error
@@ -569,6 +571,61 @@ def preview():
     server.serve_forever()
 
 
+# --- the button on the site ------------------------------------------------------------------
+
+CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "study-cards.json"
+TERMINALS = {"kitty": [], "foot": [], "ghostty": ["-e"], "alacritty": ["-e"], "wezterm": ["start", "--"], "konsole": ["-e"],
+             "gnome-terminal": ["--"], "kgx": ["--"], "ptyxis": ["--"], "xfce4-terminal": ["-x"], "st": ["-e"], "xterm": ["-e"]}
+
+
+def install(terminal=None):
+    if not sys.platform.startswith("linux"):
+        raise CardError("Кнопка на сайте пока работает только в Linux. Команда :Cards работает везде.")
+    names = [terminal] if terminal else [os.environ.get("TERMINAL"), *TERMINALS]
+    terminal = next((n for n in names if n and shutil.which(n)), None)
+    if not terminal:
+        raise CardError("Терминал не найден. Укажите его: cards.py install kitty")
+    for name in ("nvim", "gh", "xdg-mime"):
+        if not shutil.which(name):
+            raise CardError(f"Не найдена программа {name}.")
+    # A program started by the browser may not see the PATH of the shell.
+    CONFIG.parent.mkdir(parents=True, exist_ok=True)
+    CONFIG.write_text(json.dumps({"terminal": terminal, "path": os.environ["PATH"]}), encoding="utf-8")
+    apps = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "applications"
+    apps.mkdir(parents=True, exist_ok=True)
+    quote = lambda s: '"' + re.sub(r'(["`$\\])', r"\\\1", str(s)).replace("\\", "\\\\").replace("%", "%%") + '"'
+    (apps / "study-cards.desktop").write_text(
+        "[Desktop Entry]\nType=Application\nName=Study Trainers: карточка в Neovim\nNoDisplay=true\n"
+        f"Exec={quote(sys.executable)} {quote(Path(__file__).resolve())} url %u\n"
+        "MimeType=x-scheme-handler/study-cards;\n", encoding="utf-8")
+    subprocess.run(["xdg-mime", "default", "study-cards.desktop", "x-scheme-handler/study-cards"], check=True)
+    if shutil.which("update-desktop-database"):
+        subprocess.run(["update-desktop-database", str(apps)])
+    return f"Готово. Кнопка на сайте откроет Neovim в {terminal}."
+
+
+def nvim_command(url):
+    """Any web page can send such an address, so only a trainer, a plain card key and a number pass."""
+    m = re.fullmatch(r"study-cards://([a-z]+)/([^/]+)/([0-9]{1,3})/?", url)
+    key = urllib.parse.unquote(m[2]) if m else ""
+    if not m or m[1] not in BANKS or not re.fullmatch(r"[\w№ .-]{1,60}", key):
+        raise CardError("Неверный адрес карточки.")
+    plugin = ROOT / "tools/nvim/plugin/study-cards.lua"
+    return ["nvim", "-c", f"lua dofile({json.dumps(str(plugin), ensure_ascii=False)})",
+            "-c", f"let g:study_cards_part = {int(m[3])}", "-c", f"Cards {m[1]} {key}"]
+
+
+def open_url(url):
+    command = nvim_command(url)
+    try:
+        config = json.loads(CONFIG.read_text(encoding="utf-8"))
+    except OSError:
+        raise CardError("Сначала выполните cards.py install.")
+    terminal = config["terminal"]
+    os.environ["PATH"] = config["path"]
+    subprocess.Popen([terminal, *TERMINALS.get(Path(terminal).name, ["-e"]), *command], start_new_session=True)
+
+
 def main(argv):
     for stream in (sys.stdout, sys.stderr):
         stream.reconfigure(encoding="utf-8")
@@ -580,6 +637,10 @@ def main(argv):
             print(open_card(argv[1], argv[2]))
         elif len(argv) == 2 and argv[0] == "save":
             print(save(argv[1]))
+        elif argv[:1] == ["install"] and len(argv) < 3:
+            print(install(*argv[1:]))
+        elif len(argv) == 2 and argv[0] == "url":
+            open_url(argv[1])
         elif argv == ["preview"]:
             preview()
         else:

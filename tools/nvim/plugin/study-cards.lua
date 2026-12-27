@@ -54,7 +54,7 @@ end
 
 local function open(subject, key)
   run({ 'open', subject, key }, function(path)
-    vim.cmd.edit(vim.fn.fnameescape(path))
+    vim.cmd('noswapfile edit ' .. vim.fn.fnameescape(path)) -- GitHub guards against two editors
     local buf = vim.api.nvim_get_current_buf()
     vim.bo[buf].filetype = 'markdown'
     pcall(vim.treesitter.stop, buf)
@@ -64,6 +64,11 @@ local function open(subject, key)
     vim.api.nvim_create_autocmd('BufWritePost', { group = group, buffer = buf, callback = function() save(buf) end })
     vim.api.nvim_create_autocmd({ 'TextChanged', 'TextChangedI', 'BufEnter' },
       { group = group, buffer = buf, callback = function() draft(buf) end })
+    if vim.g.study_cards_part then -- the part chosen in the browser
+      vim.fn.cursor(1, 1)
+      if vim.fn.search('^<!-- часть ' .. vim.g.study_cards_part .. ':', 'cW') > 0 then vim.cmd('normal! jzt') end
+      vim.g.study_cards_part = nil
+    end
     draft(buf)
   end)
 end

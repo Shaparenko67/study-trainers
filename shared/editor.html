@@ -52,17 +52,19 @@ footer{justify-content:space-between}#changes{white-space:pre-wrap;max-height:28
 <div class="row"><label>Поиск по номеру или тексту<input id="search" type="search" placeholder="Например, Фурье"></label><label style="flex-grow:2">Карточка<select id="card"></select></label></div>
 <div id="parts" role="group" aria-label="Части карточки"></div>
 <p id="help"></p>
-<div class="row"><button id="inline">В строке $…$</button><button id="block">Отдельно $$…$$</button><button id="undo">Вернуть как было</button><button id="history">История этой части</button><button id="nvim" aria-expanded="false" aria-controls="nvim-help">Открыть в Neovim</button></div>
+<div class="row"><button id="inline">В строке $…$</button><button id="block">Отдельно $$…$$</button><button id="undo">Вернуть как было</button><button id="history">История этой части</button><button id="nvim" aria-expanded="false" aria-controls="nvim-help">Открыть в Neovim</button><button id="nvim-setup-again" aria-label="Настройка Neovim" title="Настройка Neovim">?</button></div>
 <p id="versions"></p>
 <div id="nvim-help" hidden>
-<p><b>Эта карточка в Neovim.</b> Выполните в терминале:</p>
+<p><b>Кнопка откроет эту часть карточки в Neovim.</b> Один раз подготовьте компьютер (Linux): установите Python 3 и <a href="https://cli.github.com/" target="_blank" rel="noopener noreferrer">GitHub CLI</a>, затем выполните в терминале</p>
+<pre id="nvim-setup">gh auth login
+git clone https://github.com/shafed/study-trainers ~/study-trainers
+python3 ~/study-trainers/tools/cards.py install</pre>
+<p>Если репозиторий уже есть, вместо второй строки обновите его через <code>git pull</code> и укажите свой путь. Браузер в первый раз спросит разрешение открыть приложение.</p>
+<button id="nvim-ready">Готово, открыть</button>
+<p>В Neovim <code>:w</code> сохраняет карточку в main, <code>:CardsPreview</code> открывает предпросмотр. Вернитесь сюда, и редактор покажет новый текст.</p>
+<p>Без подготовки можно открыть и командой:</p>
 <pre id="nvim-command"></pre>
 <button id="nvim-copy">Скопировать команду</button>
-<p>В Neovim правьте текст как обычно. <code>:w</code> сохранит карточку в main, <code>:CardsPreview</code> откроет предпросмотр в браузере, <code>:Cards</code> — список карточек.</p>
-<p>Один раз перед этим: установите <a href="https://cli.github.com/" target="_blank" rel="noopener noreferrer">GitHub CLI</a> и Python 3, затем выполните</p>
-<pre>gh auth login
-git clone https://github.com/shafed/study-trainers ~/study-trainers</pre>
-<p>Если репозиторий уже есть, обновите его через <code>git pull</code> и замените в команде путь <code>~/study-trainers</code> на свой.</p>
 </div>
 <div class="grid"><div><p>Текст</p><div class="code"><pre id="colors" aria-hidden="true"></pre><textarea id="text" spellcheck="false" aria-label="Текст поля"></textarea></div></div><div><p>Предпросмотр · нажмите на фразу или формулу, чтобы найти её в тексте</p><div id="preview"></div></div></div>
 <div id="legend"><span>Обычный текст</span><span class="tk-math">$формула$</span><span class="tk-command">\команда</span><span class="tk-tag">&lt;служебный тег&gt;</span><span class="tk-note">⟦1⟧ сноска</span><span class="tk-code">`код`</span></div>
@@ -90,7 +92,7 @@ const decode64=str=>new TextDecoder().decode(Uint8Array.from(atob(str),ch=>ch.ch
 const $=id=>document.getElementById(id);
 const flowKey='study-editor:github:pkce';
 const sessionKey='study-editor:github:tab-session';
-const loginKey='study-editor:github-login',autoKey='study-editor:github:auto'; // The first one is set by account/account.js.
+const loginKey='study-editor:github-login',autoKey='study-editor:github:auto',nvimKey='study-editor:nvim-ready'; // The first one is set by account/account.js.
 const SESSION_MAX_MS=8*60*60*1000;
 function clearEditorSession(){try{sessionStorage.removeItem(sessionKey)}catch{}}
 function rememberEditorSession(value,expiresIn){
@@ -253,12 +255,30 @@ function update(){
 $('text').oninput=update;
 $('search').oninput=()=>filter();
 $('card').onchange=()=>selectCard();
-// Works without any setup in init.lua: the plugin is loaded for this start only.
 const nvimCommand=()=>card?'nvim -c "source ~/study-trainers/tools/nvim/plugin/study-cards.lua" -c "Cards '+subject+' '+card.key+'"':'';
-$('nvim').onclick=()=>{
- const box=$('nvim-help');
- box.hidden=!box.hidden;$('nvim').setAttribute('aria-expanded',String(!box.hidden));
-};
+// The browser hands the study-cards: address to tools/cards.py, which starts Neovim in a terminal.
+let fromNvim=false;
+function openNvim(){
+ if(!card)return;
+ if(edits.size)return status('Сначала сохраните или отмените правки здесь: Neovim откроет карточку с GitHub.');
+ fromNvim=true;status('Открываю '+card.key+' в Neovim…');
+ location.href='study-cards://'+subject+'/'+encodeURIComponent(card.key)+'/'+(part+1);
+}
+const toggleHelp=show=>{$('nvim-help').hidden=!show;$('nvim').setAttribute('aria-expanded',String(show))};
+$('nvim').onclick=()=>localStorage.getItem(nvimKey)?openNvim():toggleHelp($('nvim-help').hidden);
+$('nvim-ready').onclick=()=>{localStorage.setItem(nvimKey,'1');toggleHelp(false);openNvim()};
+$('nvim-setup-again').onclick=()=>toggleHelp($('nvim-help').hidden);
+// Back from Neovim: show what :w has saved.
+// Without run(): it would switch the page off and lose the click that brought the person back.
+addEventListener('focus',async()=>{
+ const from=endpoint;
+ if(!fromNvim||busy||edits.size||$('work').hidden)return;
+ try{
+  const data=await request(from+'?ref=main');
+  if(data.sha===sha||busy||edits.size||from!==endpoint)return;
+  init(decode64(data.content),data.sha,card?.key,part);status('Показан текст, сохранённый из Neovim.');
+ }catch(e){status(e.message)}
+});
 $('nvim-copy').onclick=async()=>{
  try{await navigator.clipboard.writeText(nvimCommand());status('Команда скопирована. Вставьте её в терминал.')}
  catch{getSelection().selectAllChildren($('nvim-command'));status('Нажмите Ctrl+C: команда выделена.')}

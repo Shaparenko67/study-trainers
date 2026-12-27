@@ -18,7 +18,20 @@ Google и GitHub ведут в один аккаунт Supabase, поэтому 
 
 Нужны Neovim 0.10 или новее, Python 3.9 или новее и [GitHub CLI](https://cli.github.com/) после `gh auth login`. Другие плагины не нужны.
 
-Самый короткий путь: склонируйте репозиторий в `~/study-trainers`, на сайте откройте карточку в редакторе, нажмите «Открыть в Neovim» и вставьте команду в терминал. В `init.lua` ничего менять не нужно:
+### Кнопка на сайте
+
+В редакторе кнопка «Открыть в Neovim» открывает выбранную часть карточки в новом окне терминала. Когда вы вернётесь в браузер, редактор покажет сохранённый текст. Подготовка нужна один раз, пока только для Linux:
+
+```sh
+git clone https://github.com/shafed/study-trainers ~/study-trainers
+python3 ~/study-trainers/tools/cards.py install
+```
+
+Терминал определяется сам. Другой можно указать так: `cards.py install kitty`. Если папку репозитория перенесли, повторите `install`. Удалить кнопку из системы: `rm ~/.local/share/applications/study-cards.desktop`.
+
+### Без кнопки
+
+Карточку открывает и команда в терминале, `init.lua` менять не нужно:
 
 ```sh
 nvim -c "source ~/study-trainers/tools/nvim/plugin/study-cards.lua" -c "Cards diffeq К1"
