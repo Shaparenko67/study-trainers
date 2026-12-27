@@ -27,7 +27,8 @@ import urllib.request
 from pathlib import Path
 
 sys.dont_write_bytecode = True  # Keep the local checkout clean during editor launches.
-from cards_desktop import DesktopError, kitty_session, nvim_in_session, kitty_launch_nvim, launch_preview
+from cards_desktop import (DesktopError, kitty_session, nvim_in_session, nvim_kitty_window,
+                           kitty_launch_nvim, kitty_focus_window, launch_preview)
 
 ROOT = Path(__file__).resolve().parent.parent
 REPO = os.environ.get("STUDY_CARDS_REPO", "shafed/study-trainers")
@@ -758,11 +759,27 @@ def open_url(url):
             fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
             servers = running_nvim()
             target = None
+            kitty_windows = {}
             if Path(terminal).name == "kitty":
-                target = kitty_session(ROOT, terminal)
-                socket, name, tabs = target
+                target = kitty_session(ROOT, terminal, command)
+                socket, name, tabs, started = target
                 log.append(f"сессия kitty: {name}")
-                servers = [server for server in servers if nvim_in_session(server, socket, tabs)]
+                if started:
+                    # The dedicated session already received this card in its startup command.
+                    # Its sole child is Neovim; never add a second editor or a bootstrap shell.
+                    log.append(f"Neovim — единственное окно новой сессии kitty {name}: {started}")
+                    kitty_focus_window(socket, started)
+                    from cards_desktop import kitty_state, session_tabs
+                    until = time.monotonic() + 4
+                    while time.monotonic() < until:
+                        tabs = session_tabs(kitty_state(socket), name)
+                        if any(nvim_in_session(server, socket, tabs) for server in running_nvim()):
+                            break
+                        time.sleep(.12)
+                    return
+                kitty_windows = {server: wid for server in running_nvim()
+                                 if (wid := nvim_kitty_window(server, socket, tabs))}
+                servers = list(kitty_windows)
             for server in servers:
                 try:
                     answer = subprocess.run(["nvim", "--server", server, "--remote-expr", ask],
@@ -772,11 +789,13 @@ def open_url(url):
                     text = "не ответил за 3 секунды"
                 log.append(f"{server}: {text}")
                 if text == "ok":
+                    if target:
+                        kitty_focus_window(socket, kitty_windows[server])
                     break
             else:
                 if target:
                     wid = kitty_launch_nvim(socket, name, tabs, ROOT, command)
-                    log.append(f"новая вкладка kitty в сессии {name}: {wid}")
+                    log.append(f"Neovim в существующей вкладке сессии kitty {name}: {wid}")
                     # Wait for the new server so a queued click won't create a second editor.
                     from cards_desktop import kitty_state, session_tabs
                     until = time.monotonic() + 4

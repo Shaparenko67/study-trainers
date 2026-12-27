@@ -90,7 +90,15 @@ local function open(subject, key, part)
     end
   end
   run({ 'open', subject, key }, function(path)
-    local fresh = vim.api.nvim_buf_get_name(0) == '' and not vim.bo.modified and vim.bo.buftype == ''
+    local buf0 = vim.api.nvim_get_current_buf()
+    local unnamed = vim.api.nvim_buf_get_name(buf0) == '' and not vim.bo[buf0].modified
+    -- Neovim may show a generated startup dashboard in its first tab. Reuse it,
+    -- but do not assume arbitrary nofile/scratch buffers are safe to replace.
+    local dashboard = vim.bo[buf0].buftype == 'nofile' and vim.bo[buf0].filetype == 'snacks_dashboard'
+      and not vim.bo[buf0].buflisted
+    local empty = vim.bo[buf0].buftype == '' and vim.api.nvim_buf_line_count(buf0) == 1
+      and vim.api.nvim_buf_get_lines(buf0, 0, 1, false)[1] == ''
+    local fresh = unnamed and (dashboard or empty)
     -- No swap file: GitHub guards against two editors.
     vim.cmd('noswapfile ' .. (part and not fresh and 'tab drop ' or 'edit ') .. vim.fn.fnameescape(path))
     vim.cmd('silent! checktime')
