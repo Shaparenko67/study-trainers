@@ -5,7 +5,7 @@
   cards.py open SUBJECT KEY      write the card to a text file and print its path
   cards.py save FILE             check the file and commit the changed parts
   cards.py preview               serve a live preview of the card on this computer
-  cards.py install [TERMINAL]    let the site's «Открыть в Neovim» button start Neovim (Linux)
+  cards.py install [TERMINAL] [PORT]    install the Linux browser button and optionally choose a preview port
 
 GitHub access comes from GH_TOKEN, GITHUB_TOKEN or `gh auth login`.
 The parsing below is the Python twin of shared/cards.js: change both together.
@@ -16,6 +16,7 @@ import json
 import os
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import threading
@@ -25,12 +26,16 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+sys.dont_write_bytecode = True  # Keep the local checkout clean during editor launches.
+from cards_desktop import DesktopError, kitty_session, nvim_in_session, kitty_launch_nvim, launch_preview
+
 ROOT = Path(__file__).resolve().parent.parent
 REPO = os.environ.get("STUDY_CARDS_REPO", "shafed/study-trainers")
 BRANCH = os.environ.get("STUDY_CARDS_BRANCH", "main")
 API = "https://api.github.com"
 CACHE = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "study-cards"
-PORT = 8765
+DEFAULT_PORT = 8765
+PORT = DEFAULT_PORT
 IDLE = 600  # seconds without a request
 
 BANKS = {
@@ -573,7 +578,7 @@ def go_to(part, at):
     column = len(from_units(before[-1]).encode("utf-8", "ignore"))
     quote = lambda v: "'" + str(v).replace("'", "''") + "'"
     ask = f"luaeval('StudyCards.go(_A[1], _A[2], _A[3])', [{quote(head['path'])}, {len(before)}, {column}])"
-    subprocess.run(["nvim", "--server", head["server"], "--remote-expr", ask], capture_output=True, timeout=3)
+    subprocess.run(["nvim", "--server", head["server"], "--remote-expr", ask], capture_output=True, timeout=3, check=True)
 
 
 class Preview(http.server.BaseHTTPRequestHandler):
@@ -621,6 +626,8 @@ class PreviewServer(http.server.ThreadingHTTPServer):
 
 
 def preview():
+    global PORT
+    PORT = preview_port()
     try:
         server = PreviewServer(("127.0.0.1", PORT), Preview)
     except OSError:
@@ -651,7 +658,23 @@ TERMINALS = {"kitty": [], "foot": [], "ghostty": ["-e"], "alacritty": ["-e"], "w
              "gnome-terminal": ["--"], "kgx": ["--"], "ptyxis": ["--"], "xfce4-terminal": ["-x"], "st": ["-e"], "xterm": ["-e"]}
 
 
-def install(terminal=None):
+def preview_port(value=None):
+    # Optional per-user port: leave the default unchanged for other installations.
+    if value is None:
+        try:
+            value = json.loads(CONFIG.read_text(encoding="utf-8")).get("preview_port", DEFAULT_PORT)
+        except OSError:
+            value = DEFAULT_PORT
+    try:
+        port = int(value)
+    except (ValueError, TypeError):
+        raise CardError("Порт предпросмотра должен быть числом от 1024 до 65535.")
+    if not 1024 <= port <= 65535:
+        raise CardError("Порт предпросмотра должен быть числом от 1024 до 65535.")
+    return port
+
+
+def install(terminal=None, port=None):
     if not sys.platform.startswith("linux"):
         raise CardError("Кнопка на сайте пока работает только в Linux. Команда :Cards работает везде.")
     names = [terminal] if terminal else [os.environ.get("TERMINAL"), *TERMINALS]
@@ -663,7 +686,8 @@ def install(terminal=None):
             raise CardError(f"Не найдена программа {name}.")
     # A program started by the browser may not see the PATH of the shell.
     CONFIG.parent.mkdir(parents=True, exist_ok=True)
-    CONFIG.write_text(json.dumps({"terminal": terminal, "path": os.environ["PATH"]}), encoding="utf-8")
+    port = preview_port(port)
+    CONFIG.write_text(json.dumps({"terminal": terminal, "path": os.environ["PATH"], "preview_port": port}), encoding="utf-8")
     apps = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "applications"
     apps.mkdir(parents=True, exist_ok=True)
     # xdg-open 1.2.1 does not understand quotes in Exec and opens the browser instead: use them only when needed.
@@ -676,7 +700,7 @@ def install(terminal=None):
     subprocess.run(["xdg-mime", "default", "study-cards.desktop", "x-scheme-handler/study-cards"], check=True)
     if shutil.which("update-desktop-database"):
         subprocess.run(["update-desktop-database", str(apps)])
-    return f"Готово. Кнопка на сайте откроет Neovim в {terminal}."
+    return f"Готово. Кнопка на сайте откроет Neovim в {terminal}. Предпросмотр: http://127.0.0.1:{port}/"
 
 
 def nvim_lua(url):
@@ -692,9 +716,22 @@ def nvim_lua(url):
 
 def running_nvim():
     """Sockets of running Neovims: the one used last, then from the newest."""
-    run = Path(os.environ.get("XDG_RUNTIME_DIR") or "/nonexistent")
-    found = [*run.glob("nvim.*"), *Path("/tmp").glob(f"nvim.{os.environ.get('USER', '')}/*/nvim.*")]
-    found = sorted((p for p in found if p.is_socket()), key=lambda p: -p.stat().st_mtime)
+    uid = os.getuid()
+    runs = {Path(f"/run/user/{uid}")}
+    if os.environ.get("XDG_RUNTIME_DIR"):
+        runs.add(Path(os.environ["XDG_RUNTIME_DIR"]))
+    candidates = {p for run in runs for p in run.glob("nvim.*")}
+    candidates.update(Path("/tmp").glob(f"nvim.{os.environ.get('USER', '')}/*/nvim.*"))
+    # The browser handler may have no XDG_RUNTIME_DIR. Only try this user's sockets.
+    found = []
+    for path in candidates:
+        try:
+            info = path.stat()
+            if stat.S_ISSOCK(info.st_mode) and info.st_uid == uid:
+                found.append((path, info.st_mtime))
+        except OSError:
+            pass  # Neovim can exit while we are discovering sockets.
+    found = [path for path, _ in sorted(found, key=lambda pair: -pair[1])]
     try:
         last = (CACHE / "server").read_text(encoding="utf-8").strip()
     except OSError:
@@ -712,22 +749,51 @@ def open_url(url):
     os.environ["PATH"] = config["path"]
     ask = "luaeval('" + f"(function() {load}return {call} end)()".replace("'", "''") + "')"
     log = [url]
-    for server in running_nvim():
-        try:
-            answer = subprocess.run(["nvim", "--server", server, "--remote-expr", ask],
-                                    capture_output=True, text=True, timeout=3)
-            text = (answer.stdout + answer.stderr).strip()
-        except subprocess.TimeoutExpired:
-            text = "не ответил за 3 секунды"
-        log.append(f"{server}: {text}")
-        if text == "ok":
-            break
-    else:
-        log.append(f"новое окно: {terminal}")
-        subprocess.Popen([terminal, *TERMINALS.get(Path(terminal).name, ["-e"]), "nvim", "-c", f"lua {load}{call}"],
-                         start_new_session=True)
+    import fcntl  # Browser integration is Linux-only.
     CACHE.mkdir(parents=True, exist_ok=True)
-    (CACHE / "open.log").write_text("\n".join(log) + "\n", encoding="utf-8")
+    command = ["nvim", "-c", f"lua {load}{call}"]
+    try:
+        # Serialize simultaneous browser clicks until the first Neovim is ready.
+        with (CACHE / "kitty-open.lock").open("a") as lock:
+            fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
+            servers = running_nvim()
+            target = None
+            if Path(terminal).name == "kitty":
+                target = kitty_session(ROOT, terminal)
+                socket, name, tabs = target
+                log.append(f"сессия kitty: {name}")
+                servers = [server for server in servers if nvim_in_session(server, socket, tabs)]
+            for server in servers:
+                try:
+                    answer = subprocess.run(["nvim", "--server", server, "--remote-expr", ask],
+                                            capture_output=True, text=True, timeout=3)
+                    text = (answer.stdout + answer.stderr).strip()
+                except subprocess.TimeoutExpired:
+                    text = "не ответил за 3 секунды"
+                log.append(f"{server}: {text}")
+                if text == "ok":
+                    break
+            else:
+                if target:
+                    wid = kitty_launch_nvim(socket, name, tabs, ROOT, command)
+                    log.append(f"новая вкладка kitty в сессии {name}: {wid}")
+                    # Wait for the new server so a queued click won't create a second editor.
+                    from cards_desktop import kitty_state, session_tabs
+                    until = time.monotonic() + 4
+                    while time.monotonic() < until:
+                        tabs = session_tabs(kitty_state(socket), name)
+                        if any(nvim_in_session(server, socket, tabs) for server in running_nvim()):
+                            break
+                        time.sleep(.12)
+                else:
+                    log.append(f"новое окно: {terminal}")
+                    subprocess.Popen([terminal, *TERMINALS.get(Path(terminal).name, ["-e"]), *command],
+                                     start_new_session=True)
+    except DesktopError as e:
+        log.append(str(e))
+        raise CardError(str(e)) from e
+    finally:
+        (CACHE / "open.log").write_text("\n".join(log) + "\n", encoding="utf-8")
 
 
 def main(argv):
@@ -741,12 +807,19 @@ def main(argv):
             print(open_card(argv[1], argv[2]))
         elif len(argv) == 2 and argv[0] == "save":
             print(save(argv[1]))
-        elif argv[:1] == ["install"] and len(argv) < 3:
+        elif argv[:1] == ["install"] and len(argv) < 4:
             print(install(*argv[1:]))
         elif len(argv) == 2 and argv[0] == "url":
             open_url(argv[1])
         elif argv == ["preview"]:
             preview()
+        elif len(argv) >= 3 and argv[0] == "preview-window":
+            if argv[1] != f"http://127.0.0.1:{preview_port()}/":
+                raise CardError("Неверный URL предпросмотра.")
+            try:
+                launch_preview(argv[1], argv[2:])
+            except (OSError, DesktopError) as e:
+                raise CardError(str(e)) from e
         else:
             print(__doc__)
             return 2

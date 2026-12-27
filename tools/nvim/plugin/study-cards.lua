@@ -181,22 +181,23 @@ local function show(url)
       end
     end
   end
-  if not cmd then return vim.ui.open(url) end
-  table.insert(cmd, url)
-  local ok = pcall(vim.system, cmd, { detach = true, stdout = false, stderr = false })
-  if not ok then vim.ui.open(url) end
+  if not cmd then return say('Не найден браузер для отдельного окна предпросмотра.', vim.log.levels.ERROR) end
+  local ok, err = pcall(vim.system, command('preview-window', url, unpack(cmd)), { detach = true, text = true }, vim.schedule_wrap(function(r)
+    if r.code ~= 0 then say(r.stderr ~= '' and r.stderr or 'Не удалось открыть браузер предпросмотра: ' .. cmd[1], vim.log.levels.ERROR) end
+  end))
+  if not ok then say('Не удалось открыть браузер предпросмотра: ' .. tostring(err), vim.log.levels.ERROR) end
 end
 
 -- One preview serves every Neovim. It stops by itself some time after its page is closed.
 vim.api.nvim_create_user_command('CardsPreview', function()
-  local url = 'http://127.0.0.1:8765/'
   local buf = vim.api.nvim_get_current_buf()
   vim.fn.mkdir(cache, 'p')
   vim.system(command('preview'), {
     text = true,
     detach = true,
     stdout = vim.schedule_wrap(function(_, data)
-      if not (data and data:find(url, 1, true)) then return end
+      local url = data and data:match('http://127%.0%.0%.1:%d+/')
+      if not url then return end
       previewing = true
       if vim.api.nvim_buf_is_valid(buf) and vim.b[buf].study_card then draft(buf) end
       show(url)
