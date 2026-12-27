@@ -278,8 +278,9 @@ $('save').onclick=()=>run(async()=>{
  status('Сохраняю…');
  const fields=[...edits].map(([field,value])=>{const c=cards.find(c=>c.fields.includes(field));return {key:c.key,field:c.fields.indexOf(field),value}});
  const r=await broker.call({action:'save',subject,expectedSha:sha,edits:fields});
+ try{localStorage.setItem('study-trainers:card-update:'+subject,r.commit.sha)}catch{}
  init(next,r.content.sha,card?.key,part);
- status('Сохранено в main · '+r.commit.sha.slice(0,7)+'. После сборки обновите тренажёр.');
+ status('Сохранено в main · '+r.commit.sha.slice(0,7)+'. Вернитесь в тренажёр или обновите страницу.');
 });
 $('history').onclick=()=>run(async()=>{
  status('Загружаю историю…');
