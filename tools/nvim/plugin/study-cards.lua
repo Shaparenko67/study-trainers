@@ -2,7 +2,9 @@
 if vim.g.loaded_study_cards then return end
 vim.g.loaded_study_cards = true
 
-local script = vim.fn.fnamemodify(debug.getinfo(1, 'S').source:sub(2), ':p:h:h:h') .. '/cards.py'
+local root = vim.fn.fnamemodify(debug.getinfo(1, 'S').source:sub(2), ':p:h:h')
+local script = vim.fn.fnamemodify(root, ':h') .. '/cards.py'
+vim.opt.runtimepath:append(root) -- for syntax/studycard.vim when this file is loaded with :source
 local subjects = { 'matan', 'diffeq', 'mots', 'electrical', 'java', 'scilab', 'glossary' }
 local cache = (vim.env.XDG_CACHE_HOME or vim.fn.expand('~/.cache')) .. '/study-cards'
 local server
@@ -52,7 +54,7 @@ end
 
 local function open(subject, key)
   run({ 'open', subject, key }, function(path)
-    vim.cmd.edit(vim.fn.fnameescape(path))
+    vim.cmd('noswapfile edit ' .. vim.fn.fnameescape(path)) -- GitHub guards against two editors
     local buf = vim.api.nvim_get_current_buf()
     vim.bo[buf].filetype = 'markdown'
     pcall(vim.treesitter.stop, buf)
@@ -62,6 +64,11 @@ local function open(subject, key)
     vim.api.nvim_create_autocmd('BufWritePost', { group = group, buffer = buf, callback = function() save(buf) end })
     vim.api.nvim_create_autocmd({ 'TextChanged', 'TextChangedI', 'BufEnter' },
       { group = group, buffer = buf, callback = function() draft(buf) end })
+    if vim.g.study_cards_part then -- the part chosen in the browser
+      vim.fn.cursor(1, 1)
+      if vim.fn.search('^<!-- часть ' .. vim.g.study_cards_part .. ':', 'cW') > 0 then vim.cmd('normal! jzt') end
+      vim.g.study_cards_part = nil
+    end
     draft(buf)
   end)
 end
