@@ -18,7 +18,7 @@ const saved=read(localStorage,CONFIG,read(localStorage,"du-cloud-config-v1",{}))
 $("url").value=saved.url||"";$("key").value=saved.key||"";
 let session = googleEnabled ? null : read(sessionStorage, SESSION, null);
 let busy = false;
-let githubEnabled = false;
+let githubEnabled = null; // null: availability could not be verified
 if ($("google")) $("google").hidden = !googleEnabled;
 $("legacy").hidden = googleEnabled;
 const status=t=>$("status").textContent=t;
@@ -39,15 +39,20 @@ function render(){
    $("google").hidden = !googleEnabled || Boolean(active());
    $("google").disabled = busy || !googleAuth;
  }
- const linked = Boolean(githubIdentity());
- $("github").hidden = !githubEnabled || Boolean(active());
+ const signedIn = Boolean(active());
+ const linked = signedIn && Boolean(githubIdentity());
+ $("github").hidden = githubEnabled !== true || signedIn;
  $("github").disabled = busy || !googleAuth;
- $("link-github").hidden = !githubEnabled || !active() || linked;
- $("link-github").disabled = busy;
- $("github-hint").hidden = !githubEnabled || linked;
- $("github-hint").textContent = active()
-   ? "Привяжите GitHub, чтобы входить любым из двух способов с одним и тем же прогрессом."
-   : "Уже занимались через Google? Сначала войдите через Google и привяжите GitHub. Иначе вход через GitHub может создать отдельный аккаунт без вашего прогресса.";
+ // Linking an existing session is safe to offer even when provider discovery failed.
+ // Supabase still enforces the provider and manual-linking settings.
+ $("link-github").hidden = !googleEnabled || !signedIn || linked;
+ $("link-github").disabled = busy || !googleAuth;
+ $("github-hint").hidden = !googleEnabled || (!signedIn && githubEnabled !== true);
+ $("github-hint").textContent = linked
+   ? "GitHub привязан. Прогресс общий при входе через Google и GitHub."
+   : signedIn
+     ? "Привяжите GitHub, чтобы входить любым из двух способов с одним и тем же прогрессом." + (githubEnabled === true ? "" : githubEnabled === false ? " Сервер пока не подтвердил доступность GitHub; результат привязки проверит Supabase." : " Не удалось проверить доступность GitHub; результат привязки проверит Supabase.")
+     : "Уже занимались через Google? Сначала войдите через Google и привяжите GitHub. Иначе вход через GitHub может создать отдельный аккаунт без вашего прогресса.";
  $("summary").textContent="Локальные данные: "+Object.keys(snapshot()).map(k=>labels[k]||"Черновик ДУ").filter((v,i,a)=>a.indexOf(v)===i).join(" · ");
 }
 async function request(path,opt={},token){const c=cfg();const res=await fetch(c.url+path,{...opt,headers:{apikey:c.key,"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{}),...(opt.headers||{})}});const raw=await res.text();let j;try{j=JSON.parse(raw)}catch{j=raw}if(!res.ok)throw Error(j?.msg||j?.message||j?.error_description||("HTTP "+res.status));return j}
@@ -63,9 +68,12 @@ function rememberEditorLogin(provider) {
  else localStorage.removeItem(EDITOR_LOGIN);
 }
 
-// Before the owner turns GitHub on in Supabase the page looks as before.
+// Distinguish an unavailable discovery request from a confirmed provider state.
 async function readProviders() {
- try { githubEnabled = Boolean((await request("/auth/v1/settings")).external?.github); } catch { githubEnabled = false; }
+ try {
+   const value = (await request("/auth/v1/settings", { signal: AbortSignal.timeout(6000) })).external?.github;
+   githubEnabled = typeof value === "boolean" ? value : null;
+ } catch { githubEnabled = null; }
 }
 
 async function startOAuth(action) {
