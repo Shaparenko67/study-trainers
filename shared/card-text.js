@@ -41,17 +41,20 @@ function highlight(box,text,plain){
  box.replaceChildren(...nodes);
 }
 
-// Text and formulas without the card's own layout. Every paragraph remembers where it starts in the source.
+// Text and formulas without the card's own layout. Every sentence, formula and code line is a span that
+// remembers its place in the source: most cards are one long paragraph.
+function piece(el,shown,at,length){el.textContent=shown;el.dataset.at=at;el.dataset.end=at+length;return el}
 function preview(box,text,{plain=false,onError}={}){
  box.replaceChildren();
  if(plain){
-  const pre=document.createElement('pre');pre.dataset.at=0;pre.textContent=text;box.append(pre);return;
+  const pre=document.createElement('pre');let at=0;
+  for(const line of text.split(/(?<=\n)/)){pre.append(piece(document.createElement('span'),line,at,line.trimEnd().length));at+=line.length}
+  box.append(pre);return;
  }
  let block=null,stack=[],type='';
  const close=()=>{if(block&&!block.textContent.trim())block.remove();block=null;stack=[]};
- const put=(node,at)=>{
+ const put=node=>{
   if(!block){block=document.createElement('div');block.className='chunk'+(type?' chunk-'+type:'');box.append(block)}
-  if(block.dataset.at===undefined&&(node.textContent||'').trim())block.dataset.at=at;
   (stack.at(-1)||block).append(node);
  };
  for(const t of tokens(text)){
@@ -59,19 +62,23 @@ function preview(box,text,{plain=false,onError}={}){
    const name=/^<\/?([\w-]+)/.exec(t.text)[1].toLowerCase(),end=t.text[1]==='/';
    if(BLOCK.test(t.text)){close();type=end?'':name==='li'?'li':/^h\d$/.test(name)?'h':type==='li'&&name==='br'?'li':'' }
    else if(INLINE[name]){
-    if(!end){const el=document.createElement(INLINE[name]);put(el,t.at);stack.push(el)}
+    if(!end){const el=document.createElement(INLINE[name]);put(el);stack.push(el)}
     else if(stack.at(-1)?.localName===INLINE[name])stack.pop();
    }
-  }else if(t.kind==='code'){const el=document.createElement('code');el.textContent=t.text.slice(1,-1);put(el,t.at)}
-  else if(t.kind==='note'){const el=document.createElement('sup');el.className='tk-note';el.textContent=t.text.slice(1,-1);put(el,t.at)}
+  }else if(t.kind==='code')put(piece(document.createElement('code'),t.text.slice(1,-1),t.at,t.text.length));
+  else if(t.kind==='note'){const el=piece(document.createElement('sup'),t.text.slice(1,-1),t.at,t.text.length);el.className='tk-note';put(el)}
   else if(t.kind==='text'){
    let at=t.at;
-   for(const part of t.text.split(/(\n\s*\n)/)){
+   for(const part of t.text.split(/(\n\s*\n)|(?<=[.!?;:]\s+)(?=\S)/)){
+    if(part===undefined)continue;
     if(/^\n\s*\n$/.test(part))close();
-    else if(part){const lead=part.length-part.trimStart().length;put(document.createTextNode(part),at+lead)}
+    else if(part){
+     const lead=part.length-part.trimStart().length,words=part.trim();
+     put(words?piece(document.createElement('span'),part,at+lead,words.length):document.createTextNode(part));
+    }
     at+=part.length;
    }
-  }else put(document.createTextNode(unescape(t.kind==='math'?matrix(t.text):t.text)),t.at);
+  }else put(piece(document.createElement('span'),unescape(t.kind==='math'?matrix(t.text):t.text),t.at,t.text.length));
  }
  close();
  renderMathInElement(box,{trust:false,maxExpand:500,maxSize:30,delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],errorCallback:onError||(()=>{})});

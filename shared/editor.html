@@ -29,9 +29,10 @@ button,summary{cursor:pointer}button:disabled{opacity:.5;cursor:default}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--c-math:#8ab8f0;--c-command:#d3a0ea;--c-tag:#8d867d;--c-note:#f0b060;--c-code:#86cf9c}}
 .tk-math{color:var(--c-math)}.tk-command{color:var(--c-command)}.tk-mark,.tk-tag,.tk-entity{color:var(--c-tag)}.tk-note{color:var(--c-note)}.tk-code{color:var(--c-code)}
 #preview{overflow:auto;overflow-wrap:anywhere;line-height:1.6;padding:14px;background:var(--tint);border-radius:10px}
-.chunk,#preview pre{margin:0 0 .7em;padding:2px 6px;border-radius:6px;cursor:pointer;white-space:pre-line}#preview pre{white-space:pre-wrap;font:14px/1.6 ui-monospace,monospace}
-.chunk:hover,.chunk.here{background:var(--panel);box-shadow:inset 2px 0 var(--brick)}.chunk-li{margin-left:1.2em;display:list-item;list-style:disc}.chunk-h{font-weight:700}
+.chunk,#preview pre{margin:0 0 .7em;white-space:pre-line}#preview [data-at]{cursor:pointer;border-radius:4px}#preview pre{white-space:pre-wrap;font:14px/1.6 ui-monospace,monospace}
+#preview [data-at]:hover{background:var(--panel)}#preview .here{background:var(--selection-bg);color:var(--selection-ink)}.chunk-li{margin-left:1.2em;display:list-item;list-style:disc}.chunk-h{font-weight:700}
 #parts{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}#parts button[aria-pressed=true]{color:var(--inv);background:var(--ink)}#parts .changed::after{content:" •";color:var(--brick)}
+#nvim-help{border:1px solid var(--line);border-radius:10px;padding:4px 16px 12px;margin:12px 0}#nvim-help pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--tint);padding:10px;border-radius:6px;font:14px/1.6 ui-monospace,monospace}
 #legend{display:flex;flex-wrap:wrap;gap:4px 16px;margin:8px 0;font-size:14px}
 .katex-display{overflow-x:auto;padding:5px 0}#status{font-weight:600}#status.error,#warn{color:var(--brick)}
 footer{justify-content:space-between}#changes{white-space:pre-wrap;max-height:28vh;overflow:auto;overflow-wrap:anywhere}
@@ -51,9 +52,19 @@ footer{justify-content:space-between}#changes{white-space:pre-wrap;max-height:28
 <div class="row"><label>Поиск по номеру или тексту<input id="search" type="search" placeholder="Например, Фурье"></label><label style="flex-grow:2">Карточка<select id="card"></select></label></div>
 <div id="parts" role="group" aria-label="Части карточки"></div>
 <p id="help"></p>
-<div class="row"><button id="inline">В строке $…$</button><button id="block">Отдельно $$…$$</button><button id="undo">Вернуть как было</button><button id="history">История этой части</button><button id="nvim">Для Neovim</button></div>
+<div class="row"><button id="inline">В строке $…$</button><button id="block">Отдельно $$…$$</button><button id="undo">Вернуть как было</button><button id="history">История этой части</button><button id="nvim" aria-expanded="false" aria-controls="nvim-help">Открыть в Neovim</button></div>
 <p id="versions"></p>
-<div class="grid"><div><p>Текст</p><div class="code"><pre id="colors" aria-hidden="true"></pre><textarea id="text" spellcheck="false" aria-label="Текст поля"></textarea></div></div><div><p>Предпросмотр · нажмите на абзац, чтобы найти его в тексте</p><div id="preview"></div></div></div>
+<div id="nvim-help" hidden>
+<p><b>Эта карточка в Neovim.</b> Выполните в терминале:</p>
+<pre id="nvim-command"></pre>
+<button id="nvim-copy">Скопировать команду</button>
+<p>В Neovim правьте текст как обычно. <code>:w</code> сохранит карточку в main, <code>:CardsPreview</code> откроет предпросмотр в браузере, <code>:Cards</code> — список карточек.</p>
+<p>Один раз перед этим: установите <a href="https://cli.github.com/" target="_blank" rel="noopener noreferrer">GitHub CLI</a> и Python 3, затем выполните</p>
+<pre>gh auth login
+git clone https://github.com/shafed/study-trainers ~/study-trainers</pre>
+<p>Если репозиторий уже есть, обновите его через <code>git pull</code> и замените в команде путь <code>~/study-trainers</code> на свой.</p>
+</div>
+<div class="grid"><div><p>Текст</p><div class="code"><pre id="colors" aria-hidden="true"></pre><textarea id="text" spellcheck="false" aria-label="Текст поля"></textarea></div></div><div><p>Предпросмотр · нажмите на фразу или формулу, чтобы найти её в тексте</p><div id="preview"></div></div></div>
 <div id="legend"><span>Обычный текст</span><span class="tk-math">$формула$</span><span class="tk-command">\команда</span><span class="tk-tag">&lt;служебный тег&gt;</span><span class="tk-note">⟦1⟧ сноска</span><span class="tk-code">`код`</span></div>
 <small>Пустая строка разделяет абзацы. Метки сносок ⟦1⟧ можно перемещать. Предпросмотр показывает текст и формулы без оформления карточки. Ctrl+S сохраняет.</small>
 <p id="warn"></p>
@@ -64,7 +75,7 @@ footer{justify-content:space-between}#changes{white-space:pre-wrap;max-height:28
 <script src="vendor/katex-0.16.9/katex.min.js"></script>
 <script src="vendor/katex-0.16.9/contrib/auto-render.min.js"></script>
 <script src="cards.js?v=1"></script>
-<script src="card-text.js?v=1"></script>
+<script src="card-text.js?v=2"></script>
 <script>
 'use strict';
 
@@ -161,9 +172,9 @@ function help(){
 function paint(){CardText.highlight($('colors'),$('text').value,isCode(field));$('colors').scrollTop=$('text').scrollTop}
 function selectField(){
  field=card?.fields[part];
- drawParts();help();
+ drawParts();help();$('nvim-command').textContent=nvimCommand();
  $('versions').replaceChildren();
- $('text').value=short(edits.get(field)??field?.value??'');
+ $('text').value=short(edits.get(field)??field?.value??'');$('text').setSelectionRange(0,0);
  for(const id of ['text','inline','block','undo','history'])$(id).disabled=!field;
  preview();
 }
@@ -199,7 +210,7 @@ function preview(){
  catch{$('warn').textContent||='Формулы показаны исходным текстом.'}
  here();
 }
-// The paragraph under the caret and the same paragraph in the preview.
+// The phrase or formula under the caret, marked in the preview.
 function here(){
  const at=$('text').selectionStart;let found=null;
  for(const el of $('preview').querySelectorAll('[data-at]')){el.classList.remove('here');if(+el.dataset.at<=at)found=el}
@@ -207,9 +218,9 @@ function here(){
  return found;
 }
 $('preview').onclick=e=>{
- const at=+e.target.closest('[data-at]')?.dataset.at,el=$('text');
+ const spot=e.target.closest('[data-at]'),at=+spot?.dataset.at,el=$('text');
  if(!Number.isFinite(at)||el.disabled)return;
- el.focus({preventScroll:true});el.setSelectionRange(at,at);
+ el.focus({preventScroll:true});el.setSelectionRange(at,+spot.dataset.end);
  // The coloured layer has the same layout, so it gives the height of the caret.
  const range=document.createRange(),walk=document.createTreeWalker($('colors'),NodeFilter.SHOW_TEXT);
  let node,left=at;
@@ -242,10 +253,15 @@ function update(){
 $('text').oninput=update;
 $('search').oninput=()=>filter();
 $('card').onchange=()=>selectCard();
-$('nvim').onclick=async()=>{
- if(!card)return;
- const text=':Cards '+subject+' '+card.key;
- try{await navigator.clipboard.writeText(text);status('Скопирована команда '+text)}catch{status('Команда для Neovim: '+text)}
+// Works without any setup in init.lua: the plugin is loaded for this start only.
+const nvimCommand=()=>card?'nvim -c "source ~/study-trainers/tools/nvim/plugin/study-cards.lua" -c "Cards '+subject+' '+card.key+'"':'';
+$('nvim').onclick=()=>{
+ const box=$('nvim-help');
+ box.hidden=!box.hidden;$('nvim').setAttribute('aria-expanded',String(!box.hidden));
+};
+$('nvim-copy').onclick=async()=>{
+ try{await navigator.clipboard.writeText(nvimCommand());status('Команда скопирована. Вставьте её в терминал.')}
+ catch{getSelection().selectAllChildren($('nvim-command'));status('Нажмите Ctrl+C: команда выделена.')}
 };
 $('undo').onclick=()=>{$('text').value=short(field.value);update()};
 $('reset').onclick=()=>{if(confirm('Отменить все несохранённые изменения?')){edits.clear();selectField();changes()}};

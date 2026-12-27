@@ -2,7 +2,9 @@
 if vim.g.loaded_study_cards then return end
 vim.g.loaded_study_cards = true
 
-local script = vim.fn.fnamemodify(debug.getinfo(1, 'S').source:sub(2), ':p:h:h:h') .. '/cards.py'
+local root = vim.fn.fnamemodify(debug.getinfo(1, 'S').source:sub(2), ':p:h:h')
+local script = vim.fn.fnamemodify(root, ':h') .. '/cards.py'
+vim.opt.runtimepath:append(root) -- for syntax/studycard.vim when this file is loaded with :source
 local subjects = { 'matan', 'diffeq', 'mots', 'electrical', 'java', 'scilab', 'glossary' }
 local cache = (vim.env.XDG_CACHE_HOME or vim.fn.expand('~/.cache')) .. '/study-cards'
 local server

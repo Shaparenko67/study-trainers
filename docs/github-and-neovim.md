@@ -18,7 +18,13 @@ Google и GitHub ведут в один аккаунт Supabase, поэтому 
 
 Нужны Neovim 0.10 или новее, Python 3.9 или новее и [GitHub CLI](https://cli.github.com/) после `gh auth login`. Другие плагины не нужны.
 
-Склонируйте репозиторий и подключите папку `tools/nvim`. Для lazy.nvim:
+Самый короткий путь: склонируйте репозиторий в `~/study-trainers`, на сайте откройте карточку в редакторе, нажмите «Открыть в Neovim» и вставьте команду в терминал. В `init.lua` ничего менять не нужно:
+
+```sh
+nvim -c "source ~/study-trainers/tools/nvim/plugin/study-cards.lua" -c "Cards diffeq К1"
+```
+
+Чтобы команды были в Neovim всегда, подключите папку `tools/nvim`. Для lazy.nvim:
 
 ```lua
 { dir = "~/study-trainers/tools/nvim" }
@@ -32,7 +38,7 @@ vim.opt.runtimepath:append("~/study-trainers/tools/nvim")
 
 Команды:
 
-- `:Cards` — выбрать тренажёр и карточку; `:Cards diffeq К1` — открыть сразу. Готовую команду копирует кнопка «Для Neovim» в редакторе на сайте.
+- `:Cards` — выбрать тренажёр и карточку; `:Cards diffeq К1` — открыть сразу.
 - `:w` — проверить карточку и записать её в `main`. Через минуту-две правка появится в учебной сессии.
 - `:CardsPreview` — открыть в браузере предпросмотр. Он показывает текст и формулы сразу, ещё до сохранения.
 
