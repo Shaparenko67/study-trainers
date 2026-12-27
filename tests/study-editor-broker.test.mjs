@@ -52,7 +52,7 @@ function fixture(opt={}){
   }
   throw Error("Unexpected route "+url);
  };
- const handler=createBroker({fetcher:mock,config:{supabaseURL:base,anonKey:"fixture-anon",serviceKey:"fixture-service",appId:"fixture-app",installationId:"1",privateKey:"fixture-key"},cardParser,signInstallJWT:async()=>"fixture-app-jwt",clock:()=>now});
+ const handler=createBroker({fetcher:mock,config:{supabaseURL:base,anonKey:"fixture-anon",serviceKey:"fixture-service",appId:"fixture-app",installationId:"1",privateKey:opt.useVault?undefined:"fixture-key"},cardParser,signInstallJWT:async(_id,key)=>{assert.equal(key,opt.useVault?"fixture-vault-key":"fixture-key");return "fixture-app-jwt"},loadPrivateKey:async()=>{calls.push({url:"private:getter",method:"SELECT"});if(opt.vaultError)throw Error("fixture-error");return "fixture-vault-key"},clock:()=>now});
  const post=(body,t=bearer(),from=origin)=>handler(new Request("https://fixture.invalid",{method:"POST",headers:{Origin:from,Authorization:"Bearer "+t,"Content-Type":"application/json"},body:JSON.stringify(body)}));
  const bind=()=>post({action:"bind",provider_token});
  return{post,bind,grants,live,calls,writes};
@@ -120,4 +120,9 @@ test("GitHub downloaded PKCS#1 and PKCS#8 PEM both sign a valid RS256 JWT",async
   assert.equal(verify("RSA-SHA256",Buffer.from(header+"."+payload),publicKey,Buffer.from(sig,"base64url")),true);
  }
  await assert.rejects(makeAppJWT("fixture-app","-----BEGIN RSA PRIVATE KEY-----\nAA==\n-----END RSA PRIVATE KEY-----",now));
+});
+
+test("Vault fallback is called only on server when env key is absent; failure never exposes a secret",async()=>{
+ const x=fixture({useVault:true});await x.bind();assert.equal((await x.post({action:"status"})).status,200);assert.ok(!x.calls.some(c=>c.url==="private:getter"));const r=await x.post({action:"read",subject:"matan"});assert.equal(r.status,200);assert.ok(!(await r.text()).includes("fixture-vault-key"));assert.equal((await x.post({action:"read",subject:"matan"})).status,200);assert.equal(x.calls.filter(c=>c.url==="private:getter").length,1);
+ const y=fixture({useVault:true,vaultError:true});await y.bind();assert.equal((await y.post({action:"read",subject:"matan"})).status,503);assert.ok(!y.calls.some(c=>c.url.includes("/access_tokens")));
 });

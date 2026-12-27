@@ -56,7 +56,7 @@ function safeEdits(cards,submitted){
  if(!edits.size)fail(400,"Изменений нет.");
  return {edits,keys:[...keys]};
 }
-export function createBroker({fetcher,config,cardParser,signInstallJWT,clock=()=>Date.now()}){
+export function createBroker({fetcher,config,cardParser,signInstallJWT,loadPrivateKey,clock=()=>Date.now()}){
  let cached=null;
  const supabase=config.supabaseURL?.replace(/\/$/,"");
  const ghHeaders=token=>({Authorization:"Bearer "+token,Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28","User-Agent":"study-editor-broker"});
@@ -91,8 +91,11 @@ export function createBroker({fetcher,config,cardParser,signInstallJWT,clock=()=
  async function requireGrant(a){if(!await rpc("has",a))fail(403,OWNER_MESSAGE);}
  async function installationToken(){
   if(cached&&cached.exp>clock()+60000)return cached.token;
-  if(!/^\d+$/.test(config.installationId||"")||!config.appId||!config.privateKey)fail(503,"Сервис GitHub не настроен.");
-  const appJwt=await signInstallJWT(config.appId,config.privateKey,clock());
+  if(!/^\d+$/.test(config.installationId||"")||!config.appId||(!config.privateKey&&!loadPrivateKey))fail(503,"Сервис GitHub не настроен.");
+  let privateKey=config.privateKey;
+  if(!privateKey){try{privateKey=await loadPrivateKey()}catch{fail(503,"Сервис GitHub не настроен.")}}
+  if(typeof privateKey!=="string"||!privateKey)fail(503,"Сервис GitHub не настроен.");
+  const appJwt=await signInstallJWT(config.appId,privateKey,clock());
   const r=await request("https://api.github.com/app/installations/"+config.installationId+"/access_tokens",{method:"POST",headers:{...ghHeaders(appJwt),"Content-Type":"application/json"},body:JSON.stringify({repository_ids:[REPO_ID],permissions:{contents:"write"}})});
   if(!r.ok)fail(503,"GitHub не выдал ограниченное разрешение.");
   const grant=await r.json(),expires=Date.parse(grant.expires_at);
