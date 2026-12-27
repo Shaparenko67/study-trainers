@@ -27,7 +27,7 @@ git clone https://github.com/shafed/study-trainers ~/study-trainers
 python3 ~/study-trainers/tools/cards.py install
 ```
 
-Терминал определяется сам. Другой можно указать так: `cards.py install kitty`. Если папку репозитория перенесли, повторите `install`. Удалить кнопку из системы: `rm ~/.local/share/applications/study-cards.desktop`.
+Терминал определяется сам. Другой можно указать так: `cards.py install kitty`. Если папку репозитория перенесли, повторите `install`. Если карточка открылась не там, причина записана в `~/.cache/study-cards/open.log`. Удалить кнопку из системы: `rm ~/.local/share/applications/study-cards.desktop`.
 
 Neovim откроет карточку, но его окно само вперёд не выйдет. В kitty это исправляет настройка в `kitty.conf` (после неё перезапустите kitty):
 

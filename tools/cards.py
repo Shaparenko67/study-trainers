@@ -666,10 +666,12 @@ def install(terminal=None):
     CONFIG.write_text(json.dumps({"terminal": terminal, "path": os.environ["PATH"]}), encoding="utf-8")
     apps = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "applications"
     apps.mkdir(parents=True, exist_ok=True)
-    quote = lambda s: '"' + re.sub(r'(["`$\\])', r"\\\1", str(s)).replace("\\", "\\\\").replace("%", "%%") + '"'
+    # xdg-open 1.2.1 does not understand quotes in Exec and opens the browser instead: use them only when needed.
+    quote = lambda v: v if re.fullmatch(r"[\w/.+-]+", v) else (
+        '"' + re.sub(r'(["`$\\])', r"\\\1", v).replace("\\", "\\\\").replace("%", "%%") + '"')
     (apps / "study-cards.desktop").write_text(
         "[Desktop Entry]\nType=Application\nName=Study Trainers: карточка в Neovim\nNoDisplay=true\n"
-        f"Exec={quote(sys.executable)} {quote(Path(__file__).resolve())} url %u\n"
+        f"Exec={quote(sys.executable)} {quote(str(Path(__file__).resolve()))} url %u\n"
         "MimeType=x-scheme-handler/study-cards;\n", encoding="utf-8")
     subprocess.run(["xdg-mime", "default", "study-cards.desktop", "x-scheme-handler/study-cards"], check=True)
     if shutil.which("update-desktop-database"):
@@ -709,16 +711,23 @@ def open_url(url):
     terminal = config["terminal"]
     os.environ["PATH"] = config["path"]
     ask = "luaeval('" + f"(function() {load}return {call} end)()".replace("'", "''") + "')"
+    log = [url]
     for server in running_nvim():
         try:
             answer = subprocess.run(["nvim", "--server", server, "--remote-expr", ask],
                                     capture_output=True, text=True, timeout=3)
+            text = (answer.stdout + answer.stderr).strip()
         except subprocess.TimeoutExpired:
-            continue
-        if (answer.stdout + answer.stderr).strip() == "ok":
-            return
-    subprocess.Popen([terminal, *TERMINALS.get(Path(terminal).name, ["-e"]), "nvim", "-c", f"lua {load}{call}"],
-                     start_new_session=True)
+            text = "не ответил за 3 секунды"
+        log.append(f"{server}: {text}")
+        if text == "ok":
+            break
+    else:
+        log.append(f"новое окно: {terminal}")
+        subprocess.Popen([terminal, *TERMINALS.get(Path(terminal).name, ["-e"]), "nvim", "-c", f"lua {load}{call}"],
+                         start_new_session=True)
+    CACHE.mkdir(parents=True, exist_ok=True)
+    (CACHE / "open.log").write_text("\n".join(log) + "\n", encoding="utf-8")
 
 
 def main(argv):
