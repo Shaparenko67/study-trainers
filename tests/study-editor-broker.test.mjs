@@ -21,13 +21,13 @@ function fixture(opt={}){
  const mock=async(url,params={})=>{
   calls.push({url,method:params.method||"GET"});
   assert.equal(params.redirect,"error");
-  if(url===base+"/auth/v1/user")return opt.badAuth?response({},401):response({id:user,identities:opt.wrongIdentity?[{provider:"github",provider_id:"123"}]:[{provider:"github",provider_id:"187179572",user_id:user}]});
+  if(url===base+"/auth/v1/user")return opt.badAuth?response({},401):response({id:user,user_metadata:{provider_id:"187179572"},identities:opt.identityShape??[{provider:"github",identity_id:"00000000-0000-4000-8000-000000000004",id:opt.wrongIdentity?"123":"187179572",user_id:user,identity_data:{sub:"187179572"}}]});
   if(url.startsWith(base+"/rest/v1/rpc/study_editor_")){
    assert.equal(params.headers.apikey,"fixture-service");
    const body=JSON.parse(params.body),s=body.p_session;
    assert.equal(body.p_user,user);
-   if(url.includes("_bind_session")){if(live.has(s))grants.add(s);return response(live.has(s));}
-   if(url.includes("_has_session"))return response(grants.has(s)&&live.has(s));
+   if(url.includes("_bind_session")){if(live.has(s)&&!opt.dbOwnerDenied)grants.add(s);return response(live.has(s)&&!opt.dbOwnerDenied); }
+   if(url.includes("_has_session"))return response(grants.has(s)&&live.has(s)&&!opt.dbOwnerDenied);
    if(url.includes("_revoke_session")){grants.delete(s);return response(true);}
   }
   if(url==="https://api.github.com/user"){
@@ -125,4 +125,17 @@ test("GitHub downloaded PKCS#1 and PKCS#8 PEM both sign a valid RS256 JWT",async
 test("Vault fallback is called only on server when env key is absent; failure never exposes a secret",async()=>{
  const x=fixture({useVault:true});await x.bind();assert.equal((await x.post({action:"status"})).status,200);assert.ok(!x.calls.some(c=>c.url==="private:getter"));const r=await x.post({action:"read",subject:"matan"});assert.equal(r.status,200);assert.ok(!(await r.text()).includes("fixture-vault-key"));assert.equal((await x.post({action:"read",subject:"matan"})).status,200);assert.equal(x.calls.filter(c=>c.url==="private:getter").length,1);
  const y=fixture({useVault:true,vaultError:true});await y.bind();assert.equal((await y.post({action:"read",subject:"matan"})).status,503);assert.ok(!y.calls.some(c=>c.url.includes("/access_tokens")));
+});
+
+test("GoTrue API identity id is immutable provider ID; DB owner check remains mandatory",async()=>{
+ const actual=fixture();assert.equal((await actual.bind()).status,200);
+ const legacy=fixture({identityShape:[{provider:"github",provider_id:"187179572",user_id:user}]});assert.equal((await legacy.bind()).status,200);
+ for(const identity of [
+   {provider:"github",id:"123",identity_id:"187179572",identity_data:{sub:"187179572"},user_id:user},
+   {provider:"github",provider_id:"123",id:"187179572",user_id:user},
+   {provider:"github",id:"187179572",user_id:otherSid},
+   {provider:"google",id:"187179572",user_id:user}
+ ])assert.equal((await fixture({identityShape:[identity]}).bind()).status,403);
+ const dbDenied=fixture({dbOwnerDenied:true});assert.equal((await dbDenied.bind()).status,403);
+ assert.equal((await dbDenied.post({action:"read",subject:"matan"})).status,403);assert.equal(dbDenied.writes.length,0);
 });

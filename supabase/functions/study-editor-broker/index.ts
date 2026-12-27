@@ -78,7 +78,9 @@ function createBroker({fetcher,config,cardParser,signInstallJWT,loadPrivateKey,c
   const user=await r.json();let claims;
   try{claims=JSON.parse(decodeText(parts[1]));}catch{fail(401,OWNER_MESSAGE)}
   if(!UUID.test(user?.id||"")||claims?.sub!==user.id||!UUID.test(claims?.session_id||"")||claims.role!=="authenticated"||!Number.isFinite(claims.exp)||claims.exp*1000<=clock())fail(401,OWNER_MESSAGE);
-  if(!Array.isArray(user.identities)||!user.identities.some(i=>i.provider==="github"&&String(i.provider_id)===OWNER_ID&&(!i.user_id||i.user_id===user.id)))fail(403,OWNER_MESSAGE);
+  // GoTrue serializes auth.identities.provider_id as "id" for API compatibility;
+  // "identity_id" is the unrelated internal UUID. Never use user/identity metadata.
+  if(!Array.isArray(user.identities)||!user.identities.some(i=>plain(i)&&i.provider==="github"&&String(i.provider_id??i.id)===OWNER_ID&&(!i.user_id||i.user_id===user.id)))fail(403,OWNER_MESSAGE);
   return {session:claims.session_id,user:user.id};
  }
  async function rpc(name,a){
