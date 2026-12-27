@@ -7,8 +7,8 @@ Google и GitHub ведут в один аккаунт Supabase, поэтому 
 1. В GitHub откройте **Settings → Developer settings → OAuth Apps → New OAuth App**. Homepage URL: `https://shafed.github.io/study-trainers/`. Authorization callback URL: `https://cdrlnohkndbhzfhkwikz.supabase.co/auth/v1/callback`.
 2. В Supabase откройте **Authentication → Sign In / Providers → GitHub**, вставьте Client ID и Client Secret и включите вход. Кнопка появится на странице аккаунта сама.
 3. Там же включите **Allow manual linking**.
-4. Продвиньте `main` в `stable`: страница аккаунта публикуется из стабильной версии.
-5. Войдите в тренажёры **через Google** и нажмите «Привязать GitHub».
+4. В **Authentication → URL Configuration → Redirect URLs** добавьте `https://shafed.github.io/study-trainers/session/account/?google_callback=1`. Существующий callback стабильной версии оставьте.
+5. Откройте [аккаунт учебной сессии](https://shafed.github.io/study-trainers/session/account/), войдите **через Google** в прежний аккаунт и нажмите «Привязать GitHub».
 
 Важно не входить через GitHub до пятого шага. Если почта в GitHub и Google разная, Supabase создаст второй, пустой аккаунт, и привязать этот GitHub к прежнему уже не получится, пока второй аккаунт не удалён в Supabase.
 

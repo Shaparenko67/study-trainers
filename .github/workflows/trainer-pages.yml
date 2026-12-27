@@ -75,17 +75,13 @@ jobs:
                   dest /= 'index.html'
               if not dest.is_relative_to(preview.resolve()) or dest.suffix != '.html' or not dest.is_file():
                   return match[0]
-              if dest == (preview / 'account/index.html').resolve():
-                  return match[0]
               params = [(k, v) for k, v in parse_qsl(loc.query, keep_blank_values=True) if k != 'v']
               params.append(('v', short))
               versioned = urlunsplit(('', '', loc.path, urlencode(params), loc.fragment))
               return start + quote + html.escape(versioned) + quote
           for path in preview.glob('**/*.html'):
-              if path == preview / 'account/index.html':
-                  continue
               source = path.read_text(encoding='utf-8')
-              if path.parent != preview and not re.search(r'data-trainer|TrainerSync|<nav', source):
+              if path.parent != preview and path != preview / 'account/index.html' and not re.search(r'data-trainer|TrainerSync|<nav', source):
                   continue
               panel = f'<aside class="trainer-session" aria-label="Учебная сессия" style="padding:6px 12px;border-bottom:1px solid var(--line);font:13px system-ui;color:inherit">Учебная сессия · <code>{short}</code> · <a href="{action}" target="_blank" rel="noopener noreferrer">Публикация проверенной версии</a> · <a href="/study-trainers/">Стабильная версия</a></aside>'
               if 'shared/theme.css"' in source and 'name="color-scheme"' not in source:
@@ -94,8 +90,8 @@ jobs:
               source = re.sub(r'(<body\b[^>]*>)', lambda m: m[1]+panel, source, count=1, flags=re.I)
               source = re.sub(r"""(<a\s[^<>]*?\bhref\s*=\s*)(["'])(.*?)\2""", lambda m: version_link(path, m), source, flags=re.I)
               path.write_text(source, encoding='utf-8')
-          # Keep the existing OAuth callback and browser storage.
-          (preview / 'account/index.html').write_text('<!doctype html><html lang="ru"><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=../../account/"><title>Единый аккаунт</title><a href="../../account/">Открыть единый аккаунт</a></html>', encoding='utf-8')
+          # Serve the draft account from the same origin; the Supabase session is shared.
+          assert 'id="link-github"' in (preview / 'account/index.html').read_text(encoding='utf-8')
           PY
           for suffix in index.html matan/index.html diffeq/index.html shared/sync.js account/index.html; do
             test -s "site/$suffix" && test -s "site/session/$suffix"

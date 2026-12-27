@@ -3,8 +3,8 @@
 "use strict";
 const $=id=>document.getElementById(id);
 const CONFIG="trainers-cloud-config-v1", SESSION="trainers-cloud-session-v1";
-const GOOGLE_CALLBACK = "google_callback"; // One callback address for both providers: it is on Supabase's allow list.
-const PROVIDER = "trainers-cloud-provider-v1", EDITOR_LOGIN = "study-editor:github-login";
+const GOOGLE_CALLBACK = "google_callback"; // Both account routes are explicitly allowlisted in Supabase.
+const PROVIDER = "trainers-cloud-provider-v1", LINK_USER = "trainers-cloud-link-user-v1", EDITOR_LOGIN = "study-editor:github-login";
 const PROVIDER_NAMES = { google: "Google", github: "GitHub", link: "GitHub" };
 const { config: googleConfig, labels, cleanSnapshot, snapshot, apply, merge, synchronize, loadGoogleAuth } = window.TrainerSync;
 const googleEnabled = Boolean(googleConfig.url && googleConfig.key);
@@ -69,14 +69,20 @@ async function readProviders() {
 }
 
 async function startOAuth(action) {
- const callback = new URL(location.pathname, location.origin);
+ const callback = new URL(location.pathname.replace(/\/index\.html$/, "/"), location.origin);
  callback.searchParams.set(GOOGLE_CALLBACK, "1");
+ if (action === "link") {
+   if (!active()) throw Error("Сначала войдите через Google.");
+   sessionStorage.setItem(LINK_USER, session.user.id);
+ } else sessionStorage.removeItem(LINK_USER);
  sessionStorage.setItem(PROVIDER, action);
  const options = { redirectTo: callback.href };
  const { error } = action === "link"
    ? await googleAuth.linkIdentity({ provider: "github", options })
    : await googleAuth.signInWithOAuth({ provider: action, options });
  if (error) {
+   sessionStorage.removeItem(PROVIDER);
+   sessionStorage.removeItem(LINK_USER);
    if (error.code === "manual_linking_disabled") throw Error("Привязка аккаунтов выключена в настройках Supabase.");
    throw error;
  }
@@ -89,8 +95,10 @@ async function restoreGoogleSession() {
  const providerError = callback.searchParams.get("error_description");
  const errorCode = callback.searchParams.get("error_code");
  const action = sessionStorage.getItem(PROVIDER);
+ const linkUser = sessionStorage.getItem(LINK_USER);
  if (returning) {
    sessionStorage.removeItem(PROVIDER);
+   sessionStorage.removeItem(LINK_USER);
    history.replaceState(null, "", callback.pathname);
  }
  [googleAuth] = await Promise.all([loadGoogleAuth(), readProviders()]);
@@ -108,6 +116,9 @@ async function restoreGoogleSession() {
  if (error) throw error;
  if (data.session) {
    keep(data.session, cfg());
+   if (returning && action === "link" && (!linkUser || data.session.user.id !== linkUser || !githubIdentity())) {
+     throw Error("Не удалось подтвердить привязку к прежнему аккаунту. Прогресс не синхронизирован.");
+   }
    if (returning && action !== "link") rememberEditorLogin(action);
    status(action === "link" && returning ? "GitHub привязан. Прогресс остался прежним." : "Вход выполнен. Можно синхронизировать прогресс.");
    if (returning && action !== "link") await sync();
