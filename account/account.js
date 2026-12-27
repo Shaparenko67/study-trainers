@@ -4,7 +4,7 @@
 const $=id=>document.getElementById(id);
 const CONFIG="trainers-cloud-config-v1", SESSION="trainers-cloud-session-v1";
 const GOOGLE_CALLBACK = "google_callback"; // Both account routes are explicitly allowlisted in Supabase.
-const PROVIDER = "trainers-cloud-provider-v1", LINK_USER = "trainers-cloud-link-user-v1", EDITOR_LOGIN = "study-editor:github-login";
+const PROVIDER = "trainers-cloud-provider-v1", LINK_USER = "trainers-cloud-link-user-v1";
 const PROVIDER_NAMES = { google: "Google", github: "GitHub", link: "GitHub" };
 const { config: googleConfig, labels, cleanSnapshot, snapshot, apply, merge, synchronize, loadGoogleAuth } = window.TrainerSync;
 const googleEnabled = Boolean(googleConfig.url && googleConfig.key);
@@ -20,8 +20,7 @@ let session = googleEnabled ? null : read(sessionStorage, SESSION, null);
 let busy = false;
 let githubEnabled = null; // null: availability could not be verified
 let editorEligible = false;
-let editorGrantReady = false;
-const editorAuth = window.StudyEditorAuth;
+const editorSSO = window.StudyEditorSSO;
 const inDraftAccount = location.pathname.startsWith("/study-trainers/session/account/");
 if ($("google")) $("google").hidden = !googleEnabled;
 $("legacy").hidden = googleEnabled;
@@ -45,11 +44,7 @@ function render(){
  }
  const signedIn = Boolean(active());
  const linked = signedIn && Boolean(githubIdentity());
- const editorVisible = signedIn && editorEligible && inDraftAccount;
- $("editor-link").hidden = !editorVisible;
- $("editor-authorize").hidden = !editorVisible || editorGrantReady;
- $("editor-authorize").disabled = busy;
- $("editor-status").hidden = !editorVisible;
+ $("editor-link").hidden = !(signedIn && editorEligible && inDraftAccount);
  $("github").hidden = githubEnabled !== true || signedIn;
  $("github").disabled = busy || !googleAuth;
  // Linking an existing session is safe to offer even when provider discovery failed.
@@ -70,63 +65,11 @@ function githubIdentity() {
  return session?.user?.identities?.find(identity => identity.provider === "github");
 }
 
-// A verified identity controls only the convenience link and auto-start hint.
-// It cannot authorize the editor or supply a GitHub write token.
-async function rememberEditorLogin(provider) {
+// No separate authorization dialog: use the normal Supabase session and server grant.
+async function refreshEditorAccess(current=session) {
  editorEligible = false;
- const uid = session?.user?.id;
- if (!uid) { localStorage.removeItem(EDITOR_LOGIN); return; }
- try {
-   const { data, error } = await googleAuth.getUser();
-   if (error || data?.user?.id !== uid || session?.user?.id !== uid) throw Error("Сессия не подтверждена.");
-   const identity = data.user.identities?.find(item => item.provider === "github");
-   const login = identity?.identity_data?.user_name || identity?.identity_data?.preferred_username;
-   editorEligible = typeof login === "string" && login.toLowerCase() === "shafed";
-   const previous = read(localStorage, EDITOR_LOGIN, null);
-   // Google sign-in does not auto-open GitHub just because the accounts are linked.
-   const wasGithub = previous?.provider === "github" && previous?.login === "shafed" && previous?.uid === uid;
-   if (editorEligible && (provider === "github" || (!provider && wasGithub))) {
-     localStorage.setItem(EDITOR_LOGIN, JSON.stringify({ provider: "github", login: "shafed", uid }));
-   } else localStorage.removeItem(EDITOR_LOGIN);
- } catch { localStorage.removeItem(EDITOR_LOGIN); }
-}
-
-
-// This is the existing repository-only GitHub App, prepared at the account step.
-// No new scope. GitHub validates the bearer; the UID-bound hint only schedules OAuth.
-async function prepareEditorGrant(manual=false, returningFromEditor=false) {
- if (!inDraftAccount || !editorEligible || !active() || !editorAuth) return;
- editorGrantReady = false;
- const existing = editorAuth.readEditorSession();
- if (existing) {
-   try {
-     const response = await fetch("https://api.github.com/user", { cache: "no-store", credentials: "omit", redirect: "error", headers: { Authorization: "Bearer " + existing, Accept: "application/vnd.github+json" }, signal: AbortSignal.timeout(6000) });
-     if (response.status === 401 || response.status === 403) editorAuth.clearEditorSession();
-     else {
-       if (!response.ok) throw Error("GitHub временно недоступен.");
-       const user = await response.json();
-       if (typeof user.login !== "string" || user.login.toLowerCase() !== "shafed") {
-         editorAuth.clearEditorSession(); editorAuth.blockAuto();
-         $("editor-status").textContent = "Доступ к редактору не подтверждён: разрешено только shafed.";
-         return;
-       }
-       editorGrantReady = true;
-       $("editor-status").textContent = "Доступ к редактору готов в этой вкладке.";
-       sessionStorage.removeItem(editorAuth.autoKey);
-       return;
-     }
-   } catch {
-     $("editor-status").textContent = "Не удалось проверить доступ к редактору. Попробуйте синхронизацию снова.";
-     return;
-   }
- }
- // The return page never starts another flow, even after an error or cancellation.
- if (returningFromEditor || (!manual && !editorAuth.canAutoEnter(session.user.id))) {
-   $("editor-status").textContent = "Для редактирования подготовьте доступ GitHub в этой вкладке.";
-   return;
- }
- $("editor-status").textContent = "Подготавливаем доступ к редактору через GitHub…";
- await editorAuth.begin({ returnToAccount: true, manual });
+ if (!inDraftAccount || !active() || !editorSSO) return;
+ try { editorEligible = await editorSSO.status(current); } catch { /* progress login is independent */ }
 }
 
 // Distinguish an unavailable discovery request from a confirmed provider state.
@@ -160,8 +103,6 @@ async function startOAuth(action) {
 async function restoreGoogleSession() {
  const callback = new URL(location.href);
  const returning = callback.searchParams.has(GOOGLE_CALLBACK);
- const editorReturn = callback.searchParams.get("editor_grant");
- if (editorReturn) history.replaceState(null, "", callback.pathname);
  const code = callback.searchParams.get("code");
  const providerError = callback.searchParams.get("error_description");
  const errorCode = callback.searchParams.get("error_code");
@@ -177,7 +118,7 @@ async function restoreGoogleSession() {
  if (returning && !code) {
    // A failed link leaves the current sign-in as it was.
    const { data } = await googleAuth.getSession();
-   if (data.session) { keep(data.session, cfg()); await rememberEditorLogin(); }
+   if (data.session) { keep(data.session, cfg()); await refreshEditorAccess(data.session); }
    if (errorCode === "identity_already_exists") throw Error("Этот GitHub уже привязан к другому аккаунту тренажёров. Скачайте резервную копию прогресса и обратитесь к владельцу сайта.");
    throw Error(providerError || (PROVIDER_NAMES[action] || "Сервис входа") + " не завершил вход. Попробуйте ещё раз.");
  }
@@ -190,17 +131,11 @@ async function restoreGoogleSession() {
    if (returning && action === "link" && (!linkUser || data.session.user.id !== linkUser || !githubIdentity())) {
      throw Error("Не удалось подтвердить привязку к прежнему аккаунту. Прогресс не синхронизирован.");
    }
-   await rememberEditorLogin(returning ? action : null);
+   await refreshEditorAccess(data.session);
    status(action === "link" && returning ? "GitHub привязан. Прогресс остался прежним." : "Вход выполнен. Можно синхронизировать прогресс.");
    if (returning && action !== "link") await sync();
-   if (editorEligible && inDraftAccount) {
-     await prepareEditorGrant(false, Boolean(editorReturn));
-     if (editorReturn === "denied") $("editor-status").textContent = "Разрешение редактора отменено. Вы можете подготовить доступ вручную.";
-     else if (editorReturn === "error") $("editor-status").textContent = "GitHub не подтвердил доступ. Вы можете подготовить доступ вручную.";
-   }
  } else {
    editorEligible = false;
-   localStorage.removeItem(EDITOR_LOGIN);
    status(githubEnabled ? "Войдите через Google или GitHub, чтобы синхронизировать прогресс." : "Войдите через Google, чтобы синхронизировать прогресс.");
  }
 }
@@ -235,22 +170,18 @@ $("github").onclick = () => run(() => startOAuth("github"));
 $("link-github").onclick = () => run(() => startOAuth("link"));
 $("login").onclick = () => run(() => auth(false));
 $("signup").onclick = () => run(() => auth(true));
-$("sync").onclick = () => run(async () => { await sync(); await prepareEditorGrant(); });
-$("editor-authorize").onclick = () => run(() => prepareEditorGrant(true));
+$("sync").onclick = () => run(async () => { await sync(); await refreshEditorAccess(); });
 $("logout").onclick = () => run(async () => {
  if (googleEnabled) {
+   if (inDraftAccount && editorSSO) { try { await editorSSO.revoke(session); } catch {} }
    const { error } = await googleAuth.signOut({ scope: "local" });
    if (error) throw error;
-   localStorage.removeItem(EDITOR_LOGIN);
-   editorAuth?.clearEditorSession();
-   if(editorAuth){sessionStorage.removeItem(editorAuth.flowKey);sessionStorage.removeItem(editorAuth.autoKey);}
  } else {
    if (active()) await request("/auth/v1/logout", { method: "POST" }, session.access_token);
    sessionStorage.removeItem(SESSION);
  }
  session = null;
  editorEligible = false;
- editorGrantReady = false;
  status("Вы вышли. Локальный прогресс сохранён.");
 });
 $("backup").onclick=()=>{try{download({version:1,progress:snapshot()},"all-trainers-progress.json");status("Резервная копия подготовлена.")}catch(e){status(e.message)}};

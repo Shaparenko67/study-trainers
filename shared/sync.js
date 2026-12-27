@@ -64,6 +64,7 @@ let authPromise;
 function loadGoogleAuth() {
  if (!authPromise) {
    authPromise = new Promise((resolve, reject) => {
+     if (window.supabase?.createClient) { resolve(window.supabase); return; }
      const script = document.createElement("script");
      script.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0";
      script.async = true;
