@@ -19,6 +19,7 @@ $("url").value=saved.url||"";$("key").value=saved.key||"";
 let session = googleEnabled ? null : read(sessionStorage, SESSION, null);
 let busy = false;
 let githubEnabled = null; // null: availability could not be verified
+let editorEligible = false;
 if ($("google")) $("google").hidden = !googleEnabled;
 $("legacy").hidden = googleEnabled;
 const status=t=>$("status").textContent=t;
@@ -41,6 +42,7 @@ function render(){
  }
  const signedIn = Boolean(active());
  const linked = signedIn && Boolean(githubIdentity());
+ $("editor-link").hidden = !signedIn || !editorEligible || !location.pathname.startsWith("/study-trainers/session/account/");
  $("github").hidden = githubEnabled !== true || signedIn;
  $("github").disabled = busy || !googleAuth;
  // Linking an existing session is safe to offer even when provider discovery failed.
@@ -61,11 +63,25 @@ function githubIdentity() {
  return session?.user?.identities?.find(identity => identity.provider === "github");
 }
 
-// The editor opens by itself only after a GitHub sign-in. GitHub still checks the rights there.
-function rememberEditorLogin(provider) {
- const login = provider === "github" && githubIdentity()?.identity_data?.user_name;
- if (login) localStorage.setItem(EDITOR_LOGIN, login);
- else localStorage.removeItem(EDITOR_LOGIN);
+// A verified identity controls only the convenience link and auto-start hint.
+// It cannot authorize the editor or supply a GitHub write token.
+async function rememberEditorLogin(provider) {
+ editorEligible = false;
+ const uid = session?.user?.id;
+ if (!uid) { localStorage.removeItem(EDITOR_LOGIN); return; }
+ try {
+   const { data, error } = await googleAuth.getUser();
+   if (error || data?.user?.id !== uid || session?.user?.id !== uid) throw Error("Сессия не подтверждена.");
+   const identity = data.user.identities?.find(item => item.provider === "github");
+   const login = identity?.identity_data?.user_name || identity?.identity_data?.preferred_username;
+   editorEligible = typeof login === "string" && login.toLowerCase() === "shafed";
+   const previous = read(localStorage, EDITOR_LOGIN, null);
+   // Google sign-in does not auto-open GitHub just because the accounts are linked.
+   const wasGithub = previous?.provider === "github" && previous?.login === "shafed" && previous?.uid === uid;
+   if (editorEligible && (provider === "github" || (!provider && wasGithub))) {
+     localStorage.setItem(EDITOR_LOGIN, JSON.stringify({ provider: "github", login: "shafed", uid }));
+   } else localStorage.removeItem(EDITOR_LOGIN);
+ } catch { localStorage.removeItem(EDITOR_LOGIN); }
 }
 
 // Distinguish an unavailable discovery request from a confirmed provider state.
@@ -114,7 +130,7 @@ async function restoreGoogleSession() {
  if (returning && !code) {
    // A failed link leaves the current sign-in as it was.
    const { data } = await googleAuth.getSession();
-   if (data.session) keep(data.session, cfg());
+   if (data.session) { keep(data.session, cfg()); await rememberEditorLogin(); }
    if (errorCode === "identity_already_exists") throw Error("Этот GitHub уже привязан к другому аккаунту тренажёров. Скачайте резервную копию прогресса и обратитесь к владельцу сайта.");
    throw Error(providerError || (PROVIDER_NAMES[action] || "Сервис входа") + " не завершил вход. Попробуйте ещё раз.");
  }
@@ -127,10 +143,11 @@ async function restoreGoogleSession() {
    if (returning && action === "link" && (!linkUser || data.session.user.id !== linkUser || !githubIdentity())) {
      throw Error("Не удалось подтвердить привязку к прежнему аккаунту. Прогресс не синхронизирован.");
    }
-   if (returning && action !== "link") rememberEditorLogin(action);
+   await rememberEditorLogin(returning ? action : null);
    status(action === "link" && returning ? "GitHub привязан. Прогресс остался прежним." : "Вход выполнен. Можно синхронизировать прогресс.");
    if (returning && action !== "link") await sync();
  } else {
+   editorEligible = false;
    localStorage.removeItem(EDITOR_LOGIN);
    status(githubEnabled ? "Войдите через Google или GitHub, чтобы синхронизировать прогресс." : "Войдите через Google, чтобы синхронизировать прогресс.");
  }
@@ -177,6 +194,7 @@ $("logout").onclick = () => run(async () => {
    sessionStorage.removeItem(SESSION);
  }
  session = null;
+ editorEligible = false;
  status("Вы вышли. Локальный прогресс сохранён.");
 });
 $("backup").onclick=()=>{try{download({version:1,progress:snapshot()},"all-trainers-progress.json");status("Резервная копия подготовлена.")}catch(e){status(e.message)}};
