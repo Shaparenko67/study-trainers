@@ -1,6 +1,6 @@
 -- :Cards [trainer] [card] opens a card, :w saves it to GitHub, :CardsPreview shows it in the browser.
-if _G.StudyCards and _G.StudyCards.version == 3 then return end
-_G.StudyCards = { version = 3 }
+if _G.StudyCards and _G.StudyCards.version == 4 then return end
+_G.StudyCards = { version = 4 }
 
 local root = vim.fn.fnamemodify(debug.getinfo(1, 'S').source:sub(2), ':p:h:h')
 local script = vim.fn.fnamemodify(root, ':h') .. '/cards.py'
@@ -82,6 +82,36 @@ end
 -- A browser click can arrive while a picker is still open. Close only this
 -- plugin's menu before changing buffers; otherwise :edit can target the input window.
 local picker, selection_id, prompt = nil, 0, nil
+local function match_chunks(label, words)
+  local spans = {}
+  for _, word in ipairs(words) do
+    local pattern = '\\c\\V' .. vim.fn.escape(word, '\\')
+    local from = 0
+    while from < #label do
+      local m = vim.fn.matchstrpos(label, pattern, from)
+      local a, b = m[2], m[3]
+      if a < 0 or b <= a then break end
+      spans[#spans + 1] = { a, b }
+      from = b
+    end
+  end
+  table.sort(spans, function(a, b) return a[1] < b[1] end)
+  local merged = {}
+  for _, span in ipairs(spans) do
+    local last = merged[#merged]
+    if last and span[1] <= last[2] then last[2] = math.max(last[2], span[2])
+    else merged[#merged + 1] = span end
+  end
+  local chunks, offset = {}, 0
+  for _, span in ipairs(merged) do
+    if span[1] > offset then chunks[#chunks + 1] = { label:sub(offset + 1, span[1]) } end
+    chunks[#chunks + 1] = { label:sub(span[1] + 1, span[2]), 'SnacksPickerMatch' }
+    offset = span[2]
+  end
+  if offset < #label then chunks[#chunks + 1] = { label:sub(offset + 1) } end
+  return chunks
+end
+
 local function choose(items, opts, callback)
   selection_id = selection_id + 1
   local id = selection_id
@@ -102,10 +132,20 @@ local function choose(items, opts, callback)
         if vim.iter(words):all(function(word) return lower:find(word, 1, true) ~= nil end) then
           local entry = type(item) == 'table' and setmetatable({}, { __index = item }) or {}
           entry.text, entry.item, entry.idx = text, item, index
+          entry.label, entry.words = label, words
+          -- We render our Unicode-aware spans below, not Snacks' case-sensitive live regex.
+          entry.positions = {}
           found[#found + 1] = entry
         end
       end
       return found
+    end,
+    format = function(entry, active)
+      local index = tostring(entry.idx)
+      local padding = string.rep(' ', math.max(0, #tostring(active:count()) - #index))
+      local chunks = { { padding .. index .. '.', 'SnacksPickerIdx' }, { ' ' } }
+      vim.list_extend(chunks, match_chunks(entry.label, entry.words))
+      return chunks
     end,
   }
   picker = vim.ui.select(items, opts, function(item)
