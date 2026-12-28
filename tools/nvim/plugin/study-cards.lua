@@ -1,6 +1,6 @@
 -- :Cards [trainer] [card] opens a card, :w saves it to GitHub, :CardsPreview shows it in the browser.
-if _G.StudyCards and _G.StudyCards.version == 2 then return end
-_G.StudyCards = { version = 2 }
+if _G.StudyCards and _G.StudyCards.version == 3 then return end
+_G.StudyCards = { version = 3 }
 
 local root = vim.fn.fnamemodify(debug.getinfo(1, 'S').source:sub(2), ':p:h:h')
 local script = vim.fn.fnamemodify(root, ':h') .. '/cards.py'
@@ -86,6 +86,28 @@ local function choose(items, opts, callback)
   selection_id = selection_id + 1
   local id = selection_id
   prompt = opts.prompt
+  -- Snacks' Lua string:lower() only case-folds ASCII. Use Neovim's
+  -- Unicode-aware tolower for Russian section and footnote names too.
+  opts.snacks = {
+    live = true,
+    matcher = { ignorecase = true, smartcase = false },
+    finder = function(_, ctx)
+      local query = vim.fn.tolower(vim.trim(ctx.filter.search or ''))
+      local words = vim.split(query, '%s+', { trimempty = true })
+      local found = {}
+      for index, item in ipairs(items) do
+        local label = (opts.format_item or tostring)(item)
+        local text = index .. ' ' .. label
+        local lower = vim.fn.tolower(text)
+        if vim.iter(words):all(function(word) return lower:find(word, 1, true) ~= nil end) then
+          local entry = type(item) == 'table' and setmetatable({}, { __index = item }) or {}
+          entry.text, entry.item, entry.idx = text, item, index
+          found[#found + 1] = entry
+        end
+      end
+      return found
+    end,
+  }
   picker = vim.ui.select(items, opts, function(item)
     if selection_id ~= id then return end
     picker, prompt = nil, nil
@@ -216,6 +238,9 @@ end
 
 local function attach_navigation(buf)
   vim.keymap.set('n', 'gO', function() outline(buf) end, { buffer = buf, desc = 'Разделы карточки' })
+  -- Search within a card without case sensitivity; do not change global vim options.
+  vim.keymap.set('n', '/', '/\\c', { buffer = buf, desc = 'Поиск в карточке без регистра' })
+  vim.keymap.set('n', '?', '?\\c', { buffer = buf, desc = 'Обратный поиск без регистра' })
   vim.keymap.set('n', 'gf', function() note_at_cursor(buf) end, { buffer = buf, desc = 'К сноске под курсором (или открыть файл)' })
   local group = vim.api.nvim_create_augroup('study_card_nav_' .. buf, { clear = true })
   vim.api.nvim_create_autocmd({ 'BufEnter', 'TextChanged', 'InsertLeave' }, {

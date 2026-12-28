@@ -29,7 +29,16 @@ assert(marks[1][4].virt_text[1][1]:find('Признак Вейерштрасса
 assert(marks[2][4].virt_text[1][1]:find('Формула Ньютона',1,true))
 assert(vim.deep_equal(vim.api.nvim_buf_get_lines(buf,0,-1,false),lines))
 assert(not vim.bo[buf].modified)
-vim.ui.select = function(items, _, done)
+vim.ui.select = function(items, opts, done)
+  assert(opts.snacks.matcher.ignorecase and not opts.snacks.matcher.smartcase)
+  local function matches(query)
+    return opts.snacks.finder({}, {filter={search=query}})
+  end
+  local lower, upper = matches('формула ньЮтона'), matches('ФОРМУЛА НЬЮТОНА')
+  assert(#lower == 2 and #upper == 2, vim.inspect({lower, upper}))
+  assert(lower[1].item == upper[1].item)
+  assert(vim.fn.maparg('/', 'n') == '/\\c')
+  assert(vim.fn.maparg('?', 'n') == '?\\c')
   for _, i in ipairs(items) do
     if i.label:find('Сноска 2 — Формула Ньютона · Пояснение',1,true) then return done(i) end
   end
