@@ -13,7 +13,7 @@ PACKAGES = (
  ("https://registry.npmjs.org/katex/-/katex-0.16.9.tgz","a0ccc017a6bff9e9dbc014b324e5203c52df16aeff105d971e916ce65b552733","katex-0.16.9"),
  ("https://registry.npmjs.org/@supabase/supabase-js/-/supabase-js-2.120.0.tgz","6a117574ed33494a1e71e18b0955c62543689ac692c8b77a0f8a8bb2afb1ca50","supabase-2.120.0"),
 )
-PAGE_PANEL = '''<aside class="trainer-session" style="padding:6px 12px;border-bottom:1px solid var(--line);font:13px system-ui;color:inherit">Локальная учебная версия · <code>{revision}</code> · <a href="https://shafed.github.io/study-trainers/session/" target="_blank" rel="noopener">Онлайн-версия</a> · <a href="https://shafed.github.io/study-trainers/" target="_blank" rel="noopener">Стабильная версия</a> <span id="local-revision-status"></span></aside>'''
+PAGE_PANEL = '''<aside class="trainer-session" style="padding:6px 12px;border-bottom:1px solid var(--line);font:13px system-ui;color:inherit">Локальная учебная версия · <code>{revision}</code> · <a href="https://shafed.github.io/study-trainers/session/" target="_blank" rel="noopener">Онлайн-версия</a> · <a href="https://github.com/shafed/study-trainers/actions/workflows/trainer-pages.yml" target="_blank" rel="noopener">Публикация проверенной версии</a> · <a href="https://shafed.github.io/study-trainers/" target="_blank" rel="noopener">Стабильная версия</a> <span id="local-revision-status"></span></aside>'''
 CLIENT = r'''<script>
 (()=>{let busy=false; const current=document.querySelector('[data-local-revision]').dataset.localRevision;
 const el=document.querySelector('#local-revision-status');
