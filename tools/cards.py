@@ -707,12 +707,23 @@ def install(terminal=None, port=None):
 def nvim_lua(url):
     """Any web page can send such an address, so only a trainer, a plain card key and a number pass."""
     m = re.fullmatch(r"study-cards://([a-z]+)/([^/]+)/([0-9]{1,3})/?", url)
+    title = re.fullmatch(r"study-cards://([a-z]+)/title/([^/]+)/?", url)
+    plugin = ROOT / "tools/nvim/plugin/study-cards.lua"
+    quote = lambda s: json.dumps(s, ensure_ascii=False)
+    load = f"dofile({quote(str(plugin))}) "
+    if title:
+        subject, value = title[1], urllib.parse.unquote(title[2])
+        if subject not in BANKS or not 1 <= len(value) <= 150 or any(ord(c) < 32 or ord(c) == 127 for c in value):
+            raise CardError("Неверное название карточки.")
+        return load, f"StudyCards.select({quote(subject)}, {quote(value)})"
+    if m and m[1] == "all" and m[2] == "pick" and int(m[3]) == 0:
+        return load, "StudyCards.select()"
     key = urllib.parse.unquote(m[2]) if m else ""
     if not m or m[1] not in BANKS or not re.fullmatch(r"[\w№ .-]{1,60}", key):
         raise CardError("Неверный адрес карточки.")
-    plugin = ROOT / "tools/nvim/plugin/study-cards.lua"
-    quote = lambda s: json.dumps(s, ensure_ascii=False)
-    return f"dofile({quote(str(plugin))}) ", f"StudyCards.open({quote(m[1])}, {quote(key)}, {int(m[3])})"
+    if key == "pick" and int(m[3]) == 0:
+        return load, f"StudyCards.select({quote(m[1])})"
+    return load, f"StudyCards.open({quote(m[1])}, {quote(key)}, {int(m[3])})"
 
 
 def running_nvim():

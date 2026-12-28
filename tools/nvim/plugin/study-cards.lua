@@ -68,7 +68,7 @@ end
 local function go_to(part)
   if not part then return end
   vim.fn.cursor(1, 1)
-  if vim.fn.search('^<!-- часть ' .. part .. ':', 'cW') > 0 then vim.cmd('normal! jzt') end
+  if vim.fn.search('^<!%-%- часть ' .. part .. ':', 'cW') > 0 then vim.cmd('normal! jzt') end
 end
 
 -- With kitty's remote control on, bring this window forward after a click in the browser.
@@ -79,12 +79,122 @@ local function raise()
   end
 end
 
+-- Navigation never edits the buffer: the numeric markers still round-trip to GitHub.
+local nav_ns = vim.api.nvim_create_namespace('study_cards_navigation')
+local function plain(value)
+  return vim.trim((value:gsub('<[^>]+>', ''):gsub('%s+', ' ')))
+end
+
+local function navigation(buf)
+  local lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
+  local sections, notes, in_bank = {}, {}, false
+  for i, line in ipairs(lines) do
+    local label = line:match('^<!%-%- часть %d+: (.*) %-%->$')
+    if label then
+      in_bank = label == 'Сноски'
+      local first = i + 1
+      while first <= #lines and lines[first] == '' do first = first + 1 end
+      if first > #lines or lines[first]:match('^<!%-%- часть ') then first = i end
+      local number, field = label:match('^Сноски · (%d+) · (.+)$')
+      local entry = { label = label, line = first, col = 0, note = number, field = field }
+      sections[#sections + 1] = entry
+      if number and field == 'Название' then
+        notes[number] = { title = plain(lines[first]), line = first, col = 0 }
+      end
+    elseif in_bank then
+      -- Differential equations keep the note bank as HTML. Include each real heading in the outline.
+      local at = 1
+      while true do
+        local a, b, title = line:find('<h4>(.-)</h4>', at)
+        if not a then break end
+        sections[#sections + 1] = { label = 'Сноска — ' .. plain(title), line = i, col = a - 1 }
+        at = b + 1
+      end
+    end
+  end
+  for _, section in ipairs(sections) do
+    local note = notes[section.note]
+    if note then
+      section.label = 'Сноска ' .. section.note .. ' — ' .. note.title .. ' · ' .. section.field
+    end
+  end
+  return sections, notes, lines
+end
+
+local function jump(section)
+  -- A normal G motion records the place in the jump list, so Ctrl-O returns to it.
+  vim.cmd('normal! ' .. section.line .. 'G')
+  vim.api.nvim_win_set_cursor(0, { section.line, section.col or 0 })
+  vim.cmd('normal! zz')
+end
+
+local function outline(buf)
+  local sections = navigation(buf)
+  if #sections == 0 then return say('Разделы карточки не найдены.', vim.log.levels.WARN) end
+  vim.ui.select(sections, {
+    prompt = 'Раздел карточки',
+    format_item = function(item) return item.label end,
+  }, function(section)
+    if section and vim.api.nvim_get_current_buf() == buf then jump(section) end
+  end)
+end
+
+local function annotate(buf)
+  if not vim.api.nvim_buf_is_valid(buf) then return end
+  local _, notes, lines = navigation(buf)
+  vim.api.nvim_buf_clear_namespace(buf, nav_ns, 0, -1)
+  for i, line in ipairs(lines) do
+    local offset = 1
+    while true do
+      local a, b, number = line:find('⟦(%d+)⟧', offset)
+      if not a then break end
+      local note = notes[number]
+      if note and note.title ~= '' then
+        local title = note.title
+        if vim.fn.strchars(title) > 48 then title = vim.fn.strcharpart(title, 0, 47) .. '…' end
+        vim.api.nvim_buf_set_extmark(buf, nav_ns, i - 1, b, {
+          virt_text = { { ' ‹' .. title .. '›', 'Comment' } }, virt_text_pos = 'inline',
+          right_gravity = false,
+        })
+      end
+      offset = b + 1
+    end
+  end
+end
+
+local function note_at_cursor(buf)
+  local _, notes, lines = navigation(buf)
+  local cursor = vim.api.nvim_win_get_cursor(0)
+  local line, col = lines[cursor[1]], cursor[2] + 1
+  local offset = 1
+  while true do
+    local a, b, number = line:find('⟦(%d+)⟧', offset)
+    if not a then break end
+    if a <= col and col <= b and notes[number] then return jump(notes[number]) end
+    offset = b + 1
+  end
+  vim.cmd('normal! gf')
+end
+
+local function attach_navigation(buf)
+  vim.keymap.set('n', 'gO', function() outline(buf) end, { buffer = buf, desc = 'Разделы карточки' })
+  vim.keymap.set('n', 'gf', function() note_at_cursor(buf) end, { buffer = buf, desc = 'К сноске под курсором (или открыть файл)' })
+  local group = vim.api.nvim_create_augroup('study_card_nav_' .. buf, { clear = true })
+  vim.api.nvim_create_autocmd({ 'BufEnter', 'TextChanged', 'InsertLeave' }, {
+    buffer = buf, group = group, callback = function() annotate(buf) end,
+  })
+  annotate(buf)
+end
+
+vim.api.nvim_create_user_command('CardsOutline', function() outline(vim.api.nvim_get_current_buf()) end, {})
+
 -- part is set by the browser button: the card then gets its own tab and leaves the open windows alone.
 local function open(subject, key, part)
   local name = subject .. ' ' .. key
   for _, buf in ipairs(vim.api.nvim_list_bufs()) do
     if vim.b[buf].study_card == name and vim.bo[buf].modified then
       vim.cmd('tab sbuffer ' .. buf)
+      attach_navigation(buf)
       go_to(part)
       return say('В карточке есть несохранённые правки. Сохраните их: :w', vim.log.levels.WARN)
     end
@@ -107,6 +217,7 @@ local function open(subject, key, part)
     -- Not markdown: a Markdown formatter on save breaks formulas (\, becomes a comma).
     vim.b[buf].autoformat, vim.b[buf].disable_autoformat = false, true
     vim.bo[buf].filetype = 'studycard'
+    attach_navigation(buf)
     vim.wo.wrap, vim.wo.linebreak = true, true
     local group = vim.api.nvim_create_augroup('study_card_' .. buf, { clear = true })
     vim.api.nvim_create_autocmd('BufWritePost', { group = group, buffer = buf, callback = function() save(buf) end })
@@ -119,7 +230,7 @@ local function open(subject, key, part)
     draft(buf)
     if part then
       vim.fn.writefile({ vim.v.servername }, cache .. '/server')
-      say(':w — сохранить на GitHub, :CardsPreview — предпросмотр')
+      say('gO — разделы, gf — к сноске, Ctrl-O — назад, :w — сохранить')
     end
   end)
 end
@@ -151,15 +262,41 @@ function StudyCards.go(path, line, col)
   return 'ok'
 end
 
-local function pick(subject)
+local function pick(subject, preferred)
   run({ 'list', subject }, function(out)
-    vim.ui.select(vim.split(out, '\n'), {
-      prompt = subject,
+    local list = vim.split(out, '\n', { trimempty = true })
+    local function choose(line)
+      if line then open(subject, line:match('^[^\t]+'), 1) end
+    end
+    if preferred and preferred ~= '' then
+      local title = vim.fn.tolower(plain(preferred))
+      local candidates = vim.tbl_filter(function(line)
+        local text = vim.fn.tolower(plain(line:match('\t(.*)$') or ''))
+        return text ~= '' and (text == title or vim.startswith(text, title) or vim.startswith(title, text))
+      end, list)
+      if #candidates == 1 then return choose(candidates[1]) end
+      if #candidates > 1 then list = candidates end
+    end
+    vim.ui.select(list, {
+      prompt = subject .. (preferred and (' · ' .. preferred) or ''),
       format_item = function(line) return (line:gsub('\t', '  ', 1)) end,
-    }, function(line)
-      if line then open(subject, line:match('^[^\t]+')) end
-    end)
+    }, choose)
   end)
+end
+
+function StudyCards.select(subject, preferred)
+  if #vim.api.nvim_list_uis() == 0 and vim.v.vim_did_enter == 1 then return 'no window' end
+  vim.schedule(function()
+    vim.cmd.stopinsert()
+    if subject then pick(subject, preferred)
+    else
+      vim.ui.select(subjects, { prompt = 'Тренажёр' }, function(choice)
+        if choice then pick(choice) end
+      end)
+    end
+    raise()
+  end)
+  return 'ok'
 end
 
 vim.api.nvim_create_user_command('Cards', function(o)
