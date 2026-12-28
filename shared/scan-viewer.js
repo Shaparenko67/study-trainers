@@ -30,8 +30,11 @@ dialog.addEventListener('click',e=>{
  if(dialog.open&&dismiss)dialog.close();
 });
 function showPdfSource(a,e){
- const url=new URL(a.href), page=Number(url.hash.slice(6));
- if(url.origin!=='https://mph1.phys.spbu.ru'||url.pathname!=='/~ivanov/3kypc/Files/s5_Lectures.pdf'||!/^#page=\d+$/.test(url.hash)||page<99||page>102)return;
+ const url=new URL(a.href), match=url.hash.match(/^#page=(\d+)$/), page=match?Number(match[1]):1;
+ // Only trusted same-origin archived PDFs and the previously supported Pozharsky lecture.
+ const archived=url.origin===location.origin&&/^\/study-trainers\/(?:session\/)?archive\/files\/.+\.pdf$/i.test(decodeURIComponent(url.pathname))&&(!url.hash||Boolean(match))&&Number.isSafeInteger(page)&&page>=1;
+ const pozharsky=url.origin==='https://mph1.phys.spbu.ru'&&url.pathname==='/~ivanov/3kypc/Files/s5_Lectures.pdf'&&Boolean(match)&&page>=99&&page<=102;
+ if(!archived&&!pozharsky)return;
  e.preventDefault();
  previous=a;
  document.getElementById('fv-title').textContent=a.textContent.trim();
@@ -42,9 +45,9 @@ function showPdfSource(a,e){
  external.textContent='Открыть PDF в новой вкладке';
  const frame=document.createElement('iframe');
  frame.className='fv-pdf';
- frame.title='Лекции Пожарского, страница '+page;
+ frame.title=a.textContent.trim()+', страница '+page;
  frame.referrerPolicy='no-referrer';
- url.hash+='&view=FitH&navpanes=0';
+ url.hash='page='+page+'&view=FitH&navpanes=0';
  frame.src=url.href;
  pages.replaceChildren(external,frame);
  if(!dialog.open)dialog.showModal();
