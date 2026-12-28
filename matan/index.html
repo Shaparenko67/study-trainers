@@ -85,7 +85,7 @@ function specificSourceLinks(value){
 }
 function problemSourceMarkup(p){
  let label=esc(p.source);
- const variants={C4:6,G3:8,H3:11,H4:11,I4:13,I6:11};
+ const variants={C4:5,G3:6,H3:10,H4:10,I4:11,I6:11};
  if(variants[p.id])label=label.replace(/СДО, типовой расчёт №\d+[абв]?, вариант \d+/u,m=>sourceLink(m,archiveMatan("Практики","Типовой расчёт, 3 семестр (2023).pdf",variants[p.id])));
  label=label.replace(/Список вопросов, №(\d+)(?:[абв])?(?: и №\d+)?/gu,(m,num)=>sourceLink(m,archiveMatan("Экзамен","Вопросы к экзамену 3 сем.pdf",+num<=17?1:2)));
  const pages={E3:4,E6:1,A8:2,E7:4,A9:4,A10:1,A11:1,E9:1,E10:1,E11:3,E12:1,G6:1,H7:5,I4:4,I7:5,I8:5};
@@ -171,12 +171,38 @@ function draft(k,ph){return ""}
 function dictate(target,b,status){TrainerShared.dictate(target,b,status)}
 function gradeBox(kind,id,d,used){const k=kf(kind,id,d),a=stats(k);return '<div class="study"><b>'+dl[d]+' · закрепление: '+a.level+'/5</b>' +(readyToCheck.has(k)?'<p class="muted">Самостоятельная попытка зафиксирована.</p>':used?'<p class="muted">Подсказка открывалась.</p>':'')+''+(!used&&!graded.has(k)&&!readyToCheck.has(k)?'<button class="btn" data-ready="'+esc(k)+'">Закончил сам — теперь сверяюсь</button>':'')+'<label><input type="checkbox" class="attest"> Воспроизвёл самостоятельно до сверки</label><div class="controls">'+[["0","Не получилось"],["1","С подсказкой"],["2","Самостоятельно"]].map(([v,l])=>'<button class="btn" data-grade="'+kind+':'+id+':'+d+':'+v+'" '+(graded.has(k)?"disabled":"")+'>'+l+'</button>').join("")+undoGradeHTML(kind,id)+'</div><small class="grade-status" role="status">'+(graded.has(k)?"Попытка сохранена. Открой задание заново для новой попытки.":"")+'</small></div>'}
 function noteBox(kind,id){const entries=Object.entries(study().notes).filter(([,n])=>n&&n.kind===kind&&String(n.id)===String(id)&&!n.deleted).sort((a,b)=>b[1].time-a[1].time).map(([key,n])=>({...n,key}));return '<details class="compact-journal"><summary>Журнал ошибок</summary>'+TrainerShared.journalMarkup(entries,{mode:"matan",scope:kind+":"+id,draft:study().drafts["note:"+kind+":"+id]||""})+'</details>'}
+let matanPointDialog,matanPointPrevious;
+function showMatanPointPopup(button,num){
+ const scope=$('thcard')?.querySelector('.proof-with-notes[data-main-proof]')||Array.from($('thcard')?.querySelectorAll('.proof-with-notes')||[]).find(x=>x.querySelector('[data-matan-point-target="'+num+'"]'));
+ const target=scope?.querySelector('[data-matan-point-target="'+num+'"]');
+ if(!target)return;
+ if(!matanPointDialog){
+  const dialog=document.createElement('dialog');matanPointDialog=dialog;
+  dialog.className='proof-note-dialog matan-point-dialog';dialog.setAttribute('aria-labelledby','matan-point-popup-title');
+  dialog.innerHTML='<div class="proof-note-header"><div class="proof-note-title" id="matan-point-popup-title"></div><button type="button" class="proof-note-close">Закрыть</button></div><div class="proof-note-content proof-with-notes"></div>';
+  document.body.append(dialog);
+  dialog.querySelector('.proof-note-close').onclick=()=>dialog.close();
+  let outside=false;
+  const onBackdrop=e=>{if(e.target!==dialog)return false;const b=dialog.getBoundingClientRect();return e.clientX<b.left||e.clientX>=b.right||e.clientY<b.top||e.clientY>=b.bottom};
+  dialog.addEventListener('pointerdown',e=>outside=e.button===0&&onBackdrop(e));
+  dialog.addEventListener('pointercancel',()=>outside=false);
+  dialog.addEventListener('click',e=>{if(outside&&e.button===0&&onBackdrop(e))dialog.close();outside=false});
+  dialog.addEventListener('close',()=>{dialog.querySelector('.proof-note-content').replaceChildren();dialog.querySelector('.proof-note-title').replaceChildren();if(matanPointPrevious?.isConnected)matanPointPrevious.focus({preventScroll:true});matanPointPrevious=null});
+ }
+ const dialog=matanPointDialog,body=dialog.querySelector('.proof-note-content'),title=dialog.querySelector('.proof-note-title');
+ const nodes=[];
+ for(let node=target.nextElementSibling;node&&!node.hasAttribute('data-matan-point-target')&&!node.classList.contains('proof-note-bank');node=node.nextElementSibling)nodes.push(node.cloneNode(true));
+ const bank=scope.querySelector('.proof-note-bank');if(bank)nodes.push(bank.cloneNode(true));
+ if(!dialog.open)matanPointPrevious=button;
+ title.textContent=target.textContent.trim();body.replaceChildren(...nodes);
+ if(!dialog.open)dialog.showModal();dialog.scrollTop=0;dialog.querySelector('.proof-note-close').focus({preventScroll:true});
+}
 function proofWithNotes(t){
  const notes=[...(t.notes||[])];let cursor=0;
  const headings=new Set([...t.p.matchAll(/^## (\d+)\./gm)].map(x=>x[1]));
  const pointText=s=>pretty(s).replace(/(?<![\p{L}\d])пункт(?:а|у|е|ом)?\s+(\d+)(?![\d–—-])/giu,(label,num)=>{
   if(!headings.has(num))return label;
-  return '<button type="button" class="matan-proof-ref" data-matan-point="'+num+'" aria-label="Перейти к пункту '+num+'">'+label+'</button>';
+  return '<button type="button" class="matan-proof-ref" data-matan-point="'+num+'" aria-label="Открыть пункт '+num+'">'+label+'</button>';
  });
  const markers=notes.flatMap((note,i)=>[note.at,...(note.alsoAt||[])].filter(Number.isFinite).map(at=>({at,note,i}))).sort((a,b)=>a.at-b.at);
  const used=new Set(),refs=[];
@@ -510,11 +536,7 @@ if(d.matanNoteCard){
  const dialog=b.closest('dialog');if(dialog?.open)dialog.close();showMatanNoteCard(nav);return;
 }
 
-if(d.matanPoint){
- const scope=b.closest('.proof-with-notes'),target=scope?.querySelector('[data-matan-point-target="'+d.matanPoint+'"]');
- if(!target)return;for(let el=target.parentElement;el&&el!==$('thcard');el=el.parentElement){if(el.tagName==='DETAILS')el.open=true}
- target.focus({preventScroll:true});target.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});setTimeout(()=>flashTrainerRef(target.querySelector('[data-matan-point-label]')||target),220);return;
-}
+if(d.matanPoint){showMatanPointPopup(b,d.matanPoint);return;}
 if(d.undoGrade!==undefined){if(!undoMatanGrade()){b.disabled=true;b.textContent="Оценка уже изменилась"}return}
 if(d.step!==undefined){const i=+d.step;if(opened.has(i))opened.delete(i);else{opened.add(i);seen.add(i)}renderP();return}
 if(d.stage){stage=d.stage==="exam"?"recall":d.stage;strict=d.stage==="exam";if(strict){thOpen=false;theorySeen=new Set();hints=0;graded=new Set();readyToCheck=new Set()}if(stage==="order"){readyToCheck.delete(kf("th",tn,"proof"));readyToCheck.delete(kf("th",tn,"idea"));theorySeen.add("proof");theorySeen.add("idea")}if(stage==="recall")dim="proof";renderTh();return}
