@@ -26,7 +26,7 @@ html[data-compact-picker] .picker-item .picker-title{min-width:0}
 html[data-compact-picker] .compact-picker button[aria-current="true"]{outline:2px solid currentColor;outline-offset:-3px}
 @media(max-width:520px){html[data-compact-picker] .compact-picker button.picker-item{grid-template-columns:2.6em minmax(0,1fr) minmax(3.2em,auto);gap:5px;font-size:.86rem}html[data-compact-picker] .picker-item .picker-status{max-width:7em;font-size:.71rem}}
 html:not([data-compact-picker]) .compact-picker>summary{display:none}
-</style><link rel="stylesheet" href="../shared/trainer-overview.css?v=3"><script src="../shared/trainer-view.js?v=2"></script><style>.statement-paragraph+.statement-paragraph{margin-block-start:.65em}</style><style>.matan-proof-ref{display:inline;padding:0;border:0;background:transparent;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:.18em;cursor:pointer;text-align:inherit}.matan-proof-ref:focus-visible,[data-matan-point-target]:focus-visible{outline:2px solid currentColor;outline-offset:3px}[data-matan-point-target]{scroll-margin-block-start:18px}</style><style>.matan-point-dialog{width:min(96vw,1180px);max-height:92dvh}.matan-point-dialog .proof-note-header{position:sticky;top:0;background:var(--panel);z-index:3;padding:6px 0;border-bottom:1px solid var(--line)}.matan-point-dialog .proof-note-content>.card{margin:0;box-shadow:none}.trainer-ref-highlight{background-color:color-mix(in srgb,var(--ink) 10%,transparent);transition:background-color .15s ease;border-radius:3px}</style></head><body><nav class="trainer-nav" data-quiet-sync-success data-close-to-title aria-label="Навигация по тренажёрам"><a href="../">← Все тренажёры</a><a href="../account/">Аккаунт и синхронизация</a></nav><main class="wrap">
+</style><link rel="stylesheet" href="../shared/trainer-overview.css?v=3"><script src="../shared/trainer-view.js?v=2"></script><style>.statement-paragraph+.statement-paragraph{margin-block-start:.65em}</style><style>.matan-proof-ref{display:inline;padding:0;border:0;background:transparent;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:.18em;cursor:pointer;text-align:inherit}.matan-proof-ref:focus-visible,[data-matan-point-target]:focus-visible{outline:2px solid currentColor;outline-offset:3px}[data-matan-point-target]{scroll-margin-block-start:18px}</style><style>html{scrollbar-gutter:stable}.matan-point-dialog{width:min(96vw,1180px);max-height:92dvh}.matan-point-dialog .proof-note-header{position:sticky;top:0;background:var(--panel);z-index:3;padding:6px 0;border-bottom:1px solid var(--line)}.matan-point-dialog .proof-note-content>.card{margin:0;box-shadow:none}.trainer-ref-highlight{background-color:color-mix(in srgb,var(--ink) 10%,transparent);transition:background-color .15s ease;border-radius:3px}</style></head><body><nav class="trainer-nav" data-quiet-sync-success data-close-to-title aria-label="Навигация по тренажёрам"><a href="../">← Все тренажёры</a><a href="../account/">Аккаунт и синхронизация</a></nav><main class="wrap">
 <h1>Матан: тренажёр к экзамену</h1>
 <p class="meter" id="overall"></p><div class="progress" id="overallbar"></div>
 <nav class="tabs" role="tablist" aria-label="Разделы"><button class="tab" data-tab="theory" aria-selected="true">Теория<small>34 вопроса</small></button><button class="tab" data-tab="practice" aria-selected="false">Задачи<small>65 задач · 9 направлений</small></button><button class="tab" data-tab="ticket" aria-selected="false">Билет<small>смешанная тренировка</small></button><button class="tab" data-tab="review" aria-selected="false">Прогресс<small>повторение и ошибки</small></button><button class="tab" data-tab="ref" aria-selected="false">Источники<small>и резервная копия</small></button></nav>
@@ -171,7 +171,7 @@ function draft(k,ph){return ""}
 function dictate(target,b,status){TrainerShared.dictate(target,b,status)}
 function gradeBox(kind,id,d,used){const k=kf(kind,id,d),a=stats(k);return '<div class="study"><b>'+dl[d]+' · закрепление: '+a.level+'/5</b>' +(readyToCheck.has(k)?'<p class="muted">Самостоятельная попытка зафиксирована.</p>':used?'<p class="muted">Подсказка открывалась.</p>':'')+''+(!used&&!graded.has(k)&&!readyToCheck.has(k)?'<button class="btn" data-ready="'+esc(k)+'">Закончил сам — теперь сверяюсь</button>':'')+'<label><input type="checkbox" class="attest"> Воспроизвёл самостоятельно до сверки</label><div class="controls">'+[["0","Не получилось"],["1","С подсказкой"],["2","Самостоятельно"]].map(([v,l])=>'<button class="btn" data-grade="'+kind+':'+id+':'+d+':'+v+'" '+(graded.has(k)?"disabled":"")+'>'+l+'</button>').join("")+undoGradeHTML(kind,id)+'</div><small class="grade-status" role="status">'+(graded.has(k)?"Попытка сохранена. Открой задание заново для новой попытки.":"")+'</small></div>'}
 function noteBox(kind,id){const entries=Object.entries(study().notes).filter(([,n])=>n&&n.kind===kind&&String(n.id)===String(id)&&!n.deleted).sort((a,b)=>b[1].time-a[1].time).map(([key,n])=>({...n,key}));return '<details class="compact-journal"><summary>Журнал ошибок</summary>'+TrainerShared.journalMarkup(entries,{mode:"matan",scope:kind+":"+id,draft:study().drafts["note:"+kind+":"+id]||""})+'</details>'}
-let matanPointDialog,matanPointPrevious;
+let matanPointDialog,matanPointPrevious,matanPointScroll;
 function showMatanPointPopup(button,num){
  const scope=$('thcard')?.querySelector('.proof-with-notes[data-main-proof]')||Array.from($('thcard')?.querySelectorAll('.proof-with-notes')||[]).find(x=>x.querySelector('[data-matan-point-target="'+num+'"]'));
  const target=scope?.querySelector('[data-matan-point-target="'+num+'"]');
@@ -187,11 +187,11 @@ function showMatanPointPopup(button,num){
   dialog.addEventListener('pointerdown',e=>outside=e.button===0&&onBackdrop(e));
   dialog.addEventListener('pointercancel',()=>outside=false);
   dialog.addEventListener('click',e=>{if(outside&&e.button===0&&onBackdrop(e))dialog.close();outside=false});
-  dialog.addEventListener('close',()=>{dialog.querySelector('.proof-note-content').replaceChildren();dialog.querySelector('.proof-note-title').replaceChildren();if(matanPointPrevious?.isConnected)matanPointPrevious.focus({preventScroll:true});matanPointPrevious=null});
+  dialog.addEventListener('close',()=>{dialog.querySelector('.proof-note-content').replaceChildren();dialog.querySelector('.proof-note-title').replaceChildren();if(matanPointPrevious?.isConnected)matanPointPrevious.focus({preventScroll:true});if(matanPointScroll){const {x,y}=matanPointScroll;window.scrollTo({left:x,top:y,behavior:'instant'});requestAnimationFrame(()=>window.scrollTo({left:x,top:y,behavior:'instant'}))}matanPointPrevious=null;matanPointScroll=null});
  }
  const dialog=matanPointDialog,body=dialog.querySelector('.proof-note-content'),title=dialog.querySelector('.proof-note-title');
  if(!dialog.open){
-  matanPointPrevious=button;
+  matanPointPrevious=button;matanPointScroll={x:window.scrollX,y:window.scrollY};
   const card=$('thcard'),copy=card.cloneNode(true);
   copy.removeAttribute('id');copy.removeAttribute('tabindex');
   // Same learning card, without interactive grading/editing controls.
@@ -199,7 +199,7 @@ function showMatanPointPopup(button,num){
   copy.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));
   body.replaceChildren(copy);
   title.textContent='Карточка '+(card.querySelector('.tag')?.textContent.trim()||'');
-  dialog.showModal();
+  dialog.showModal();window.scrollTo({left:matanPointScroll.x,top:matanPointScroll.y,behavior:'instant'});
  }
  const dest=body.querySelector('[data-matan-point-target="'+num+'"]');
  if(!dest)return;
