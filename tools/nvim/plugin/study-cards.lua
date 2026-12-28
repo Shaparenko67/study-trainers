@@ -1,6 +1,6 @@
 -- :Cards [trainer] [card] opens a card, :w saves it to GitHub, :CardsPreview shows it in the browser.
-if _G.StudyCards then return end
-_G.StudyCards = {}
+if _G.StudyCards and _G.StudyCards.version == 2 then return end
+_G.StudyCards = { version = 2 }
 
 local root = vim.fn.fnamemodify(debug.getinfo(1, 'S').source:sub(2), ':p:h:h')
 local script = vim.fn.fnamemodify(root, ':h') .. '/cards.py'
@@ -79,6 +79,44 @@ local function raise()
   end
 end
 
+-- A browser click can arrive while a picker is still open. Close only this
+-- plugin's menu before changing buffers; otherwise :edit can target the input window.
+local picker, selection_id, prompt = nil, 0, nil
+local function choose(items, opts, callback)
+  selection_id = selection_id + 1
+  local id = selection_id
+  prompt = opts.prompt
+  picker = vim.ui.select(items, opts, function(item)
+    if selection_id ~= id then return end
+    picker, prompt = nil, nil
+    callback(item)
+  end)
+end
+
+local function dismiss_menu()
+  selection_id = selection_id + 1
+  local old, old_prompt = picker, prompt
+  picker, prompt = nil, nil
+  if type(old) == 'table' and type(old.close) == 'function' then
+    pcall(function() old:close() end)
+  end
+  -- Supports a select menu opened by an earlier version of this plugin.
+  if vim.bo.filetype == 'snacks_picker_input' and _G.Snacks and Snacks.picker then
+    local ok, active = pcall(Snacks.picker.get, { source = 'select' })
+    if ok then
+      for _, menu in ipairs(active) do
+        local title = menu.opts.title or ''
+        local trainer = vim.iter(subjects):any(function(subject)
+          return title == subject or vim.startswith(title, subject .. ' · ')
+        end)
+        if title == old_prompt or title == 'Тренажёр' or title == 'Раздел карточки' or trainer then
+          menu:close()
+        end
+      end
+    end
+  end
+end
+
 -- Navigation never edits the buffer: the numeric markers still round-trip to GitHub.
 local nav_ns = vim.api.nvim_create_namespace('study_cards_navigation')
 local function plain(value)
@@ -131,7 +169,7 @@ end
 local function outline(buf)
   local sections = navigation(buf)
   if #sections == 0 then return say('Разделы карточки не найдены.', vim.log.levels.WARN) end
-  vim.ui.select(sections, {
+  choose(sections, {
     prompt = 'Раздел карточки',
     format_item = function(item) return item.label end,
   }, function(section)
@@ -186,7 +224,7 @@ local function attach_navigation(buf)
   annotate(buf)
 end
 
-vim.api.nvim_create_user_command('CardsOutline', function() outline(vim.api.nvim_get_current_buf()) end, {})
+vim.api.nvim_create_user_command('CardsOutline', function() outline(vim.api.nvim_get_current_buf()) end, { force = true })
 
 -- part is set by the browser button: the card then gets its own tab and leaves the open windows alone.
 local function open(subject, key, part)
@@ -239,9 +277,12 @@ end
 function StudyCards.open(subject, key, part)
   if #vim.api.nvim_list_uis() == 0 and vim.v.vim_did_enter == 1 then return 'no window' end
   vim.schedule(function()
+    dismiss_menu()
     vim.cmd.stopinsert()
-    open(subject, key, part)
-    raise()
+    vim.schedule(function()
+      open(subject, key, part)
+      raise()
+    end)
   end)
   return 'ok'
 end
@@ -263,9 +304,11 @@ function StudyCards.go(path, line, col)
 end
 
 local function pick(subject, preferred)
+  local requested = selection_id
   run({ 'list', subject }, function(out)
+    if selection_id ~= requested then return end
     local list = vim.split(out, '\n', { trimempty = true })
-    local function choose(line)
+    local function open_selected(line)
       if line then open(subject, line:match('^[^\t]+'), 1) end
     end
     if preferred and preferred ~= '' then
@@ -274,27 +317,30 @@ local function pick(subject, preferred)
         local text = vim.fn.tolower(plain(line:match('\t(.*)$') or ''))
         return text ~= '' and (text == title or vim.startswith(text, title) or vim.startswith(title, text))
       end, list)
-      if #candidates == 1 then return choose(candidates[1]) end
+      if #candidates == 1 then return open_selected(candidates[1]) end
       if #candidates > 1 then list = candidates end
     end
-    vim.ui.select(list, {
+    choose(list, {
       prompt = subject .. (preferred and (' · ' .. preferred) or ''),
       format_item = function(line) return (line:gsub('\t', '  ', 1)) end,
-    }, choose)
+    }, open_selected)
   end)
 end
 
 function StudyCards.select(subject, preferred)
   if #vim.api.nvim_list_uis() == 0 and vim.v.vim_did_enter == 1 then return 'no window' end
   vim.schedule(function()
+    dismiss_menu()
     vim.cmd.stopinsert()
-    if subject then pick(subject, preferred)
-    else
-      vim.ui.select(subjects, { prompt = 'Тренажёр' }, function(choice)
-        if choice then pick(choice) end
-      end)
-    end
-    raise()
+    vim.schedule(function()
+      if subject then pick(subject, preferred)
+      else
+        choose(subjects, { prompt = 'Тренажёр' }, function(choice)
+          if choice then pick(choice) end
+        end)
+      end
+      raise()
+    end)
   end)
   return 'ok'
 end
@@ -303,11 +349,11 @@ vim.api.nvim_create_user_command('Cards', function(o)
   local subject, key = o.args:match('^(%S+)%s*(.-)%s*$')
   if key and key ~= '' then return open(subject, key) end
   if subject then return pick(subject) end
-  vim.ui.select(subjects, { prompt = 'Тренажёр' }, function(choice)
+  choose(subjects, { prompt = 'Тренажёр' }, function(choice)
     if choice then pick(choice) end
   end)
 end, {
-  nargs = '*',
+  nargs = '*', force = true,
   complete = function(lead, line)
     if line:match('^%s*Cards%s+%S+%s') then return {} end
     return vim.tbl_filter(function(s) return vim.startswith(s, lead) end, subjects)
@@ -350,4 +396,4 @@ vim.api.nvim_create_user_command('CardsPreview', function()
   }, vim.schedule_wrap(function(r)
     if r.code ~= 0 and r.stderr and r.stderr ~= '' then say(r.stderr, vim.log.levels.ERROR) end
   end))
-end, {})
+end, { force = true })

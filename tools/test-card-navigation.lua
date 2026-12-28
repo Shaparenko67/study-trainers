@@ -1,5 +1,8 @@
 -- Run with nvim --headless -u NONE -l tools/test-card-navigation.lua.
 -- Stub GitHub I/O; no real card or cache file is changed.
+local cache = vim.fn.tempname()
+vim.env.XDG_CACHE_HOME = cache
+vim.fn.mkdir(cache .. '/study-cards', 'p')
 local fixture = vim.fn.tempname()
 local lines = {
   '<!-- matan · №1 · test -->', '<!-- часть 1: Название -->', 'Тест',
@@ -63,6 +66,26 @@ vim.cmd('CardsOutline')
 local pos=vim.api.nvim_win_get_cursor(0)
 assert(pos[1]==6 and pos[2]>0, vim.inspect(pos))
 assert(not vim.bo.modified)
+-- Regression: the test deliberately leaves the subject chooser open, then
+-- invokes the same StudyCards.open entry point used by the browser handler.
+local closed, stale = false, nil
+vim.ui.select = function(_, _, callback)
+  stale = callback
+  return { close = function() closed = true; vim.schedule(function() callback('matan') end) end }
+end
+local real_uis = vim.api.nvim_list_uis
+vim.api.nvim_list_uis = function() return {{}} end
+assert(StudyCards.select() == 'ok')
+assert(vim.wait(1000, function() return stale ~= nil end))
+vim.system = function(args, _, done)
+  assert(args[3] == 'open', 'stale picker callback executed: ' .. vim.inspect(args))
+  done({code=0,stdout=fixture,stderr=''})
+end
+assert(StudyCards.open('matan','№1',1) == 'ok')
+assert(vim.wait(1000, function() return closed and vim.b.study_card == 'matan №1' end))
+vim.api.nvim_list_uis = real_uis
+assert(not vim.bo.modified)
+vim.fn.delete(cache,'rf')
 vim.fn.delete(diffeq)
 vim.fn.delete(fixture)
 print('Card navigation: ok; no changes to source text')
