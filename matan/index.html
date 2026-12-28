@@ -26,7 +26,7 @@ html[data-compact-picker] .picker-item .picker-title{min-width:0}
 html[data-compact-picker] .compact-picker button[aria-current="true"]{outline:2px solid currentColor;outline-offset:-3px}
 @media(max-width:520px){html[data-compact-picker] .compact-picker button.picker-item{grid-template-columns:2.6em minmax(0,1fr) minmax(3.2em,auto);gap:5px;font-size:.86rem}html[data-compact-picker] .picker-item .picker-status{max-width:7em;font-size:.71rem}}
 html:not([data-compact-picker]) .compact-picker>summary{display:none}
-</style><link rel="stylesheet" href="../shared/trainer-overview.css?v=3"><script src="../shared/trainer-view.js?v=2"></script><style>.statement-paragraph+.statement-paragraph{margin-block-start:.65em}</style><style>.matan-proof-ref{display:inline;padding:0;border:0;background:transparent;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:.18em;cursor:pointer;text-align:inherit}.matan-proof-ref:focus-visible,[data-matan-point-target]:focus-visible{outline:2px solid currentColor;outline-offset:3px}[data-matan-point-target]{scroll-margin-block-start:18px}</style><style>html{scrollbar-gutter:stable}.matan-point-dialog{width:min(96vw,1180px);max-height:92dvh}.matan-point-dialog .proof-note-header{position:sticky;top:0;background:var(--panel);z-index:3;padding:6px 0;border-bottom:1px solid var(--line)}.matan-point-dialog .proof-note-content>.card{margin:0;box-shadow:none}.trainer-ref-highlight{background-color:color-mix(in srgb,var(--ink) 10%,transparent);transition:background-color .15s ease;border-radius:3px}</style></head><body><nav class="trainer-nav" data-quiet-sync-success data-close-to-title aria-label="Навигация по тренажёрам"><a href="../">← Все тренажёры</a><a href="../account/">Аккаунт и синхронизация</a></nav><main class="wrap">
+</style><link rel="stylesheet" href="../shared/trainer-overview.css?v=3"><script src="../shared/trainer-view.js?v=2"></script><style>.statement-paragraph+.statement-paragraph{margin-block-start:.65em}</style><style>.matan-proof-ref{display:inline;padding:0;border:0;background:transparent;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:.18em;cursor:pointer;text-align:inherit}.matan-proof-ref:focus-visible,[data-matan-point-target]:focus-visible{outline:2px solid currentColor;outline-offset:3px}[data-matan-point-target]{scroll-margin-block-start:18px}</style><style>.trainer-ref-highlight{background-color:color-mix(in srgb,var(--ink) 10%,transparent);transition:background-color .15s ease;border-radius:3px}</style></head><body><nav class="trainer-nav" data-quiet-sync-success data-close-to-title aria-label="Навигация по тренажёрам"><a href="../">← Все тренажёры</a><a href="../account/">Аккаунт и синхронизация</a></nav><main class="wrap">
 <h1>Матан: тренажёр к экзамену</h1>
 <p class="meter" id="overall"></p><div class="progress" id="overallbar"></div>
 <nav class="tabs" role="tablist" aria-label="Разделы"><button class="tab" data-tab="theory" aria-selected="true">Теория<small>34 вопроса</small></button><button class="tab" data-tab="practice" aria-selected="false">Задачи<small>65 задач · 9 направлений</small></button><button class="tab" data-tab="ticket" aria-selected="false">Билет<small>смешанная тренировка</small></button><button class="tab" data-tab="review" aria-selected="false">Прогресс<small>повторение и ошибки</small></button><button class="tab" data-tab="ref" aria-selected="false">Источники<small>и резервная копия</small></button></nav>
@@ -171,50 +171,12 @@ function draft(k,ph){return ""}
 function dictate(target,b,status){TrainerShared.dictate(target,b,status)}
 function gradeBox(kind,id,d,used){const k=kf(kind,id,d),a=stats(k);return '<div class="study"><b>'+dl[d]+' · закрепление: '+a.level+'/5</b>' +(readyToCheck.has(k)?'<p class="muted">Самостоятельная попытка зафиксирована.</p>':used?'<p class="muted">Подсказка открывалась.</p>':'')+''+(!used&&!graded.has(k)&&!readyToCheck.has(k)?'<button class="btn" data-ready="'+esc(k)+'">Закончил сам — теперь сверяюсь</button>':'')+'<label><input type="checkbox" class="attest"> Воспроизвёл самостоятельно до сверки</label><div class="controls">'+[["0","Не получилось"],["1","С подсказкой"],["2","Самостоятельно"]].map(([v,l])=>'<button class="btn" data-grade="'+kind+':'+id+':'+d+':'+v+'" '+(graded.has(k)?"disabled":"")+'>'+l+'</button>').join("")+undoGradeHTML(kind,id)+'</div><small class="grade-status" role="status">'+(graded.has(k)?"Попытка сохранена. Открой задание заново для новой попытки.":"")+'</small></div>'}
 function noteBox(kind,id){const entries=Object.entries(study().notes).filter(([,n])=>n&&n.kind===kind&&String(n.id)===String(id)&&!n.deleted).sort((a,b)=>b[1].time-a[1].time).map(([key,n])=>({...n,key}));return '<details class="compact-journal"><summary>Журнал ошибок</summary>'+TrainerShared.journalMarkup(entries,{mode:"matan",scope:kind+":"+id,draft:study().drafts["note:"+kind+":"+id]||""})+'</details>'}
-let matanPointDialog,matanPointPrevious,matanPointScroll;
-function showMatanPointPopup(button,num){
- const scope=$('thcard')?.querySelector('.proof-with-notes[data-main-proof]')||Array.from($('thcard')?.querySelectorAll('.proof-with-notes')||[]).find(x=>x.querySelector('[data-matan-point-target="'+num+'"]'));
- const target=scope?.querySelector('[data-matan-point-target="'+num+'"]');
- if(!target)return;
- if(!matanPointDialog){
-  const dialog=document.createElement('dialog');matanPointDialog=dialog;
-  dialog.className='proof-note-dialog matan-point-dialog';dialog.setAttribute('aria-labelledby','matan-point-popup-title');
-  dialog.innerHTML='<div class="proof-note-header"><div class="proof-note-title" id="matan-point-popup-title"></div><button type="button" class="proof-note-close">Закрыть</button></div><div class="proof-note-content proof-with-notes"></div>';
-  document.body.append(dialog);
-  dialog.querySelector('.proof-note-close').onclick=()=>dialog.close();
-  let outside=false;
-  const onBackdrop=e=>{if(e.target!==dialog)return false;const b=dialog.getBoundingClientRect();return e.clientX<b.left||e.clientX>=b.right||e.clientY<b.top||e.clientY>=b.bottom};
-  dialog.addEventListener('pointerdown',e=>outside=e.button===0&&onBackdrop(e));
-  dialog.addEventListener('pointercancel',()=>outside=false);
-  dialog.addEventListener('click',e=>{if(outside&&e.button===0&&onBackdrop(e))dialog.close();outside=false});
-  dialog.addEventListener('close',()=>{dialog.querySelector('.proof-note-content').replaceChildren();dialog.querySelector('.proof-note-title').replaceChildren();if(matanPointPrevious?.isConnected)matanPointPrevious.focus({preventScroll:true});if(matanPointScroll){const {x,y}=matanPointScroll;window.scrollTo({left:x,top:y,behavior:'instant'});requestAnimationFrame(()=>window.scrollTo({left:x,top:y,behavior:'instant'}))}matanPointPrevious=null;matanPointScroll=null});
- }
- const dialog=matanPointDialog,body=dialog.querySelector('.proof-note-content'),title=dialog.querySelector('.proof-note-title');
- if(!dialog.open){
-  matanPointPrevious=button;matanPointScroll={x:window.scrollX,y:window.scrollY};
-  const card=$('thcard'),copy=card.cloneNode(true);
-  copy.removeAttribute('id');copy.removeAttribute('tabindex');
-  // Same learning card, without interactive grading/editing controls.
-  copy.querySelectorAll('[data-edit-card],.compact-assessment,.trainer-journal,.theorem-copy').forEach(el=>el.remove());
-  copy.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));
-  body.replaceChildren(copy);
-  title.textContent='Карточка '+(card.querySelector('.tag')?.textContent.trim()||'');
-  dialog.showModal();window.scrollTo({left:matanPointScroll.x,top:matanPointScroll.y,behavior:'instant'});
- }
- const dest=body.querySelector('[data-matan-point-target="'+num+'"]');
- if(!dest)return;
- for(let el=dest.parentElement;el&&el!==body;el=el.parentElement){if(el.tagName==='DETAILS')el.open=true;}
- dialog.querySelector('.proof-note-close').focus({preventScroll:true});
- const header=dialog.querySelector('.proof-note-header');
- const scrollTop=dialog.scrollTop+dest.getBoundingClientRect().top-dialog.getBoundingClientRect().top-header.offsetHeight-16;
- dialog.scrollTop=Math.max(0,scrollTop);
-}
 function proofWithNotes(t){
  const notes=[...(t.notes||[])];let cursor=0;
  const headings=new Set([...t.p.matchAll(/^## (\d+)\./gm)].map(x=>x[1]));
  const pointText=s=>pretty(s).replace(/(?<![\p{L}\d])пункт(?:а|у|е|ом)?\s+(\d+)(?![\d–—-])/giu,(label,num)=>{
   if(!headings.has(num))return label;
-  return '<button type="button" class="matan-proof-ref" data-matan-point="'+num+'" aria-label="Открыть пункт '+num+'">'+label+'</button>';
+  return '<button type="button" class="matan-proof-ref" data-matan-point="'+num+'" aria-label="Перейти к пункту '+num+'">'+label+'</button>';
  });
  const markers=notes.flatMap((note,i)=>[note.at,...(note.alsoAt||[])].filter(Number.isFinite).map(at=>({at,note,i}))).sort((a,b)=>a.at-b.at);
  const used=new Set(),refs=[];
@@ -548,7 +510,11 @@ if(d.matanNoteCard){
  const dialog=b.closest('dialog');if(dialog?.open)dialog.close();showMatanNoteCard(nav);return;
 }
 
-if(d.matanPoint){showMatanPointPopup(b,d.matanPoint);return;}
+if(d.matanPoint){
+ const scope=b.closest('.proof-with-notes'),target=scope?.querySelector('[data-matan-point-target="'+d.matanPoint+'"]');
+ if(!target)return;for(let el=target.parentElement;el&&el!==$('thcard');el=el.parentElement){if(el.tagName==='DETAILS')el.open=true}
+ target.focus({preventScroll:true});target.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});setTimeout(()=>flashTrainerRef(target.querySelector('[data-matan-point-label]')||target),220);return;
+}
 if(d.undoGrade!==undefined){if(!undoMatanGrade()){b.disabled=true;b.textContent="Оценка уже изменилась"}return}
 if(d.step!==undefined){const i=+d.step;if(opened.has(i))opened.delete(i);else{opened.add(i);seen.add(i)}renderP();return}
 if(d.stage){stage=d.stage==="exam"?"recall":d.stage;strict=d.stage==="exam";if(strict){thOpen=false;theorySeen=new Set();hints=0;graded=new Set();readyToCheck=new Set()}if(stage==="order"){readyToCheck.delete(kf("th",tn,"proof"));readyToCheck.delete(kf("th",tn,"idea"));theorySeen.add("proof");theorySeen.add("idea")}if(stage==="recall")dim="proof";renderTh();return}
