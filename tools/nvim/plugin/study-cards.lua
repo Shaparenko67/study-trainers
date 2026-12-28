@@ -1,6 +1,6 @@
 -- :Cards [trainer] [card] opens a card, :w saves it to GitHub, :CardsPreview shows it in the browser.
-if _G.StudyCards and _G.StudyCards.version == 4 then return end
-_G.StudyCards = { version = 4 }
+if _G.StudyCards and _G.StudyCards.version == 5 then return end
+_G.StudyCards = { version = 5 }
 
 local root = vim.fn.fnamemodify(debug.getinfo(1, 'S').source:sub(2), ':p:h:h')
 local script = vim.fn.fnamemodify(root, ':h') .. '/cards.py'
@@ -231,12 +231,22 @@ end
 local function outline(buf)
   local sections = navigation(buf)
   if #sections == 0 then return say('Разделы карточки не найдены.', vim.log.levels.WARN) end
-  choose(sections, {
-    prompt = 'Раздел карточки',
-    format_item = function(item) return item.label end,
-  }, function(section)
-    if section and vim.api.nvim_get_current_buf() == buf then jump(section) end
-  end)
+  if vim.api.nvim_get_current_buf() ~= buf then return end
+  -- Same window-local location list as Neovim's built-in gO. Entries
+  -- reference the existing buffer, including the byte column of HTML notes.
+  local items = vim.tbl_map(function(section)
+    return {
+      bufnr = buf, lnum = section.line, col = (section.col or 0) + 1,
+      text = section.label,
+    }
+  end, sections)
+  vim.fn.setloclist(0, {}, ' ', { title = 'Оглавление карточки', items = items })
+  vim.cmd.lopen(math.min(#items, 12))
+  vim.w.qf_toc = vim.api.nvim_buf_get_name(buf)
+  vim.bo.filetype = 'qf'
+  -- Like the card itself, search section and note names without case sensitivity.
+  vim.keymap.set('n', '/', '/\\c', { buffer = true, desc = 'Поиск в оглавлении без регистра' })
+  vim.keymap.set('n', '?', '?\\c', { buffer = true, desc = 'Обратный поиск в оглавлении без регистра' })
 end
 
 local function annotate(buf)
