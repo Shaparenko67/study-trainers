@@ -187,7 +187,9 @@ const exampleFormula={
 function calculation(group,index,numbers){
  const override=exampleFormula[group];
  const formula=override&&index in override?override[index]:rules[group][index][1];
- return (formula?math(formula):'')+math(numbers);
+ if(!formula)return math(numbers);
+ return '<div class="sub">Общая формула</div>'+math(formula)+
+  '<div class="sub">Подстановка</div>'+math(numbers);
 }
 const rows={
  two:[
