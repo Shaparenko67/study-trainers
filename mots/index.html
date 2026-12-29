@@ -90,7 +90,6 @@ summary:has(>.theorem-copy){min-height:30px}
 .optimization-note{margin:8px 0 12px;color:var(--soft);font-size:14px}
 .optimization-note .proof-footnote{display:inline;min-height:0;padding:0 2px;color:var(--ink);font-weight:500;line-height:inherit;vertical-align:baseline}
 .optimization-note .footnote-label{text-decoration:underline;text-underline-offset:.18em}
-.unimodality-note{min-height:0;padding:0 3px;color:var(--ink);font-weight:500;line-height:inherit;vertical-align:baseline;text-decoration:underline;text-underline-offset:.18em}
 .optimization-steps{margin:8px 0 12px;padding-inline-start:24px}
 .optimization-steps li{padding-left:3px;margin:0 0 9px}
 .optimization-steps li p{margin:0;line-height:1.55}
@@ -446,11 +445,11 @@ function blocks(lines){
    if(i%2)return math(part,false);
    return esc(part).replace(/унимодаль[а-яё]*/giu,word=>{
     hasUnimodality=true;
-    return word+'<button type="button" class="proof-footnote unimodality-note" data-proof-note="mots-unimodal" aria-label="Что такое унимодальность"><span class="footnote-label">?</span></button>';
+    return word+'<sup><button type="button" class="proof-footnote" data-proof-note="1" aria-label="Что такое унимодальность">1</button></sup>';
    });
   }).join('');
   if(!hasUnimodality)return '<p>'+body+'</p>';
-  return '<div class="proof-with-notes"><p>'+body+'</p><div class="proof-note-bank" hidden><div data-note="mots-unimodal"><h4>Строгая унимодальность</h4><p>Функция имеет одну «впадину»: до точки минимума строго убывает, после неё строго возрастает. Минимум может находиться и на конце отрезка.</p>'+blocks(["Например, $f(x)=(x-2)^2$ на $[0,4]$: $f(0)=4$, $f(1)=1$, $f(2)=0$, $f(3)=1$, $f(4)=4$.","Поэтому, если $x_1<x_2$ и $f(x_1)<f(x_2)$, минимум не может находиться правее $x_2$: эту часть можно отбросить."])+'</div></div></div>';
+  return '<div class="proof-with-notes"><p>'+body+'</p><div class="proof-note-bank" hidden><div data-note="1"><h4>Строгая унимодальность</h4><p>Функция имеет одну «впадину»: до точки минимума строго убывает, после неё строго возрастает. Минимум может находиться и на конце отрезка.</p>'+blocks(["Например, $f(x)=(x-2)^2$ на $[0,4]$: $f(0)=4$, $f(1)=1$, $f(2)=0$, $f(3)=1$, $f(4)=4$.","Поэтому, если $x_1<x_2$ и $f(x_1)<f(x_2)$, минимум не может находиться правее $x_2$: эту часть можно отбросить."])+'</div></div></div>';
  }).join('');
 }
 function optimizationSteps(key){
