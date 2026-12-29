@@ -195,8 +195,8 @@ function examples(){
   const body=g==='thev'?example19(): '<p>'+t.desc+'</p><div class="schematic">'+t.svg+'</div>'+
    rows[g].map(([p,f],i)=>'<div class="step"><b>Шаг '+(i+1)+'</b><p>'+p+'</p>'+math(f)+'</div>').join('')+'<b>Ответ</b>'+answer(t);
   return '<details class="refcard" id="examples-'+g+'"><summary>№'+t.id+' · '+name+'</summary>'+
-   '<div class="controls">'+jump('ref',g,'Шпаргалка')+jump('practice',g,'К текущей задаче')+'</div>'+body+
-   '<div class="controls"><button type="button" class="btn primary" data-try="'+next.id+'">Решить похожую №'+next.id+'</button>'+jump('practice',g,'К текущей задаче')+'</div></details>';
+   '<div class="controls">'+jump('ref',g,'Шпаргалка')+'</div>'+body+
+   '<div class="controls"><button type="button" class="btn primary" data-try="'+next.id+'">Решить похожую №'+next.id+'</button>'+'</div></details>';
  }).join('');
 }
 
@@ -267,6 +267,31 @@ function bulk(panel,list,key){
 }
 bulk('ref','#reference','electrical-reference-expanded-v1');
 bulk('examples','#worked-list','electrical-examples-expanded-v1');
+
+function rememberCard(g){
+ const originCard={id:selected,y:window.scrollY,x:window.scrollX,g};
+ try{
+  history.scrollRestoration='manual';
+  history.replaceState({...history.state,eeCard:{...originCard,tab:'practice'}},'');
+  history.pushState({...history.state,eeCard:{...originCard,tab:'examples'}},'');
+ }catch{}
+}
+function restoreCard(card){
+ $('.tab[data-tab="practice"]').click();
+ const link=$('#task .example-link')||$('#task');
+ link.focus({preventScroll:true});
+ window.scrollTo({left:card.x,top:card.y,behavior:'instant'});
+
+}
+window.addEventListener('popstate',event=>{
+ const card=event.state?.eeCard;
+ if(!card||card.id!==selected)return;
+ if(card.tab==='practice')restoreCard(card);
+ else if(card.tab==='examples'){
+
+  goToSection('examples',card.g);
+ }
+});
 function goToSection(tab,g){
  $('.tab[data-tab="'+tab+'"]').click();
  const target=tab==='practice'?$('#task'):$('#'+tab+'-'+g);
@@ -279,6 +304,7 @@ for(const parent of ['#task','#reference','#worked-list']){
   const btn=event.target.closest('a[data-destination],button[data-destination],button[data-try]');
   if(!btn)return;
   if(btn.tagName==='A')event.preventDefault();
+  if(parent==='#task'&&btn.dataset.destination==='examples')rememberCard(btn.dataset.topic);
   if(btn.dataset.try){
    const id=Number(btn.dataset.try);
    if(id!==selected){
