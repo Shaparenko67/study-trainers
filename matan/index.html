@@ -26,7 +26,7 @@ html[data-compact-picker] .picker-item .picker-title{min-width:0}
 html[data-compact-picker] .compact-picker button[aria-current="true"]{outline:2px solid currentColor;outline-offset:-3px}
 @media(max-width:520px){html[data-compact-picker] .compact-picker button.picker-item{grid-template-columns:2.6em minmax(0,1fr) minmax(3.2em,auto);gap:5px;font-size:.86rem}html[data-compact-picker] .picker-item .picker-status{max-width:7em;font-size:.71rem}}
 html:not([data-compact-picker]) .compact-picker>summary{display:none}
-</style><link rel="stylesheet" href="../shared/trainer-overview.css?v=3"><script src="../shared/trainer-view.js?v=2"></script><style>.statement-paragraph+.statement-paragraph{margin-block-start:.65em}</style><style>.matan-proof-ref{display:inline;padding:0;border:0;background:transparent;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:.18em;cursor:pointer;text-align:inherit}.matan-proof-ref:focus-visible,[data-matan-point-target]:focus-visible{outline:2px solid currentColor;outline-offset:3px}[data-matan-point-target]{scroll-margin-block-start:18px}</style><style>.trainer-ref-highlight{background-color:color-mix(in srgb,var(--ink) 10%,transparent);transition:background-color .15s ease;border-radius:3px}</style></head><body><nav class="trainer-nav" data-quiet-sync-success data-close-to-title aria-label="Навигация по тренажёрам"><a href="../">← Все тренажёры</a><a href="../account/">Аккаунт и синхронизация</a></nav><main class="wrap">
+</style><link rel="stylesheet" href="../shared/trainer-overview.css?v=3"><script src="../shared/trainer-view.js?v=3"></script><style>.statement-paragraph+.statement-paragraph{margin-block-start:.65em}</style><style>.matan-proof-ref{display:inline;padding:0;border:0;background:transparent;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:.18em;cursor:pointer;text-align:inherit}.matan-proof-ref:focus-visible,[data-matan-point-target]:focus-visible{outline:2px solid currentColor;outline-offset:3px}[data-matan-point-target]{scroll-margin-block-start:18px}</style><style>.trainer-ref-highlight{background-color:color-mix(in srgb,var(--ink) 10%,transparent);transition:background-color .15s ease;border-radius:3px}</style></head><body><nav class="trainer-nav" data-quiet-sync-success data-close-to-title aria-label="Навигация по тренажёрам"><a href="../">← Все тренажёры</a><a href="../account/">Аккаунт и синхронизация</a></nav><main class="wrap">
 <h1>Матан: тренажёр к экзамену</h1>
 <p class="meter" id="overall"></p><div class="progress" id="overallbar"></div>
 <nav class="tabs" role="tablist" aria-label="Разделы"><button class="tab" data-tab="theory" aria-selected="true">Теория<small>34 вопроса</small></button><button class="tab" data-tab="practice" aria-selected="false">Задачи<small>65 задач · 9 направлений</small></button><button class="tab" data-tab="ticket" aria-selected="false">Билет<small>смешанная тренировка</small></button><button class="tab" data-tab="review" aria-selected="false">Прогресс<small>повторение и ошибки</small></button><button class="tab" data-tab="ref" aria-selected="false">Источники<small>и резервная копия</small></button></nav>
@@ -499,14 +499,10 @@ function showMatanNoteCard(nav){
  else{const form=details.find(el=>el.querySelector('summary')?.textContent.startsWith("Формулировка"));if(form)form.open=true}
  requestAnimationFrame(()=>{if(Number.isFinite(nav.top))window.scrollTo({top:nav.top,behavior:'instant'});else{card.scrollIntoView({block:'start',behavior:'smooth'});setTimeout(()=>flashTrainerRef(card.querySelector('h3')||card),220)}});
 }
-window.addEventListener('popstate',e=>{const nav=e.state?.matanNoteNav;if(nav){showMatanNoteCard(nav)}else if('scrollRestoration' in window.history){window.history.scrollRestoration='auto'}});
 document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
 if(d.matanNoteCard){
  const id=Number(d.matanNoteCard);if(!T.some(t=>t.n===id))return;
- const origin={id:tn,top:window.scrollY,details:[...$('thcard').querySelectorAll('details.study')].map(el=>el.open)};
- if('scrollRestoration' in window.history)window.history.scrollRestoration='manual';
- window.history.replaceState({...window.history.state,matanNoteNav:origin},'');
- const nav={id};window.history.pushState({...window.history.state,matanNoteNav:nav},'');
+ const nav={id};
  const dialog=b.closest('dialog');if(dialog?.open)dialog.close();showMatanNoteCard(nav);return;
 }
 
@@ -539,18 +535,29 @@ const matanSearch=TheoremSearch.mount({input:$('thsearch'),status:$('thsearch-st
  id:t=>t.n,label:t=>theoryCode(t.n)+' · '+t.t, selected:t=>t.n===tn, attribute:'data-th', redraw:renderThMap, first:()=>thBank()[0],open:t=>selectSearchedTh(t.n)});
 progress();openP(pid,false);showTab(['theory','practice','review','ref'].includes(savedPosition.tab)?savedPosition.tab:'theory');math($('ref'));
 window.TrainerView?.mount({
-  capture:()=>({tab:active,tn,pid,opened:[...opened],seen:[...seen]}),
-  restore:v=>{
-    if(v.tab==='theory'&&T.some(t=>t.n===v.tn))showTab('theory',false),openTh(v.tn,false,false);
-    if(v.tab==='practice'&&P.some(p=>p.id===v.pid)){
-      openP(v.pid,false,false,false);
-      const n=P.find(p=>p.id===pid).steps.length;
-      const valid=xs=>Array.isArray(xs)?xs.filter(i=>Number.isInteger(i)&&i>=0&&i<n):[];
-      opened=new Set(valid(v.opened));
-      seen=new Set([...opened,...valid(v.seen)]);
-      showTab('practice',false);
-    }
-  }
+ capture:()=>({tab:active,tn,pid,opened:[...opened],seen:[...seen],thOpen,proofOpen,stage,dim,strict,
+   ticket:ticket.map(x=>({kind:x.kind,id:x.kind==='p'?x.item.id:x.item.n}))}),
+ route:v=>[v.tab,v.tab==='theory'?v.tn:v.tab==='practice'?v.pid:v.tab==='ticket'?v.ticket:null],
+ force:target=>Boolean(target.closest('[data-matan-point]')),
+ restore:v=>{
+   if(!['theory','practice','ticket','review','ref'].includes(v.tab))return;
+   if(v.tab==='theory'&&T.some(t=>t.n===v.tn)){
+     if(tn!==v.tn)openTh(v.tn,false,false);
+     thOpen=v.thOpen===true;proofOpen=v.proofOpen===true;
+     if(typeof v.stage==='string')stage=v.stage;if(typeof v.dim==='string')dim=v.dim;strict=v.strict===true;
+   }
+   if(v.tab==='practice'&&P.some(p=>p.id===v.pid)){
+     if(pid!==v.pid)openP(v.pid,false,false,false);
+     const n=P.find(p=>p.id===pid).steps.length;
+     const valid=xs=>Array.isArray(xs)?xs.filter(i=>Number.isInteger(i)&&i>=0&&i<n):[];
+     opened=new Set(valid(v.opened));seen=new Set([...opened,...valid(v.seen)]);
+   }
+   if(v.tab==='ticket'&&Array.isArray(v.ticket)){
+     ticket=v.ticket.map(x=>({kind:x.kind,item:x.kind==='p'?P.find(p=>p.id===x.id):T.find(t=>t.n===x.id)})).filter(x=>x.item);
+     if(ticket.length)renderTicket();
+   }
+   showTab(v.tab,false);
+ }
 });
 
 })();

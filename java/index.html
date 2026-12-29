@@ -13,7 +13,7 @@ html[data-compact-picker] .trainer-topic-grid{gap:4px}
 html body button.study-picker-item{display:grid;width:100%;min-height:44px;padding:5px 8px;grid-template-columns:3em minmax(0,1fr) 1.4em;align-items:center;gap:8px;text-align:left;overflow-wrap:anywhere;white-space:normal}
 html body button.study-picker-item:hover{background:var(--tint)}
 .study-picker-title{min-width:0}
-</style><link rel="stylesheet" href="../shared/trainer-overview.css?v=3"><script src="../shared/trainer-view.js?v=2"></script><style>
+</style><link rel="stylesheet" href="../shared/trainer-overview.css?v=3"><script src="../shared/trainer-view.js?v=3"></script><style>
 body{--quiz-success:#17603a}
 @media (prefers-color-scheme:dark){body{--quiz-success:#83d6a5}}
 .quiz-option.correct,.quiz-option.correct b,.quiz-explain.correct,#qFeedback.good{color:var(--quiz-success);border-color:var(--quiz-success)}
@@ -207,23 +207,40 @@ function selectQuiz(filter='all',random=false,resume=false){qFilter=filter;if(mo
 function openQuiz(){savePosition('tab','quiz');mode='quiz';$('courseMaterial').hidden=true;$('summary').hidden=false;$('materialMode').classList.remove('active');$('quizMode').classList.add('active');$('recallMode').classList.remove('active');$('recallTabs').hidden=true;$('practice').hidden=true;$('ref').hidden=true;$('quiz').hidden=false;selectQuiz(qFilter,false,true)}
 $('quizMode').onclick=openQuiz;$('recallMode').onclick=()=>setMode('learn');$('materialMode').onclick=openMaterial;$('qAll').onclick=()=>selectQuiz('all');$('qWeak').onclick=()=>selectQuiz('weak');$('qCourse').onclick=()=>selectQuiz('course');$('qShuffle').onclick=()=>selectQuiz(qFilter,true);$('qPrev').onclick=()=>{if(qPos>0){qPos--;renderQuiz()}};$('qNext').onclick=()=>{if(qPos+1<qSelection.length){qPos++;renderQuiz()}};$('qRetry').onclick=renderQuiz;$('qToRecall').onclick=()=>{const j=qSelection[qPos],target=qFilter==='course'?QUIZ[j]?.recall-1:j;if(!Number.isInteger(target)||target<0||target>=coreCount)return;setMode('learn');pos=selection.indexOf(target);render()};$('reset').onclick=()=>{if(confirm('Сбросить прогресс квиза и самостоятельных ответов?')){state={};recallUndo.clear();quizState={};save();saveQuiz();qFilter='all';openQuiz()}};initStudyOverview();if(savedPosition.tab==='material')openMaterial();else if(['learn','basics','weak','reference'].includes(savedPosition.tab))setMode(savedPosition.tab);else openQuiz();
 window.TrainerView?.mount({
- capture:()=>({mode,qFilter,qSelection:[...qSelection],qPos,recall:selection[pos],opened,answer:!$('answerText').hidden,extraAnswer:!$('extraA').hidden}),
+ capture:()=>({mode,qFilter,qSelection:[...qSelection],qPos,qOrder:[...qOrder],qChoice,
+   recall:selection[pos],recallSelection:[...selection],opened,answer:!$('answerText').hidden,extraAnswer:!$('extraA').hidden}),
+ route:v=>[v.mode,v.mode==='quiz'?v.qFilter:null,v.mode==='quiz'?v.qSelection[v.qPos]:v.recall],
  restore:v=>{
-  if(v.mode==='material'){if(mode!=='material')openMaterial();return;}
-  if(v.mode!=='quiz'){
-   if(v.mode===mode&&['learn','basics','weak'].includes(mode)&&selection[pos]===v.recall){
-    if(v.opened){setRecallAnswer(true);setRecallAnswer(v.answer===true)}
-    setExtraAnswer(v.extraAnswer===true);
+   if(v.mode==='material'){if(mode!=='material')openMaterial();return;}
+   if(v.mode!=='quiz'){
+     if(!['learn','basics','weak','ticket','reference'].includes(v.mode))return;
+     if(mode!==v.mode)setMode(v.mode);
+     if(v.mode==='reference')return;
+     if(Array.isArray(v.recallSelection)){
+       selection=v.recallSelection.filter(j=>Number.isInteger(j)&&Q[j]);
+       pos=Math.max(0,selection.indexOf(v.recall));render();
+     }
+     if(v.opened){setRecallAnswer(true);setRecallAnswer(v.answer===true)}
+     setExtraAnswer(v.extraAnswer===true);
+     return;
    }
-   return;
-  }
-  if(!Array.isArray(v.qSelection))return;
-  if(mode!=='quiz')openQuiz();
-  qFilter=['weak','course'].includes(v.qFilter)?v.qFilter:'all';
-  qSelection=v.qSelection.filter(j=>quizPool(qFilter).includes(j));
-  qPos=Math.max(0,Math.min(qSelection.length-1,Number.isInteger(v.qPos)?v.qPos:0));
-  syncQuizFilter();
-  renderQuiz();
+   if(!Array.isArray(v.qSelection))return;
+   if(mode!=='quiz')openQuiz();
+   qFilter=['weak','course'].includes(v.qFilter)?v.qFilter:'all';
+   qSelection=v.qSelection.filter(j=>quizPool(qFilter).includes(j));
+   qPos=Math.max(0,Math.min(qSelection.length-1,Number.isInteger(v.qPos)?v.qPos:0));
+   syncQuizFilter();renderQuiz();
+   // Restore presentation only; never call chooseQuiz or save another attempt.
+   if(qSelection.length&&Array.isArray(v.qOrder)&&v.qOrder.length===4&&new Set(v.qOrder).size===4){
+     qOrder=v.qOrder;
+     if(Number.isInteger(v.qChoice)&&qOrder.includes(v.qChoice)){
+       qChoice=v.qChoice;const correct=QUIZ[qSelection[qPos]].options[qChoice].correct;
+       drawOptions();drawQuizExplanations();document.querySelector('#quiz article').classList.add('answered');
+       $('qFeedback').textContent=correct?'Верно.':'Не совсем. Сравни с верным ответом ниже.';
+       $('qFeedback').className='reveal '+(correct?'good':'warn');$('qFeedback').hidden=false;
+       $('qRetry').hidden=false;$('qToRecall').hidden=qFilter==='course'&&!QUIZ[qSelection[qPos]].recall;
+     }else drawOptions();
+   }
  }
 });
 

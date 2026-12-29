@@ -89,7 +89,7 @@ html body button.study-picker-item{display:grid;width:100%;min-height:44px;paddi
 html body button.study-picker-item:hover{background:var(--tint)}
 .study-picker-title{min-width:0}
 </style><link rel="stylesheet" href="../shared/trainer-overview.css?v=3">
-<script src="../shared/trainer-view.js?v=2"></script></head>
+<script src="../shared/trainer-view.js?v=3"></script></head>
 <body><nav class="trainer-nav" data-quiet-sync-success data-close-to-title aria-label="Навигация по тренажёрам"><a href="../">← Все тренажёры</a><a href="../account/">Аккаунт и синхронизация</a></nav>
 <div class="wrap">
 <h1>Scilab: тренажёр к экзамену</h1>
@@ -383,7 +383,16 @@ function sel(tab){if(['t1','t2','t3'].includes(tab.id))savePosition('tab',tab.id
 tabs.forEach((t,i)=>{t.onclick=()=>sel(t);t.onkeydown=e=>{const d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(d){const n=tabs[(i+d+tabs.length)%tabs.length];n.focus();sel(n)}}});
 initStudyOverview();sel(tabs[0]);
 thGrid();renderQ($('thcard'),curQ);tkGrid();renderT($('tkcard'),curT);prog();sel(tabs.find(t=>t.id===savedPosition.tab&&t.id!=='t4')??tabs[0]);
-window.TrainerView?.mount();
+window.TrainerView?.mount({
+ capture:()=>({tab:tabs.find(t=>t.getAttribute('aria-selected')==='true')?.id,curQ,curT}),
+ route:v=>[v.tab,v.tab==='t1'?v.curQ:v.tab==='t2'?v.curT:null],
+ restore:v=>{
+   const tab=tabs.find(t=>t.id===v.tab);if(!tab)return;
+   if(v.tab==='t1'&&TH.some(q=>q.id===v.curQ)&&curQ!==v.curQ){curQ=v.curQ;thGrid();renderQ($('thcard'),curQ);}
+   if(v.tab==='t2'&&TK.some(t=>t.id===v.curT)&&curT!==v.curT){curT=v.curT;tkGrid();renderT($('tkcard'),curT);}
+   sel(tab);
+ }
+});
 
 }
 
