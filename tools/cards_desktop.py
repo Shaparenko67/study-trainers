@@ -246,7 +246,9 @@ def launch_preview(url, browser):
     clients = hypr_json("clients")
     workspace = terminal_workspace(clients) if isinstance(clients, list) else None
     before = {c.get("address") for c in clients} if isinstance(clients, list) else set()
-    subprocess.Popen([*browser, url], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+    # Chromium app windows do not receive ordinary browser navigation requests.
+    command = [*browser[:-1], browser[-1] + url] if browser and browser[-1] == "--app=" else [*browser, url]
+    subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                      stderr=subprocess.DEVNULL, start_new_session=True)
     if not isinstance(workspace, int) or workspace <= 0:
         return

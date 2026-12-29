@@ -442,7 +442,8 @@ local function show(url)
   if not cmd then
     for _, name in ipairs({ 'helium-browser', 'helium', 'chromium', 'google-chrome-stable', 'brave' }) do
       if vim.fn.executable(name) == 1 then
-        cmd = { name, '--new-window' }
+        -- App mode keeps ordinary links from replacing the preview window.
+        cmd = { name, '--app=' }
         break
       end
     end
