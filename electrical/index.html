@@ -8,8 +8,8 @@ html[data-compact-picker] #electrical-picker>.picker-body{padding:0 12px 12px;ma
 html[data-compact-picker] .electrical-picker-item{display:grid;grid-template-columns:3em minmax(0,1fr) auto;gap:8px;align-items:center;width:100%;min-height:44px;margin:0;padding:5px 8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:500 14px/1.3 system-ui,sans-serif;text-align:left;overflow-wrap:anywhere}
 .electrical-picker-item .picker-status{justify-self:end}
 </style><link rel="stylesheet" href="../shared/trainer-overview.css?v=3"><script src="../shared/trainer-view.js?v=2"></script><link rel="stylesheet" href="../shared/math-layout.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
-<style>#reference{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}.refcard summary{cursor:pointer;font-weight:650}.ee-math{max-width:100%;overflow-x:auto;padding:.2em 0;white-space:nowrap}.ee-math .katex-display{margin:.5em 0}.ee-circuit{display:block;width:min(100%,360px);margin:auto}.ee-circuit text{stroke:none;fill:currentColor;font:14px sans-serif}.step{min-width:0}.refcard .step{margin-top:12px}</style>
-<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script></head><body><nav class="trainer-nav" data-quiet-sync-success data-close-to-title aria-label="Навигация по тренажёрам"><a href="../">← Все тренажёры</a><a href="../account/">Аккаунт и синхронизация</a></nav><main class="wrap"><h1>Электротехника: тренажёр к экзамену</h1><div class="note">Темы по <a href="https://online-edu.mirea.ru/mod/resource/view.php?id=982607">15 вопросам СДО</a> и ДЗ1–2. Задачи авторские тренировочные, не официальный банк экзамена. Точный состав и длительность теста неизвестны.</div><p id="overall" class="meter"></p><div class="progress" id="overallbar"></div><nav class="tabs" role="tablist"><button class="tab" data-tab="practice" aria-selected="true">Задачи<small>56 задач · 10 тем</small></button><button class="tab" data-tab="mock" aria-selected="false">Пробный тест<small>5 задач без подсказок</small></button><button class="tab" data-tab="ref" aria-selected="false">Шпаргалка<small>разбор, формулы и методы</small></button></nav><section id="practice"><div class="trainer-overview-bar"><button type="button" class="trainer-overview-toggle" id="picker-view-toggle" aria-pressed="false" aria-controls="electrical-picker">Свернуть</button></div><details id="electrical-picker" class="compact-picker" open><summary>Выбрать задачу</summary><div class="picker-body"><div class="controls"><label for="filter">Тема</label><select id="filter"></select><button class="btn" id="nextWeak">Следующая нерешённая</button></div><div class="trainer-progress-key" aria-label="Обозначения прогресса"><span data-progress-mark="3"><b>✓</b> Самостоятельно</span><span data-progress-mark="2"><b>◐</b> С подсказкой или разбором</span><span data-progress-mark="1"><b>↻</b> Повторить</span></div><div id="tiles" class="trainer-topic-panels"></div></div></details><div id="task" class="card" tabindex="-1"></div></section><section id="mock" hidden><p>Пять смешанных задач. Метод не указан. До проверки ответы и подсказки скрыты. Время тренировочное — можно изменить на консультации.</p><div class="controls"><label for="minutes">Минут:</label><select id="minutes"><option>45</option><option selected>60</option><option>90</option></select><button class="btn primary" id="newMock">Новый вариант</button><button class="btn" id="finishMock" disabled>Завершить и проверить</button><b id="clock" class="counter"></b></div><div id="mockbody"></div><div id="mockresult" aria-live="polite"></div></section><section id="ref" hidden><h2>Шпаргалка</h2><div class="controls"><button type="button" class="btn" aria-controls="reference" id="ref-collapse">Свернуть всё</button><button type="button" class="btn" aria-controls="reference" id="ref-expand">Развернуть всё</button></div><div class="ref" id="reference"></div></section><footer>Ответы: десятичная точка или запятая, знак обязателен. Допуск 1% от модуля ответа (не менее 0,001 в указанных единицах). Хранение прогресса локально; при запрете localStorage — только до закрытия страницы. <button class="btn" id="reset">Сбросить прогресс</button></footer></main><script src="../shared/sync.js?v=2"></script>
+<style>@media(max-width:720px){nav.tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}nav.tabs button.tab{white-space:normal;min-width:0}}.refcard{scroll-margin-top:5rem}#worked-list,#reference{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}.refcard summary{cursor:pointer;font-weight:650}.ee-math{max-width:100%;overflow-x:auto;padding:.2em 0;white-space:nowrap}.ee-math .katex-display{margin:.5em 0}.ee-circuit{display:block;width:min(100%,360px);margin:auto}.ee-circuit text{stroke:none;fill:currentColor;font:14px sans-serif}.step{min-width:0}.refcard .step{margin-top:12px}</style>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script></head><body><nav class="trainer-nav" data-quiet-sync-success data-close-to-title aria-label="Навигация по тренажёрам"><a href="../">← Все тренажёры</a><a href="../account/">Аккаунт и синхронизация</a></nav><main class="wrap"><h1>Электротехника: тренажёр к экзамену</h1><div class="note">Темы по <a href="https://online-edu.mirea.ru/mod/resource/view.php?id=982607">15 вопросам СДО</a> и ДЗ1–2. Задачи авторские тренировочные, не официальный банк экзамена. Точный состав и длительность теста неизвестны.</div><p id="overall" class="meter"></p><div class="progress" id="overallbar"></div><nav class="tabs" role="tablist"><button class="tab" data-tab="practice" aria-selected="true">Задачи<small>56 задач · 10 тем</small></button><button class="tab" data-tab="mock" aria-selected="false">Пробный тест<small>5 задач без подсказок</small></button><button class="tab" data-tab="ref" aria-selected="false">Шпаргалка<small>формулы и методы</small></button><button class="tab" data-tab="examples" aria-selected="false">Разбор задач<small>10 примеров по шагам</small></button></nav><section id="practice"><div class="trainer-overview-bar"><button type="button" class="trainer-overview-toggle" id="picker-view-toggle" aria-pressed="false" aria-controls="electrical-picker">Свернуть</button></div><details id="electrical-picker" class="compact-picker" open><summary>Выбрать задачу</summary><div class="picker-body"><div class="controls"><label for="filter">Тема</label><select id="filter"></select><button class="btn" id="nextWeak">Следующая нерешённая</button></div><div class="trainer-progress-key" aria-label="Обозначения прогресса"><span data-progress-mark="3"><b>✓</b> Самостоятельно</span><span data-progress-mark="2"><b>◐</b> С подсказкой или разбором</span><span data-progress-mark="1"><b>↻</b> Повторить</span></div><div id="tiles" class="trainer-topic-panels"></div></div></details><div id="task" class="card" tabindex="-1"></div></section><section id="mock" hidden><p>Пять смешанных задач. Метод не указан. До проверки ответы и подсказки скрыты. Время тренировочное — можно изменить на консультации.</p><div class="controls"><label for="minutes">Минут:</label><select id="minutes"><option>45</option><option selected>60</option><option>90</option></select><button class="btn primary" id="newMock">Новый вариант</button><button class="btn" id="finishMock" disabled>Завершить и проверить</button><b id="clock" class="counter"></b></div><div id="mockbody"></div><div id="mockresult" aria-live="polite"></div></section><section id="ref" hidden><h2>Шпаргалка</h2><div class="controls"><button type="button" class="btn" aria-controls="reference" id="ref-collapse">Свернуть всё</button><button type="button" class="btn" aria-controls="reference" id="ref-expand">Развернуть всё</button></div><div class="ref" id="reference"></div></section><section id="examples" hidden><h2>Разбор задач</h2><div class="controls"><button type="button" class="btn" aria-controls="worked-list" id="examples-collapse">Свернуть всё</button><button type="button" class="btn" aria-controls="worked-list" id="examples-expand">Развернуть всё</button></div><div class="ref" id="worked-list"></div></section><footer>Ответы: десятичная точка или запятая, знак обязателен. Допуск 1% от модуля ответа (не менее 0,001 в указанных единицах). Хранение прогресса локально; при запрете localStorage — только до закрытия страницы. <button class="btn" id="reset">Сбросить прогресс</button></footer></main><script src="../shared/sync.js?v=2"></script>
 <script src="../shared/study.js?v=5"></script>
 <script>
 (async () => {
@@ -102,7 +102,7 @@ const basics=[
 function example19(){
  const t=BANK.find(row=>row.id===19);
  const tex=String.raw;
- return '<details class="refcard"><summary>Разбор №19 · Метод эквивалентного генератора</summary>'+
+ return ''+
  '<p>'+t.desc+'</p><div class="schematic">'+t.svg+'</div>'+
  '<p>Ищем ток в правой ветви от a к b. Две левые ветви заменим одним источником с внутренним сопротивлением. Для этого нужны напряжение без нагрузки и сопротивление со стороны зажимов.</p>'+
  '<div class="step"><b>1. Убираем только R₃</b><p>Мысленно сотри правый резистор вместе с его выводами. Между a и b справа оставь зазор. Если провести там линию, получится короткое замыкание. Сейчас нужен холостой ход.</p>'+circuit(0)+
@@ -120,11 +120,86 @@ function example19(){
  math(tex`I_3=\frac{12}{56/15+5}=\frac{180}{131}\,\text{А}`)+
  '<p>Ток положительный, значит, он направлен от a к b. Проверим результат по напряжениям на двух резисторах.</p>'+
  math(tex`\underbrace{5{,}130}_{U_{\text{внутр}}}+\underbrace{6{,}870}_{U_3}=12\,\text{В}`)+
- '<p><b>Ответ для тренажёра</b> · 12 В · 3,733 Ом · 1,374 А.</p></div></details>';
+ '<p><b>Ответ для тренажёра</b> · 12 В · 3,733 Ом · 1,374 А.</p></div>';
+}
+const tex=String.raw;
+const rows={
+ two:[
+ ['Задаём токи от a к b. В первой ветви вычитаем 15 В, во второй 7 В. В третьей есть только резистор. Сумма токов в узле равна нулю.',tex`\frac{U-15}{3}+\frac{U-7}{2}+\frac U6=0`],
+ ['Умножаем на 6, чтобы убрать знаменатели. Собираем все слагаемые с U слева.',tex`2U-30+3U-21+U=0\Rightarrow U=8{,}5\,\text{В}`],
+ ['Подставляем напряжение в каждую ветвь. Минус у первого тока означает, что он направлен вверх.',tex`\begin{aligned}I_1&=(8{,}5-15)/3=-13/6\\I_2&=(8{,}5-7)/2=3/4\\I_3&=8{,}5/6=17/12\end{aligned}`],
+ ['Проверяем баланс в узле. Ток первой ветви питает две остальные.',tex`(-26+9+17)/12=0`]],
+ mesh:[
+ ['Оба контура обходим по часовой стрелке. В общей ветви токи направлены навстречу. Слева источник проходим от минуса к плюсу, справа наоборот.',tex`\begin{aligned}3J_1+3(J_1-J_2)&=19\\8J_2+3(J_2-J_1)&=-17\end{aligned}`],
+ ['Прибавляем к первой строке удвоенную вторую. Первые токи сокращаются.',tex`19J_2=19-34=-15\Rightarrow J_2=-15/19`],
+ ['Возвращаемся в первую строку. Для тока вниз вычитаем второй ток вместе с его знаком.',tex`J_1=\frac{19+3J_2}{6}=\frac{158}{57},\quad I_3=\frac{203}{57}`],
+ ['Подстановка во второй контур даёт исходную ЭДС.',tex`-3\cdot\frac{158}{57}+11\cdot\frac{-15}{19}=-17`]],
+ node:[
+ ['Нижний провод принимаем за ноль. Считаем токи выходящими из каждого узла. В общей ветви разность потенциалов меняет знак.',tex`\begin{aligned}\frac{V_a-16}7+\frac{V_a-V_b}7+\frac{V_a}7&=0\\\frac{V_b-15}4+\frac{V_b-V_a}7+\frac{V_b}5&=0\end{aligned}`],
+ ['Умножаем первую строку на 7, вторую на 140. Выражаем потенциал b из первой строки.',tex`V_b=3V_a-16,\qquad83V_b-20V_a=525`],
+ ['Подставляем выражение во вторую строку. Не округляем потенциалы до вычисления тока.',tex`229V_a=1853,\quad V_a=\frac{1853}{229},\quad V_b=\frac{1895}{229}`],
+ ['Потенциал b выше. Значит, ток течёт от b к a, что согласуется со знаком ответа.',tex`I_3=\frac{1853-1895}{229\cdot7}=-\frac6{229}\,\text{А}`]],
+ super:[
+ ['Оставляем источник 24 В. На месте источника 13 В рисуем провод. Все три сопротивления остаются, поэтому суммарная проводимость та же в обоих расчётах.',tex`G=\frac14+\frac13+\frac16=\frac34\,\text{См}`],
+ ['По методу двух узлов находим напряжение от первого источника. Делим на сопротивление нагрузки 6 Ом.',tex`U^{(1)}=\frac{24/4}{3/4}=8,\quad I_3^{(1)}=\frac86=\frac43`],
+ ['Возвращаем второй источник и заменяем проводом первый. Направление вниз сохраняем.',tex`U^{(2)}=\frac{13/3}{3/4}=\frac{52}9,\quad I_3^{(2)}=\frac{26}{27}`],
+ ['Оба вклада положительны. Проверяем сумму прямым расчётом с двумя источниками.',tex`I_3=\frac43+\frac{26}{27}=\frac{24/4+13/3}{6(3/4)}=\frac{62}{27}`]],
+ ac:[
+ ['При последовательном соединении складываем сопротивления. У конденсатора знак минус.',tex`Z=5+j7-j12=5-j5\,\text{Ом}`],
+ ['Делим действующее напряжение на сопротивление. Умножаем числитель и знаменатель на сопряжённое число.',tex`I=\frac{25(5+j5)}{5^2+5^2}=2{,}5+j2{,}5\,\text{А}`],
+ ['Проверяем умножением. Мнимые части сокращаются, остаётся напряжение источника.',tex`(5-j5)(2{,}5+j2{,}5)=25`]],
+ acparallel:[
+ ['На каждой ветви 27 В. При делении на j появляется минус, при делении на −j получается плюс.',tex`I_R=\frac{27}8,\quad I_L=-j\frac{27}5,\quad I_C=j\frac{27}{11}`],
+ ['Складываем отдельно действительные и мнимые части токов.',tex`I=\frac{27}8-j\frac{162}{55}\approx3{,}375-j2{,}94545`],
+ ['Делим напряжение на общий ток через сопряжённое число.',tex`Z=\frac{27(27/8+j162/55)}{(27/8)^2+(162/55)^2}\approx4{,}54119+j3{,}96322`],
+ ['Проверяем по проводимостям. Отрицательная мнимая часть проводимости соответствует положительной мнимой части сопротивления.',tex`1/Z=1/8-j/5+j/11=I/27`]],
+ power:[
+ ['Вычитаем ёмкостное сопротивление из индуктивного. Делим напряжение на полное сопротивление.',tex`I=\frac{33}{6+j(13-4)}=\frac{22-j33}{13}`],
+ ['Меняем знак мнимой части тока. Умножаем на напряжение. Действительная часть даёт P, мнимая даёт Q.',tex`S=33I^*=\frac{726+j1089}{13}`],
+ ['Полная мощность — модуль комплексной мощности. Для коэффициента мощности берём долю активной мощности.',tex`|S|=\frac{\sqrt{726^2+1089^2}}{13}\approx100{,}678`],
+ ['Проверяем коэффициент по отношению активного сопротивления к модулю полного.',tex`\cos\varphi=\frac{P}{|S|}=\frac6{\sqrt{6^2+9^2}}\approx0{,}5547`]],
+ res:[
+ ['Переводим миллигенри и микрофарады в основные единицы. В произведении степени десяти складываются.',tex`LC=(25\cdot10^{-3})(40\cdot10^{-6})=10^{-6}`],
+ ['При резонансе реактивные сопротивления равны. Из угловой частоты получаем частоту в герцах.',tex`\omega_0=\frac1{\sqrt{10^{-6}}}=1000,\quad f_0=\frac{1000}{2\pi}`],
+ ['В полной цепи остаётся 8 Ом. Для самой катушки используем её собственное сопротивление.',tex`I_0=16/8=2\,\text{А},\quad U_L=2\cdot1000\cdot0{,}025=50\,\text{В}`],
+ ['У конденсатора такое же сопротивление по модулю. Напряжения катушки и конденсатора взаимно компенсируются, поэтому каждое может превышать 16 В.',tex`X_C=\frac1{1000\cdot40\cdot10^{-6}}=25\,\text{Ом}=X_L`]],
+ basic:[
+ ['Резисторы 5 и 4 Ом соединены одними и теми же двумя узлами. Заменяем их параллельную пару одним сопротивлением.',tex`R_{23}=\frac{5\cdot4}{5+4}=\frac{20}9\,\text{Ом}`],
+ ['Резистор 3 Ом стоит до разветвления. Добавляем его и находим ток источника.',tex`R_{\text{экв}}=3+\frac{20}9=\frac{47}9,\quad I=\frac{38}{47/9}=\frac{342}{47}`],
+ ['Находим напряжение на паре, затем делим его на каждое сопротивление.',tex`U_{23}=\frac{760}{47},\quad I_2=\frac{152}{47},\quad I_3=\frac{190}{47}`],
+ ['Проверяем, что в узле ток разделился без потерь.',tex`I_2+I_3=\frac{152+190}{47}=I`]]
+};
+const useWhen={
+ two:'Все ветви соединяют одну пару узлов.',mesh:'В плоской схеме удобно выделить независимые контуры.',node:'Нужно найти потенциалы нескольких узлов относительно общего провода.',thev:'Ищем ток одной нагрузки в линейной цепи.',super:'Нужно выделить вклад каждого независимого источника в линейной цепи.',ac:'Через все элементы проходит один синусоидальный ток.',acparallel:'Все ветви под одним синусоидальным напряжением.',power:'Известны действующие напряжение и ток либо параметры цепи.',res:'Ищем частоту компенсации реактивных сопротивлений последовательной цепи.',basic:'Есть участки, которые можно свернуть последовательно или параллельно.'
+};
+const shortSteps={
+ two:['Выбери общий узел и направление токов.','Запиши ток каждой ветви.','Приравняй сумму токов нулю и найди напряжение.','Проверь баланс.'],
+ mesh:['Задай контурные токи по часовой стрелке.','Составь систему по второму закону Кирхгофа.','Исключи один ток.','Найди ток общей ветви.'],
+ node:['Назначь опорный узел.','Запиши баланс в первом узле.','Добавь баланс во втором и реши систему.','Найди ток между узлами.'],
+ thev:['Убери нагрузку, оставив разрыв.','Найди напряжение на свободных зажимах.','На схеме замени идеальные источники напряжения проводами. Найди сопротивление между зажимами.','Подключи нагрузку к эквивалентному генератору.']
+};
+const sample=g=>BANK.find(t=>t.group===g);
+function jump(tab,g,title){
+ return '<button type="button" class="btn" data-destination="'+tab+'" data-topic="'+g+'">'+title+'</button>';
 }
 function reference(){
- return example19()+GROUPS.map(([g,name])=>'<details class="refcard"><summary>'+name+'</summary>'+methods[g].map((_,i)=>'<div class="step">'+explain(g,i)+'</div>').join('')+'</details>').join('')+basics.map(([h,p,f])=>'<details class="refcard"><summary>'+h+'</summary><p>'+p+'</p>'+math(f)+'</details>').join('');
+ return GROUPS.map(([g,name])=>'<details class="refcard" id="ref-'+g+'"><summary>'+name+'</summary><p>'+useWhen[g]+'</p>'+
+ methods[g].map(([title,,formula],i)=>'<div class="step"><b>'+(i+1)+'. '+(shortSteps[g]?.[i]||title)+'</b>'+
+ (g==='thev'&&i!==1?circuit(i):'')+math(formula)+'</div>').join('')+
+ jump('examples',g,'Разбор №'+sample(g).id)+'</details>').join('')+
+ basics.map(([h,p,f])=>'<details class="refcard"><summary>'+h+'</summary><p>'+p+'</p>'+math(f)+'</details>').join('');
 }
+function examples(){
+ return GROUPS.map(([g,name])=>{
+  const t=sample(g),next=BANK.find(x=>x.group===g&&x.id!==t.id);
+  const body=g==='thev'?example19(): '<p>'+t.desc+'</p><div class="schematic">'+t.svg+'</div>'+
+   rows[g].map(([p,f],i)=>'<div class="step"><b>Шаг '+(i+1)+'</b><p>'+p+'</p>'+math(f)+'</div>').join('')+'<b>Ответ</b>'+answer(t);
+  return '<details class="refcard" id="examples-'+g+'"><summary>№'+t.id+' · '+name+'</summary>'+
+   '<div class="controls">'+jump('ref',g,'Шпаргалка')+jump('practice',g,'К текущей задаче')+'</div>'+body+
+   '<div class="controls"><button type="button" class="btn primary" data-try="'+next.id+'">Решить похожую №'+next.id+'</button>'+jump('practice',g,'К текущей задаче')+'</div></details>';
+ }).join('');
+}
+
 
 const $=s=>document.querySelector(s), key='ee-exam-trainer-v1';let progress={},storage=true;try{progress=JSON.parse(trainerStorage.getItem(key)||'{}')||{}}catch(e){storage=false}const positionKey='study-position-electrical-v1';
 function readPosition(){try{const p=JSON.parse(localStorage.getItem(positionKey));return p&&typeof p==='object'&&!Array.isArray(p)?p:{}}catch{return {}}}
@@ -172,7 +247,7 @@ function chooseTask(id){
  if(compactPicker())$('#electrical-picker').open=false;
  const card=$('#task');card.focus({preventScroll:true});card.scrollIntoView({block:'start'});
 }
-function openTask(id){const t=BANK.find(t=>t.id===id);if(!t)return;selected=t.id;savePosition('problem',selected);level=0;tiles();$('#task').innerHTML=`<div class="sub">${label(t.group)} · задача №${t.id}</div>${question(t,'p')}<div class="controls"><button class="btn primary" id="check">Проверить</button><button class="btn" id="hint">Подсказка 1/4</button><button class="btn" id="show">Полный разбор</button><button class="btn" id="next">Следующая</button></div><div id="feedback" role="status"></div><div id="steps"></div>`;TrainerShared.mountJournal($('#task'),'electrical:'+id);$('#check').onclick=()=>{let g=grade(t,'p');if(g.missing){$('#feedback').textContent='Заполни все поля.';return}mark(t,g.all?(level?'guided':'ok'):'bad');$('#feedback').textContent=g.all?(level?'Верно, с подсказкой. Повтори позже самостоятельно.':'Все ответы верны!'):'Есть ошибка. Проверь знаки, формулу и единицы; можно открыть подсказку.'};const update=()=>{$('#steps').innerHTML=t.steps.slice(0,level).map((s,i)=>`<div class="step">${worked(t,i)}</div>`).join('')+(level===4?answer(t):'');$('#hint').textContent=level<4?`Подсказка ${level+1}/4`:'Все шаги открыты';$('#hint').disabled=level===4;if(level===4)mark(t,'guided')};$('#hint').onclick=()=>{level=Math.min(4,level+1);update()};$('#show').onclick=()=>{level=4;update()};$('#next').onclick=()=>{let l=BANK.filter(groupMatches);openTask(l[(l.findIndex(x=>x.id===id)+1)%l.length].id)}}
+function openTask(id){const t=BANK.find(t=>t.id===id);if(!t)return;selected=t.id;savePosition('problem',selected);level=0;tiles();$('#task').innerHTML=`<div class="sub">${label(t.group)} · задача №${t.id}</div>${question(t,'p')}<div class="controls"><button class="btn primary" id="check">Проверить</button><button class="btn" id="hint">Подсказка 1/4</button><button class="btn" id="show">Полный разбор</button><button class="btn" id="next">Следующая</button>${jump("examples",t.group,"Разбор №"+sample(t.group).id)}${jump("ref",t.group,"Шпаргалка")}</div><div id="feedback" role="status"></div><div id="steps"></div>`;TrainerShared.mountJournal($('#task'),'electrical:'+id);$('#check').onclick=()=>{let g=grade(t,'p');if(g.missing){$('#feedback').textContent='Заполни все поля.';return}mark(t,g.all?(level?'guided':'ok'):'bad');$('#feedback').textContent=g.all?(level?'Верно, с подсказкой. Повтори позже самостоятельно.':'Все ответы верны!'):'Есть ошибка. Проверь знаки, формулу и единицы; можно открыть подсказку.'};const update=()=>{$('#steps').innerHTML=t.steps.slice(0,level).map((s,i)=>`<div class="step">${worked(t,i)}</div>`).join('')+(level===4?answer(t):'');$('#hint').textContent=level<4?`Подсказка ${level+1}/4`:'Все шаги открыты';$('#hint').disabled=level===4;if(level===4)mark(t,'guided')};$('#hint').onclick=()=>{level=Math.min(4,level+1);update()};$('#show').onclick=()=>{level=4;update()};$('#next').onclick=()=>{let l=BANK.filter(groupMatches);openTask(l[(l.findIndex(x=>x.id===id)+1)%l.length].id)}}
 $('#filter').onchange=()=>{const list=BANK.filter(groupMatches);if(list.some(t=>t.id===selected))tiles();else if(list.length)openTask(list[0].id)};
 $('#nextWeak').onclick=()=>{const list=BANK.filter(groupMatches),t=list.find(t=>progress[t.id]==='bad')||list.find(t=>progress[t.id]!=='ok')||list[0];if(t)chooseTask(t.id)};
 function pick(gs){let l=BANK.filter(t=>gs.includes(t.group));let fresh=l.filter(t=>progress[t.id]!=='ok'&&!mock.some(m=>m.id===t.id));let candidates=fresh.length?fresh:l.filter(t=>!mock.some(m=>m.id===t.id));return candidates[Math.floor(Math.random()*candidates.length)]}
@@ -180,15 +255,41 @@ $('#newMock').onclick=()=>{if(mock.length&&!finished&&!confirm('Начать з�
 function clock(){if(!started||finished)return;let left=Math.max(0,limit*60-Math.floor((Date.now()-started)/1000));$('#clock').textContent=`${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`+(left?'':' — время вышло');}setInterval(clock,1000);
 $('#finishMock').onclick=()=>{if(!mock.length||finished)return;if(!confirm('Завершить тест и открыть решения?'))return;finished=true;let n=0,fields=0,total=0;mock.forEach(t=>{let g=grade(t,'m',true);if(g.all)n++;t.answers.forEach((a,i)=>{total++;if($(`#m-${t.id}-${i}`).classList.contains('correct'))fields++});mark(t,g.all?'ok':'bad');$(`#mcard-${t.id} .mfeedback`).innerHTML=`<p class="result">${g.all?'Решено':'Нужен повтор'} · ${label(t.group)}</p>${answer(t)}<details><summary>Разбор</summary>${t.steps.map((_,i)=>`<div class="step">${worked(t,i)}</div>`).join('')}</details>`;TrainerShared.mountJournal($(`#mcard-${t.id} .mfeedback`),'electrical:'+t.id)});$('#mockresult').innerHTML=`<div class="card"><h2>Результат: ${n}/5 задач</h2><p>Численных ответов: ${fields}/${total}. Время: ${Math.floor((Date.now()-started)/60000)} мин. Оценивание тренировочное: задача засчитана, если все её поля верны.</p></div>`;$('#finishMock').disabled=true;$('#clock').textContent='Завершён';$('#mockresult').scrollIntoView({block:'nearest'})};
 $('#reference').innerHTML=reference();
-const refModeKey='electrical-reference-expanded-v1';
-function setReferenceMode(expanded){
- $('#reference').querySelectorAll('details.refcard').forEach(section=>{section.open=expanded});
- try{localStorage.setItem(refModeKey,expanded?'yes':'no')}catch{}
+$('#worked-list').innerHTML=examples();
+function bulk(panel,list,key){
+ const set=expanded=>{
+  $(list).querySelectorAll('details.refcard').forEach(section=>{section.open=expanded});
+  try{localStorage.setItem(key,expanded?'yes':'no')}catch{}
+ };
+ $('#'+panel+'-collapse').onclick=()=>set(false);
+ $('#'+panel+'-expand').onclick=()=>set(true);
+ try{if(localStorage.getItem(key)==='yes')set(true)}catch{}
 }
-$('#ref-collapse').onclick=()=>setReferenceMode(false);
-$('#ref-expand').onclick=()=>setReferenceMode(true);
-try{if(localStorage.getItem(refModeKey)==='yes')setReferenceMode(true)}catch{}
-document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{if(['practice','ref'].includes(b.dataset.tab))savePosition('tab',b.dataset.tab);document.querySelectorAll('.tab').forEach(x=>{x.setAttribute('aria-selected',x===b?'true':'false');$('#'+x.dataset.tab).hidden=x!==b})});$('#reset').onclick=()=>{if(confirm('Удалить весь сохранённый прогресс?')){progress={};save();stats();tiles()}};stats();openTask(selected);if(savedPosition.tab==='ref')document.querySelector('.tab[data-tab="ref"]').click();
+bulk('ref','#reference','electrical-reference-expanded-v1');
+bulk('examples','#worked-list','electrical-examples-expanded-v1');
+function goToSection(tab,g){
+ $('.tab[data-tab="'+tab+'"]').click();
+ const target=tab==='practice'?$('#task'):$('#'+tab+'-'+g);
+ if(tab!=='practice')target.open=true;
+ (tab==='practice'?target:target.querySelector('summary')).focus({preventScroll:true});
+ target.scrollIntoView({block:'start'});
+}
+for(const parent of ['#task','#reference','#worked-list']){
+ $(parent).addEventListener('click',event=>{
+  const btn=event.target.closest('button[data-destination],button[data-try]');
+  if(!btn)return;
+  if(btn.dataset.try){
+   const id=Number(btn.dataset.try);
+   if(id!==selected){
+    if(Array.from($('#task').querySelectorAll('input')).some(el=>el.value.trim())&&!confirm('Открыть задачу №'+id+'? Введённые ответы текущей задачи будут очищены.'))return;
+    $('#filter').value='';
+    openTask(id);
+   }
+   goToSection('practice');
+  }else goToSection(btn.dataset.destination,btn.dataset.topic);
+ });
+}
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{if(['practice','ref','examples'].includes(b.dataset.tab))savePosition('tab',b.dataset.tab);document.querySelectorAll('.tab').forEach(x=>{x.setAttribute('aria-selected',x===b?'true':'false');$('#'+x.dataset.tab).hidden=x!==b})});$('#reset').onclick=()=>{if(confirm('Удалить весь сохранённый прогресс?')){progress={};save();stats();tiles()}};stats();openTask(selected);if(['ref','examples'].includes(savedPosition.tab))$('.tab[data-tab="'+savedPosition.tab+'"]').click();
 window.TrainerView?.mount();
 
 })();
