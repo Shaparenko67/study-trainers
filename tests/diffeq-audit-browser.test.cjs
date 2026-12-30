@@ -27,7 +27,9 @@ const server=http.createServer((req,res)=>{
  assert.equal(await p.locator('#ladB [data-id=B1]').getAttribute('data-progress-mark'),'3');
  await p.locator('#prob1 .problem-solution summary').click();
  await p.locator('#prob1 [data-r="2"]').click();
- assert.match(await p.locator('#prob1 .u-result').innerText(),/открывали|копировали/);
+ assert.equal(await p.locator('#ladB [data-id=B1]').getAttribute('data-progress-mark'),'3');
+ assert.ok(await p.evaluate(()=>Object.values(JSON.parse(localStorage.getItem('du-learning-v3')).events).some(e=>e.id==='B1'&&e.grade===2&&e.hints===0)));
+ await p.locator('#prob1 [data-act=undo-grade]').click();
  await p.locator('#prob1 [data-r="1"]').click();
  let values=await p.evaluate(()=>({st:JSON.parse(localStorage.getItem('du-exam-trainer-v1')),events:JSON.parse(localStorage.getItem('du-learning-v3')).events}));
  assert.equal(values.st.B1,'help');assert.ok(Object.values(values.events).some(e=>e.id==='B1'&&e.grade===1));

@@ -11,6 +11,9 @@
   function normalize(value){return typeof value==='number'&&Number.isInteger(value)&&value>=0&&value<=2?value:null}
   function label(value){const grade=normalize(value);return grade===null?'':labels[grade]}
   function canMarkIndependent({helpSeen=false,completedBeforeReveal=false}={}){return !helpSeen||completedBeforeReveal}
+  // Explicit self-assessment can follow a comparison with the answer.
+  // Exposure remains available for automated checks, but must never override a manual grade.
+  function manualHints(grade,hints=0){return grade===GRADES.INDEPENDENT?0:hints}
   const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   // Subject data-* actions retain their original semantics and values.
   function button(grade,{className='',attrs={},pressed,disabled=false}={}){
@@ -29,5 +32,5 @@
     const t=doc.createElement('template');t.innerHTML=button(grade,options);return t.content.firstElementChild;
   }
   function setLabel(el,grade){if(!labels[grade])throw TypeError('Unknown assessment grade');el.textContent=labels[grade];el.dataset.assessmentGrade=String(grade)}
-  return Object.freeze({GRADES,labels,undoLabel,normalize,label,canMarkIndependent,panel,button,buttons,node,setLabel});
+  return Object.freeze({GRADES,labels,undoLabel,normalize,label,canMarkIndependent,manualHints,panel,button,buttons,node,setLabel});
 });

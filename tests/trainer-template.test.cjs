@@ -21,5 +21,6 @@ test('canonical three grades and explicit independent assessment guard',()=>{
   assert.equal(A.label(1),'С подсказкой');assert.equal(A.normalize('1'),null);
   assert.equal(A.canMarkIndependent({helpSeen:true}),false);
   assert.equal(A.canMarkIndependent({helpSeen:true,completedBeforeReveal:true}),true);
+  assert.equal(A.manualHints(2,5),0);assert.equal(A.manualHints(1,5),5);assert.equal(A.manualHints(0,5),5);
   assert.match(A.panel({heading:'Проверка',actionsHTML:A.buttons()}),/trainer-assessment-panel.*Проверка.*trainer-assessment-actions.*С подсказкой/);
 });

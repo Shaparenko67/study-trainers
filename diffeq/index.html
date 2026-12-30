@@ -175,7 +175,7 @@ html:not([data-compact-picker]) .compact-picker>summary{display:none}
  html:not([data-compact-picker]) body #tgrid:not(.th-results)> .trainer-topic:nth-child(3){grid-column:3}
  html:not([data-compact-picker]) body #tgrid:not(.th-results)> .trainer-topic:nth-child(4){grid-column:4}
 }
-</style><link rel="stylesheet" href="../shared/trainer-overview.css?v=3"><link rel="stylesheet" href="../shared/trainer-variants.css?v=5"><script src="../shared/trainer-view.js?v=4"></script><style>.trainer-ref-highlight{background-color:color-mix(in srgb,var(--ink) 10%,transparent);border-radius:3px}</style><link rel="stylesheet" href="../shared/trainer-card.css?v=4"><script src="../shared/trainer-card.js?v=3"></script><link rel="stylesheet" href="../shared/trainer-assessment.css?v=4"><script src="../shared/trainer-assessment.js?v=3"></script><link rel="stylesheet" href="../shared/trainer-shell.css?v=1"><link rel="stylesheet" href="../shared/trainer-journal.css?v=1"><link rel="stylesheet" href="../shared/trainer-clipboard.css?v=1"><script src="../shared/trainer-shell.js?v=1"></script><script src="../shared/trainer-journal.js?v=1"></script><script src="../shared/trainer-clipboard.js?v=1"></script></head>
+</style><link rel="stylesheet" href="../shared/trainer-overview.css?v=3"><link rel="stylesheet" href="../shared/trainer-variants.css?v=5"><script src="../shared/trainer-view.js?v=4"></script><style>.trainer-ref-highlight{background-color:color-mix(in srgb,var(--ink) 10%,transparent);border-radius:3px}</style><link rel="stylesheet" href="../shared/trainer-card.css?v=4"><script src="../shared/trainer-card.js?v=3"></script><link rel="stylesheet" href="../shared/trainer-assessment.css?v=4"><script src="../shared/trainer-assessment.js?v=5"></script><link rel="stylesheet" href="../shared/trainer-shell.css?v=1"><link rel="stylesheet" href="../shared/trainer-journal.css?v=1"><link rel="stylesheet" href="../shared/trainer-clipboard.css?v=1"><script src="../shared/trainer-shell.js?v=1"></script><script src="../shared/trainer-journal.js?v=1"></script><script src="../shared/trainer-clipboard.js?v=1"></script></head>
 <body><nav class="trainer-nav" data-quiet-sync-success data-close-to-title aria-label="Навигация по тренажёрам"><a href="../">← Все тренажёры</a><a href="../account/">Аккаунт и синхронизация</a></nav>
 <div class="wrap">
 <h1>ДУ: тренажёр к экзамену</h1>
@@ -2037,7 +2037,7 @@ function dictate(target,status,button){TrainerShared.dictate(target,button,statu
 function noteMarkup(id){return TrainerJournal.fold(TrainerShared.journalMarkup(notes(id),{mode:"diffeq"}),{count:notes(id).filter(n=>!n.closed).length,className:"compact-journal"})}
 function noteList(id){return TrainerShared.journalEntries(notes(id),{mode:"diffeq"})}
 function wireNotes(box,id){const el=box.querySelector('.u-notes');if(!el)return;el.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const t=el.querySelector('textarea');if(b.dataset.act==='voice-note'){dictate(t,el.querySelector('.u-voice-status'),b);return}if(b.dataset.act==='note-save'){const text=t.value.trim();if(!text)return;event('note',id,{text});t.value='';}else if(b.dataset.act==='note-close'){if(!confirm('Вы самостоятельно исправили эту ошибку без подсказки?'))return;event('noteClose',id,{noteKey:b.dataset.key});}else if(b.dataset.act==='note-delete'){if(!confirm('Удалить запись?'))return;event('noteDelete',id,{noteKey:b.dataset.key});}else return;el.querySelector('.u-note-list').innerHTML=noteList(id);el.querySelector('h4').textContent=`Журнал ошибок · ${notes(id).filter(n=>!n.closed).length} открытых`;refreshDashboard();});}
-function grading(id){return `<div class="u-grade compact-assessment trainer-assessment-panel"><small>Самооценка</small><div class="u-row trainer-assessment-actions">${TrainerAssessment.buttons(g=>({className:"u-btn",attrs:{"data-act":"grade","data-grade":g},pressed:gradeFor(id,'theory')===g}))}${undoGradeHTML(id)}</div><label><input type="checkbox" class="u-confirm"> Я действительно воспроизвёл материал до просмотра эталона</label><p class="u-result" role="status">${dlabel(id,'theory')}</p></div>`;}
+function grading(id){return `<div class="u-grade compact-assessment trainer-assessment-panel"><small>Самооценка</small><div class="u-row trainer-assessment-actions">${TrainerAssessment.buttons(g=>({className:"u-btn",attrs:{"data-act":"grade","data-grade":g},pressed:gradeFor(id,'theory')===g}))}${undoGradeHTML(id)}</div><p class="u-result" role="status">${dlabel(id,'theory')}</p></div>`;}
 let mode='learn';
 function showEnhancedT(){
  const t=TH.find(x=>x.id===curT)||TH[0],el=$('prob3');
@@ -2068,10 +2068,6 @@ function wireTheoryAssessment(el,id){
   if(!button)return;
   const grade=Number(button.dataset.grade),out=el.querySelector('.u-result');
   if(completed){out.textContent='Попытка уже сохранена.';return;}
-  if(grade===2&&!el.querySelector('.u-confirm').checked){
-   out.textContent='Подтвердите самостоятельное воспроизведение.';
-   return;
-  }
   if(!rememberGrade(id,{dim:'theory',grade,hints:0,referenceOpened:revealed,mode:'theory'})){out.textContent='Не удалось сохранить оценку. Повторите попытку.';return;}showUndo(el,id,'.u-grade .u-row');
   completed=true;el.querySelectorAll('[data-act="grade"]').forEach(x=>{x.setAttribute('aria-pressed',String(+x.dataset.grade===grade));x.disabled=true;});
   out.textContent='Записано: '+dlabel(id,'theory');
@@ -2136,8 +2132,7 @@ function augmentProblem(el,p){
  const hintCount=wireStepToggles(el,"practice:"+p.id),res=el.querySelector('.res'),out=res.querySelector('[role=status]');let recorded=false;
  res.querySelectorAll('[data-r]').forEach(b=>b.addEventListener('click',()=>{
   if(recorded)return;const hints=hintCount(),grade=+b.dataset.r;
-  if(grade===2&&hints){out.textContent='Вы открывали или копировали решение. Выберите «'+TrainerAssessment.labels[1]+'» или сбросьте просмотр, если открыли случайно.';return;}
-  if(!rememberGrade(p.id,{dim:'problem',grade,hints,mode:'practice'},{after:markerFor('problem',grade)})){out.textContent='Не удалось сохранить оценку. Повторите попытку.';return;}
+  if(!rememberGrade(p.id,{dim:'problem',grade,hints:TrainerAssessment.manualHints(grade,hints),mode:'practice'},{after:markerFor('problem',grade)})){out.textContent='Не удалось сохранить оценку. Повторите попытку.';return;}
   recorded=true;res.querySelectorAll('[data-r]').forEach(x=>{x.setAttribute('aria-pressed',String(+x.dataset.r===grade));x.disabled=true});
   ['A','B','C','D'].filter(tr=>TAB[tr]===TAB[p.tr]).forEach(ladder);showUndo(el,p.id,'.trainer-assessment-actions');out.textContent='Сохранено: '+dlabel(p.id,'problem');refreshDashboard();
  }));
@@ -2248,10 +2243,10 @@ function refreshTicketGrades(){
 function recordTicketGrade(entry,grade){
  const a=variants.view,key=ticketEntryKey(entry);
  if(!ticketItem(entry)||variants.state.active?.id!==a?.id||Object.hasOwn(a.results,key)||![0,1,2].includes(grade))return;
- const dim=entry.kind==='p'?'problem':entry.id.startsWith('Q')?'theory':entry.kind;const guided=entry.kind==='p'&&(duHelp.get(a.id+':'+key)||$('tickets').querySelector('[data-ticket-entry="'+a.entries.indexOf(entry)+'"] details[data-trainer-fold][open]'));if(grade===2&&guided){ticketGradeError='Выберите «'+TrainerAssessment.labels[1]+'» или сбросьте просмотр, если открыли случайно.';renderTicketStatus();return;}
+ const dim=entry.kind==='p'?'problem':entry.id.startsWith('Q')?'theory':entry.kind;const guided=entry.kind==='p'&&(duHelp.get(a.id+':'+key)||$('tickets').querySelector('[data-ticket-entry="'+a.entries.indexOf(entry)+'"] details[data-trainer-fold][open]'));
  const marker=entry.id.startsWith('Q')?undefined:markerFor(dim,grade);
  const saved=variants.commitGrade({
-  applyCanonical:()=>rememberGrade(entry.id,{dim,grade,hints:guided?1:0,mode:'ticket'},marker===undefined?undefined:{after:marker}),
+  applyCanonical:()=>rememberGrade(entry.id,{dim,grade,hints:TrainerAssessment.manualHints(grade,guided?1:0),mode:'ticket'},marker===undefined?undefined:{after:marker}),
   rollbackCanonical:rollbackRememberedGrade,
   change:(current,receipt)=>{if(Object.hasOwn(current.results,key))return false;
    current.results[key]={grade,at:data.events[receipt.key].time,attemptId:receipt.key};return true;}

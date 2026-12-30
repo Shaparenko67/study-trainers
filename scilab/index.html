@@ -96,7 +96,7 @@ html body button.study-picker-item{display:grid;width:100%;min-height:44px;paddi
 html body button.study-picker-item:hover{background:var(--tint)}
 .study-picker-title{min-width:0}
 </style><link rel="stylesheet" href="../shared/trainer-overview.css?v=3">
-<link rel="stylesheet" href="../shared/trainer-variants.css?v=2"><script src="../shared/trainer-view.js?v=4"></script><link rel="stylesheet" href="../shared/trainer-card.css?v=4"><script src="../shared/trainer-card.js?v=3"></script><link rel="stylesheet" href="../shared/trainer-assessment.css?v=4"><script src="../shared/trainer-assessment.js?v=3"></script><link rel="stylesheet" href="../shared/trainer-shell.css?v=1"><script src="../shared/trainer-shell.js?v=1"></script><link rel="stylesheet" href="../shared/trainer-journal.css?v=1"><script src="../shared/trainer-journal.js?v=1"></script><link rel="stylesheet" href="../shared/trainer-clipboard.css?v=1"><script src="../shared/trainer-clipboard.js?v=1"></script></head>
+<link rel="stylesheet" href="../shared/trainer-variants.css?v=2"><script src="../shared/trainer-view.js?v=4"></script><link rel="stylesheet" href="../shared/trainer-card.css?v=4"><script src="../shared/trainer-card.js?v=3"></script><link rel="stylesheet" href="../shared/trainer-assessment.css?v=4"><script src="../shared/trainer-assessment.js?v=5"></script><link rel="stylesheet" href="../shared/trainer-shell.css?v=1"><script src="../shared/trainer-shell.js?v=1"></script><link rel="stylesheet" href="../shared/trainer-journal.css?v=1"><script src="../shared/trainer-journal.js?v=1"></script><link rel="stylesheet" href="../shared/trainer-clipboard.css?v=1"><script src="../shared/trainer-clipboard.js?v=1"></script></head>
 <body><nav class="trainer-nav" data-quiet-sync-success data-close-to-title aria-label="Навигация по тренажёрам"><a href="../">← Все тренажёры</a><a href="../account/">Аккаунт и синхронизация</a></nav>
 <div class="wrap">
 <h1>Scilab: тренажёр к экзамену</h1>
@@ -316,11 +316,6 @@ function resRow(kind,id,attempt=null){
   return TrainerAssessment.panel({className:"res",actionsHTML:TrainerAssessment.buttons(grade=>({className:"btn",attrs:{"data-r":gradeValues[grade]},pressed:st===grade,disabled}))+`<button type="button" class="btn" data-undo-grade ${canUndo&&!disabled?"":"hidden"}>${TrainerAssessment.undoLabel}</button><button type="button" class="btn" data-reset-help hidden>Сбросить просмотр подсказок</button>`,statusHTML:'<p class="meta" data-grade-message role="alert" hidden></p>'});
 }
 function cardGradeMessage(box,message){const el=box.querySelector("[data-grade-message]");if(el){el.textContent=message;el.hidden=!message}}
-function guardIndependent(box,grade){
-  if(grade===TrainerAssessment.GRADES.INDEPENDENT&&!TrainerAssessment.canMarkIndependent({helpSeen:box.helpTracker?.seen()})){cardGradeMessage(box,"Ответ или разбор уже просмотрен. Выберите «"+TrainerAssessment.labels[1]+"» или сбросьте просмотр, если открыли его случайно.");return false}
-  cardGradeMessage(box,"");return true;
-}
-
 function wireRes(box,kind,id,after,attempt=null){
   if(attempt){wireTicketRating(box,kind,id,attempt.id,after);return}
   const row=box.querySelector(".res"),undo=row.querySelector("[data-undo-grade]"),choices=row.querySelectorAll("[data-r]");
@@ -331,7 +326,7 @@ function wireRes(box,kind,id,after,attempt=null){
   };
   box.refreshGrade=refresh;
   choices.forEach(b=>b.onclick=()=>{
-    const grade=Number(b.dataset.assessmentGrade);if(!guardIndependent(box,grade)||!refreshCanonical())return;
+    const grade=Number(b.dataset.assessmentGrade);cardGradeMessage(box,"");if(!refreshCanonical())return;
     if(writeCanonical(kind,id,gradeValues[grade])){gradeWarning("");refresh();after()}
   });
   undo.onclick=()=>{
@@ -467,7 +462,7 @@ function wireTicketRating(box,kind,id,attemptId,after){
     if((kind==="th"?curQ:curT)===id)regular.refreshGrade?.();
     after();ticketControls.render();
   };
-  choices.forEach(b=>b.onclick=()=>{const grade=Number(b.dataset.assessmentGrade);if(guardIndependent(box,grade)&&ticketCommit(attemptId,kind,id,grade))refresh()});
+  choices.forEach(b=>b.onclick=()=>{const grade=Number(b.dataset.assessmentGrade);cardGradeMessage(box,"");if(ticketCommit(attemptId,kind,id,grade))refresh()});
   undo.onclick=()=>{ticketCommit(attemptId,kind,id,undefined,expected);refresh()};
 }
 const HELP_KEY="scilab-card-help-session-v1";

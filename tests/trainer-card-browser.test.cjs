@@ -15,7 +15,7 @@ const server=http.createServer((req,res)=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const root='http://127.0.0.1:'+server.address().port+'/study-trainers/session/';
  b=await chromium.launch({executablePath:process.env.CHROMIUM||undefined,headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
  for(const width of [1280,390]){
-  const ctx=await b.newContext({viewport:{width,height:900},colorScheme:'light'}),p=await ctx.newPage(),error=[];
+  const ctx=await b.newContext({viewport:{width,height:900},colorScheme:'light',permissions:['clipboard-read','clipboard-write']}),p=await ctx.newPage(),error=[];
   p.on('pageerror',e=>error.push(e.message));
   await p.route('**/*',async r=>{
     const u=new URL(r.request().url());if(u.hostname==='127.0.0.1')return r.continue();
@@ -37,7 +37,27 @@ const server=http.createServer((req,res)=>{
     assert.equal(await p.getByRole('button',{name:'Свернуть',exact:true}).count()>0?await p.getByRole('button',{name:'Свернуть',exact:true}).first().isVisible():false,false,name+' no redundant picker toggle');
     await shot(header,name+'-variant-header');
   };
+  const projection=async(name)=>p.evaluate(name=>{
+    const j=k=>JSON.parse(localStorage.getItem(k)||'{}');
+    if(name==='matan')return Object.values(j('matan-exam-trainer-2027-v1').study?.attempts||{}).map(x=>[x.grade,x.hints]);
+    if(name==='diffeq')return Object.values(j('du-learning-v3').events||{}).filter(x=>x.kind==='attempt').map(x=>[x.grade,x.hints]);
+    if(name==='mots')return Object.values(j('trainers-journal-v1').motsRatings||{}).map(x=>[x-1,0]);
+    if(name==='electrical')return Object.values(j('ee-exam-trainer-v1')).filter(x=>typeof x==='string').map(x=>[['bad','guided','ok'].indexOf(x),0]);
+    const d=j('scilab-exam-trainer-v1');return [...Object.values(d.th||{}),...Object.values(d.tk||{})].map(x=>[['bad','help','ok'].indexOf(x),0]);
+  },name);
+  const manualGrade=async(card,name,baseline)=>{
+    const subject=name.split('-')[0];
+    assert.deepEqual(await projection(subject),baseline,name+' reveal/copy changes no canonical grade');
+    if(name.endsWith('-variant'))assert.match(await p.locator('.trainer-variant-status:visible').innerText(),/^Оценено 0 из /);
+    await card.locator('[data-assessment-grade="2"]').click();
+    assert.deepEqual(await projection(subject),[...baseline,[2,0]],name+' explicit independent grade after comparison');
+    if(name.endsWith('-variant'))assert.match(await p.locator('.trainer-variant-status:visible').innerText(),/^Оценено 1 из /);
+    await card.getByRole('button',{name:'Отменить оценку',exact:true}).click();
+    assert.deepEqual(await projection(subject),baseline,name+' undo restores canonical progress');
+    if(name.endsWith('-variant'))assert.match(await p.locator('.trainer-variant-status:visible').innerText(),/^Оценено 0 из /);
+  };
   const compact=async(card,name)=>{
+    const baseline=await projection(name.split('-')[0]);
     const a=fold(card,'answer'),s=fold(card,'solution');await a.waitFor();await s.waitFor();
     assert.equal(await a.evaluate(e=>e.open),false,name+' fresh answer closed');
     assert.equal(await s.evaluate(e=>e.open),false,name+' fresh breakdown closed');
@@ -45,6 +65,7 @@ const server=http.createServer((req,res)=>{
     assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),true,name+' no page overflow');
     assert.equal(await card.locator('.katex-error').count(),0,name+' valid math');assert.equal(await p.evaluate(()=>!!window.katex),true,name+' KaTeX actually loaded');
     await shot(card,name+'-compact');
+    const copy=a.locator('summary .theorem-copy,summary [data-ee-copy]').first();if(await copy.count()){await copy.click();await p.waitForTimeout(100);}
     await open(a);assert.equal(await s.evaluate(e=>e.open),false,name+' separate answer');
     await a.locator(':scope > summary').click();await open(s);
     assert.equal(await a.evaluate(e=>e.open),false,name+' separate breakdown');
@@ -52,6 +73,8 @@ const server=http.createServer((req,res)=>{
     const gradeButtons=card.locator('[data-assessment-grade]');const labels=await gradeButtons.allTextContents();
     assert.deepEqual(labels.map(t=>t.trim()).sort(),['Повторить','С подсказкой','Самостоятельно'].sort(),name+' exact three common grades');
     assert.equal(await gradeButtons.evaluateAll(nodes=>nodes.every(n=>n.classList.contains('trainer-assessment-button'))),true,name+' shared module renders controls');assert.equal(await gradeButtons.evaluateAll(nodes=>nodes.every(n=>{const style=getComputedStyle(n),panel=getComputedStyle(n.closest('.trainer-assessment-panel'));return style.borderTopWidth==='1px'&&style.borderTopColor===panel.borderTopColor;})),true,name+' thin neutral assessment borders');
+    assert.equal(await card.locator('button,label').filter({hasText:/Закончил сам|Воспроизвёл самостоятельно до сверки|действительно воспроизвёл материал/}).count(),0);
+    await manualGrade(card,name,baseline);
     assert.equal(await s.locator('button').filter({hasText:/Показать (все )?шаги?|Открыть все подсказки|Скрыть все шаги/}).count(),0,name+' no step control');
 
   };
