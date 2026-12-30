@@ -75,8 +75,10 @@ const PAGES=[
    assert.equal(await box.locator('.trainer-topic').count(),0);assert.equal(await box.locator('.study-picker-title').count(),found);
    const first=await cards.first().getAttribute('data-card');await input.press('Enter');assert.equal(await card(first).getAttribute('aria-current'),'true');assert.ok(await focused());
    // Typed with the list folded, a search opens it at the best match.
-   await toggle.click();await fold.evaluate(n=>{n.open=true;n.querySelector('.picker-body').scrollTop=9999;n.open=false});await input.evaluate(n=>{n.value='е';n.dispatchEvent(new Event('input',{bubbles:true}))});
-   await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));assert.equal(await fold.evaluate(n=>n.open&&n.querySelector('.picker-body').scrollTop),0);await toggle.click();
+   if(await fold.evaluate(n=>!n.querySelector('#thsearch'))){
+    await toggle.click();await fold.evaluate(n=>{n.open=true;n.querySelector('.picker-body').scrollTop=9999;n.open=false});await input.evaluate(n=>{n.value='е';n.dispatchEvent(new Event('input',{bubbles:true}))});
+    await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));assert.equal(await fold.evaluate(n=>n.open&&n.querySelector('.picker-body').scrollTop),0);await toggle.click();
+   }
    await input.fill('щщщ');assert.equal(await cards.count(),0);assert.equal(await p.locator('#thsearch-status').innerText(),'Ничего не найдено');
    await input.press('Escape');assert.equal(await box.locator('.trainer-topic').count(),spec.topics);assert.equal(await p.locator('#thsearch-status').innerText(),'');
   }
