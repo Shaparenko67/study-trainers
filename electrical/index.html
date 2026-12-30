@@ -839,7 +839,11 @@ function updateTicketStatus(){
  clock();
 }
 function updateTicketGrade(t){const a=ticketStore.view,card=$('#mcard-'+t.id),id=String(t.id);if(!a||!card||!a.entries.some(e=>String(e.id)===id))return;const g=a.results[ticketEntryKey(t.id)]?.grade;card.querySelector('.mfeedback').textContent=Number.isInteger(g)?'Оценка: '+ticketLabels[g]:'Не оценено';for(const b of card.querySelectorAll('[data-ticket-grade]'))b.setAttribute('aria-pressed',String(Number(b.dataset.ticketGrade)===g));card.querySelector('[data-ticket-undo]').hidden=!!a.finishedAt||!Number.isInteger(g);card.querySelector('[data-ticket-reset-hints]').hidden=!!a.finishedAt||!(a.revealed?.[id]||a.hintLevels?.[id])}
-function ticketGradeFailed(t,message){const card=$('#mcard-'+t.id);if(!ticketStore.view)clearTicketView();else if(card)card.querySelector('.mfeedback').textContent=message;return false}
+function ticketGradeFailed(t,message){
+ const a=ticketStore.view,card=$('#mcard-'+t.id);
+ if(!a)clearTicketView();else if(a.finishedAt){renderTicket(a);updateTicketStatus()}else if(card)card.querySelector('.mfeedback').textContent=message;
+ return false;
+}
 // A grade and its undo reread the history, so what exists only on this page has to be stored first.
 const ticketReady=()=>ticketStore.storageAvailable||saveTicketHistory();
 function recordTicketGrade(t,g,explicit=false){

@@ -163,7 +163,7 @@ const REFUSED=/Не удалось сохранить/,DAMAGED=/Сохранён
   await p.locator('#closeMock').click();await p.locator('#ticket-history-summary').evaluate(n=>{n.closest('details').open=true});await p.locator('[data-ticket-resume]').first().click();
   assert.equal(await fields.nth(3).inputValue(),'4');await p.evaluate(()=>{window.full=false});await p.locator('#ticket-history-summary').click();assert.equal((await inputs(p))[3],'4');
   // A variant resumed after a refusal is the active one: its grade is accepted when space is back.
-  await p.locator('#closeMock').click();await p.evaluate(()=>{window.full=true});await p.locator('[data-ticket-resume]').first().click();await fields.nth(3).fill('5');await fields.nth(3).press('Tab');
+  await p.locator('#closeMock').click();await p.evaluate(()=>{window.full=true});await p.locator('#ticket-history-summary').evaluate(n=>{n.closest('details').open=true});await p.locator('[data-ticket-resume]').first().click();await fields.nth(3).fill('5');await fields.nth(3).press('Tab');
   await p.evaluate(()=>{window.full=false});await p.locator('#mcard-1 [data-assessment-grade="2"]').click();assert.match(await p.locator('#mcard-1 .mfeedback').innerText(),/Самостоятельно/);assert.equal((await inputs(p))[3],'5');
   // Refused here, then another field of the same task stored by the other tab: both answers stay.
   await p.evaluate(()=>{window.full=true});await fields.nth(0).fill('8.6');await fields.nth(0).press('Tab');await theirs.nth(1).fill('2.5');await theirs.nth(1).press('Tab');
