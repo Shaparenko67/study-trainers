@@ -4,7 +4,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { ROOT, read } = require('../tools/audit-trainers.cjs');
+const { ROOT, read, generatedTabs } = require('../tools/audit-trainers.cjs');
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -16,7 +16,7 @@ const PAGES = [...SUBJECTS.map(subject => `${subject}/index.html`), 'index.html'
 const TEMPLATE_PAGES = ['diffeq/index.html', 'matan/index.html', 'mots/index.html', 'electrical/index.html', 'scilab/index.html'];
 const TEMPLATE_MODULES = [
   'theme.css', 'escape.js', 'storage.js', 'dom.js', 'labels.js', 'trainer-overview.css', 'trainer-view.js', 'trainer-card.js', 'trainer-assessment.js',
-  'trainer-shell.js', 'trainer-journal.js', 'trainer-clipboard.js', 'trainer-variants.js', 'study.js', 'sync.js'
+  'trainer-shell.js', 'trainer-journal.js', 'trainer-clipboard.js', 'trainer-variants.js', 'trainer-session.js', 'trainer-grade-store.js', 'voice.js', 'journal-store.js', 'journal-view.js', 'study.js', 'sync.js', 'editor-links.js', 'source-archive.js'
 ];
 
 // Vendor files are assembled by CI and may legitimately be preloaded and then executed.
@@ -71,6 +71,12 @@ test('модуль оценок подключён до модуля вариа�
 test('селекторы разделов, которые монтирует TrainerShell, существуют на странице', () => {
   for (const page of TEMPLATE_PAGES) {
     const html = read(page);
+    const declared=generatedTabs(html);
+    if(declared.length){
+      assert.ok(declared.length>=2,page+': expected declared tabs');
+      for(const {panel} of declared)assert.match(html,new RegExp(`id="${panel}"`),page+': missing panel');
+      continue;
+    }
     const script = html.slice(html.indexOf('TrainerShell.mount('));
     assert.ok(script, `${page}: нет вызова TrainerShell.mount`);
     const selectors = [...script.matchAll(/selector:\s*(['"])(.*?)\1/g)].map(match => match[2]);
@@ -126,4 +132,14 @@ test('utilities load before the modules that consume them', () => {
     for (const asset of ['escape.js','storage.js','dom.js','labels.js'])
       assert.ok(html.indexOf('shared/'+asset)>=0 && html.indexOf('shared/'+asset)<html.indexOf('shared/trainer-assessment.js'),page+': '+asset);
   }
+});
+
+test('active trainers mount shared grade and session controllers instead of copying policy',()=>{
+ for(const page of TEMPLATE_PAGES){
+  const html=read(page);
+  assert.match(html,/TrainerSession\.create\(/,page);
+  // DiffEq has a dedicated grade codec.
+  const codec=page==='diffeq/index.html'?read('diffeq/grade-storage.js'):'';
+  assert.match(html+codec,/TrainerGradeStore\.create\(/,page);
+ }
 });

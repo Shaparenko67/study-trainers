@@ -175,25 +175,25 @@ html:not([data-compact-picker]) .compact-picker>summary{display:none}
  html:not([data-compact-picker]) body #tgrid:not(.th-results)> .trainer-topic:nth-child(3){grid-column:3}
  html:not([data-compact-picker]) body #tgrid:not(.th-results)> .trainer-topic:nth-child(4){grid-column:4}
 }
-</style><link rel="stylesheet" href="../shared/trainer-overview.css?v=4"><link rel="stylesheet" href="../shared/trainer-variants.css?v=6"><script src="../shared/trainer-view.js?v=4"></script><style>.trainer-ref-highlight{background-color:color-mix(in srgb,var(--ink) 10%,transparent);border-radius:3px}</style><link rel="stylesheet" href="../shared/trainer-card.css?v=6"><script src="../shared/trainer-card.js?v=4"></script><link rel="stylesheet" href="../shared/trainer-assessment.css?v=4"><script src="../shared/trainer-assessment.js?v=6"></script><link rel="stylesheet" href="../shared/trainer-shell.css?v=1"><link rel="stylesheet" href="../shared/trainer-journal.css?v=2"><link rel="stylesheet" href="../shared/trainer-clipboard.css?v=1"><script src="../shared/trainer-clipboard.js?v=2"></script></head>
+</style><link rel="stylesheet" href="../shared/trainer-overview.css?v=4"><link rel="stylesheet" href="../shared/trainer-variants.css?v=6"><script src="../shared/trainer-view.js?v=5"></script><script src="../shared/editor-links.js?v=1"></script><style>.trainer-ref-highlight{background-color:color-mix(in srgb,var(--ink) 10%,transparent);border-radius:3px}</style><link rel="stylesheet" href="../shared/trainer-card.css?v=6"><script src="../shared/trainer-card.js?v=5"></script><link rel="stylesheet" href="../shared/trainer-assessment.css?v=4"><script src="../shared/trainer-assessment.js?v=6"></script><link rel="stylesheet" href="../shared/trainer-shell.css?v=1"><link rel="stylesheet" href="../shared/trainer-journal.css?v=2"><link rel="stylesheet" href="../shared/trainer-clipboard.css?v=1"><script src="../shared/trainer-clipboard.js?v=2"></script></head>
 <body><nav class="trainer-nav" data-quiet-sync-success data-close-to-title aria-label="Навигация по тренажёрам"><a href="../">← Все тренажёры</a><a href="../account/">Аккаунт и синхронизация</a></nav>
 <div class="wrap">
 <h1>ДУ: тренажёр к экзамену</h1>
 <p id="trainer-loading" role="status">Открываем тренажёр…</p>
 
 <div class="tabs" id="du-main-tabs" role="tablist" aria-label="Разделы тренажёра">
-  <button class="tab" role="tab" id="du-theory-tab" aria-controls="p3" aria-selected="true">Теория</button>
-  <button class="tab" role="tab" id="du-practice-tab" aria-controls="p1" aria-selected="false">Задачи</button>
-  <button class="tab" role="tab" id="t4" aria-controls="p4" aria-selected="false">Варианты</button>
-  <button class="tab" role="tab" id="t6" aria-controls="p6" aria-selected="false">Прогресс</button>
+  <button type="button" class="tab" role="tab" id="du-theory-tab" aria-controls="p3" aria-selected="true">Теория</button>
+  <button type="button" class="tab" role="tab" id="du-practice-tab" aria-controls="p1" aria-selected="false">Задачи</button>
+  <button type="button" class="tab" role="tab" id="t4" aria-controls="p4" aria-selected="false">Варианты</button>
+  <button type="button" class="tab" role="tab" id="t6" aria-controls="p6" aria-selected="false">Прогресс</button>
 </div>
 <div class="tabs" id="du-practice-groups" role="tablist" aria-label="Группы задач" hidden>
-  <button class="tab" role="tab" id="t1" aria-controls="p1" aria-selected="true">Задача 1<small>уравнение Эйлера</small></button>
-  <button class="tab" role="tab" id="t2" aria-controls="p2" aria-selected="false">Задача 2<small>система, устойчивость</small></button>
+  <button type="button" class="tab" role="tab" id="t1" aria-controls="p1" aria-selected="true">Задача 1<small>уравнение Эйлера</small></button>
+  <button type="button" class="tab" role="tab" id="t2" aria-controls="p2" aria-selected="false">Задача 2<small>система, устойчивость</small></button>
 </div>
 <div class="tabs" id="du-theory-groups" role="tablist" aria-label="Группы теории" hidden>
-  <button class="tab" role="tab" id="t3" aria-controls="p3" aria-selected="false">Теоремы<small>Задача 3</small></button>
-  <button class="tab" role="tab" id="t5" aria-controls="p5" aria-selected="false">Вся теория<small>вопросы СДО</small></button>
+  <button type="button" class="tab" role="tab" id="t3" aria-controls="p3" aria-selected="false">Теоремы<small>Задача 3</small></button>
+  <button type="button" class="tab" role="tab" id="t5" aria-controls="p5" aria-selected="false">Вся теория<small>вопросы СДО</small></button>
 </div>
 
 <div class="trainer-overview-bar" id="picker-view-home"><button type="button" class="trainer-overview-toggle" id="picker-view-toggle" aria-pressed="false">Свернуть</button></div><section role="tabpanel" id="p1" aria-labelledby="t1">
@@ -239,7 +239,7 @@ html:not([data-compact-picker]) .compact-picker>summary{display:none}
 <section role="tabpanel" id="p3" aria-labelledby="t3" hidden>
 
 <div class="thead"><div class="trainer-progress-key" aria-label="Обозначения прогресса"><span data-progress-mark="3"><b aria-hidden="true">✓</b> Самостоятельно</span><span data-progress-mark="2"><b aria-hidden="true">◐</b> С подсказкой</span><span data-progress-mark="1"><b aria-hidden="true">↻</b> Повторить</span><span>★ ключевые результаты</span></div>
-<button class="btn primary" id="rnd">Случайная теорема</button></div>
+<button type="button" class="btn primary" id="rnd">Случайная теорема</button></div>
 <div class="th-search"><input type="search" id="thsearch" aria-label="Поиск по теоремам" placeholder="Поиск по теоремам"><span id="thsearch-status" class="muted" role="status"></span></div>
 <div class="trainer-overview-bar" id="du-theorem-view-slot"></div>
 <details class="compact-picker" open id="du-th-picker"><summary>Выбрать теорему</summary><div class="picker-body"><div class="tgrid trainer-topic-panels" id="tgrid"></div>
@@ -255,7 +255,7 @@ html:not([data-compact-picker]) .compact-picker>summary{display:none}
 <section role="tabpanel" id="p5" aria-labelledby="t5" hidden><p class="lead">Все исходные вопросы, включая пометки о материале вне конспектов. Компактные теоремы находятся в разделе «Теория → Теоремы».</p>
 
 <label class="u-label">Выбрать вопрос <select id="broadSelect"></select></label><article class="prob" id="broadCard"></article></section>
-<section role="tabpanel" id="p6" aria-labelledby="t6" hidden><div class="enhance"><div class="u-row"><label>Дата экзамена <input id="examDate" type="date"></label><label>Минут в день <input id="dailyMinutes" type="number" min="5" max="240"></label></div><div id="dash"></div><h3>Перенос прогресса</h3><div class="u-row"><button class="u-btn" id="exportProgress">Экспорт JSON</button><label class="u-btn">Импорт JSON <input id="importProgress" type="file" accept="application/json,.json"></label></div><p id="storeStatus" role="status">Локальная работа без регистрации.</p>
+<section role="tabpanel" id="p6" aria-labelledby="t6" hidden><div class="enhance"><div class="u-row"><label>Дата экзамена <input id="examDate" type="date"></label><label>Минут в день <input id="dailyMinutes" type="number" min="5" max="240"></label></div><div id="dash"></div><h3>Перенос прогресса</h3><div class="u-row"><button type="button" class="u-btn" id="exportProgress">Экспорт JSON</button><label class="u-btn">Импорт JSON <input id="importProgress" type="file" accept="application/json,.json"></label></div><p id="storeStatus" role="status">Локальная работа без регистрации.</p>
 <p><a href="../account/">Аккаунт и синхронизация</a></p></div></section>
 </div>
 <div id="theorySource" hidden><article class="q" data-b="K" data-src="lec" data-t="Линейное первого порядка" id="qk1" data-star="1" data-name="Решение линейного уравнения первого порядка">
@@ -285,7 +285,7 @@ $$\ln|y|=\int a(x)\,dx+c_1,\qquad |y|=e^{c_1}\varphi(x),$$
 <p>Так как $y=\varphi(x)$ — решение уравнения <button type="button" class="equation-ref" data-equation-ref="8" aria-label="Перейти к формуле (8)">(8)</button>, то $\varphi'=a(x)\varphi$, и из <button type="button" class="equation-ref" data-equation-ref="9" aria-label="Перейти к формуле (9)">(9)</button> имеем $c'\varphi=b(x)$. Находим $c'(x)$, затем $c(x)$, и получаем решение $y=c(x)\varphi(x)$ уравнения <button type="button" class="equation-ref" data-equation-ref="7" aria-label="Перейти к формуле (7)">(7)</button>.</p>
 </div><div class="proof-note-bank" hidden><section data-note="1"><h4>Условия на коэффициенты</h4><p>Пусть коэффициенты $a(x)$ и $b(x)$ непрерывны на рассматриваемом интервале.</p></section></div></div>
 </details>
-<div class="rate"><button data-s="know">Самостоятельно</button><button data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
+<div class="rate"><button type="button" data-s="know">Самостоятельно</button><button type="button" data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
 </article><article class="q" data-b="K" data-src="lec" data-t="Бернулли" id="qk2" data-name="Уравнение Бернулли сводится к линейному">
 <header><span class="num">К2</span><h4>Уравнение Бернулли сводится к линейному</h4><span class="tags">лекция 2</span></header>
 <details class="ans"><summary>Ответ</summary>
@@ -312,7 +312,7 @@ $$\frac{z'}{1-\alpha}=a(x)z+b(x).$$
 <p>Это уравнение решается методом, изложенным в п. 4. Надо помнить, что при делении на $y^\alpha$ в случае $\alpha&gt;0$ теряется решение $y=0$.</p>
 </div><div class="proof-note-bank" hidden><section data-note="1"><h4>Условие деления</h4><p>Преобразование выполняется на интервале, где степени определены и $y\ne0$. Решение $y=0$ при $\alpha&gt;0$ проверяется отдельно.</p></section></div></div>
 </details>
-<div class="rate"><button data-s="know">Самостоятельно</button><button data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
+<div class="rate"><button type="button" data-s="know">Самостоятельно</button><button type="button" data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
 </article><article class="q" data-b="K" data-src="lec" data-t="Единственность задачи Коши" id="qk3" data-card-reworked data-star="1" data-name="Единственность задачи Коши для линейной системы">
 <header><span class="num">К3</span><h4>Единственность задачи Коши для линейной системы</h4><span class="tags">лекция 3</span></header>
 <details class="ans"><summary>Ответ</summary>
@@ -364,7 +364,7 @@ $$\|w(\tau)\|\le\int_0^\tau\|A(t_0-r)\|\,\|w(r)\|\,dr.$$
 <p>По лемме с $C=0$ имеем $w=0$, а значит, $z=0$ слева от $t_0$.</p>
 </section></div></div>
 </details>
-<div class="rate"><button data-s="know">Самостоятельно</button><button data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
+<div class="rate"><button type="button" data-s="know">Самостоятельно</button><button type="button" data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
 </article><article class="q" data-b="K" data-src="lec" data-t="Структура общего решения" id="qk4" data-card-reworked data-star="1" data-name="Общее решение: линейное уравнение и система">
 <header><span class="num">К4</span><h4>Структура общего решения линейного неоднородного уравнения. Суперпозиция</h4><span class="tags">лекция 5</span></header>
 <details class="ans"><summary>Ответ</summary>
@@ -423,7 +423,7 @@ $$\dot x_n=-a_n(t)x_1-a_{n-1}(t)x_2-\dots-a_1(t)x_n+f(t).$$
 <p>Это система с вектором правой части $(0,\ldots,0,f(t))^{\mathsf T}$. Обратно, из первых $n-1$ строк следует, что компоненты решения являются производными $x_1$, а последняя строка даёт исходное уравнение для $y=x_1$.</p></section>
 </div></div>
 </details>
-<div class="rate"><button data-s="know">Самостоятельно</button><button data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
+<div class="rate"><button type="button" data-s="know">Самостоятельно</button><button type="button" data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
 </article><article class="q" data-b="K" data-src="lec" data-t="ФСР и общее решение" id="qk5" data-card-reworked data-name="Существование ФСР и общее решение">
 <header><span class="num">К5</span><h4>Существование ФСР и общее решение</h4><span class="tags">лекция 5</span></header>
 <details class="ans"><summary>Ответ</summary>
@@ -495,7 +495,7 @@ $$y\equiv z=c_1y_1+\ldots+c_ny_n.$$
 <p>Другой набор коэффициентов для того же $y$ тоже должен удовлетворять выписанной системе, а у неё только одно решение. Итак, ФСР образует базис пространства решений.</p>
 </div><div class="proof-note-bank" hidden><section data-note="1"><h4><button type="button" class="equation-ref" data-du-note-card="К3" aria-label="Открыть карточку К3">Теорема 1: существование и единственность (К3 — единственность)</button></h4><p><b>Теорема 1 (§ 9, с. 69).</b> Для линейной системы с непрерывными коэффициентами каждое начальное условие задаёт единственное решение на всём рассматриваемом интервале. Поэтому совпадение двух решений в одной точке влечёт их совпадение на интервале.</p></section><section data-note="2"><h4>Почему вронскиан не равен нулю</h4><p>Если бы $W(t_0)=0$, у выписанной системы с нулевой правой частью был бы ненулевой набор коэффициентов. Соответствующая линейная комбинация решений имела бы нулевые начальные данные и по единственности совпала бы с нулевым решением. Это противоречит линейной независимости ФСР. См. также лемму 3 Филиппова (§ 9, с. 72) для систем.</p></section></div></div>
 </details>
-<div class="rate"><button data-s="know">Самостоятельно</button><button data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
+<div class="rate"><button type="button" data-s="know">Самостоятельно</button><button type="button" data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
 </article><article class="q" data-b="K" data-src="lec" data-t="Зависимость ⇒ W≡0" id="qk6" data-card-reworked data-star="1" data-name="Линейно зависимые функции имеют W ≡ 0">
 <header><span class="num">К6</span><h4>Линейно зависимые функции имеют $W\equiv0$</h4><span class="tags">лекция 6</span></header>
 <details class="ans"><summary>Ответ</summary>
@@ -522,7 +522,7 @@ $$\sum_{j=1}^n c_j y_j^{(k)}(t)=0,\qquad k=0,\ldots,n-1.$$
 <p>При каждом $t$ это означает, что линейная комбинация столбцов матрицы Вронского с коэффициентами $c_1,\ldots,c_n$ равна нулевому столбцу. Коэффициенты не все нулевые, значит столбцы линейно зависимы. Поэтому $\forall t\in(a,b):\ W(t)=0$.</p>
 </div></div>
 </details>
-<div class="rate"><button data-s="know">Самостоятельно</button><button data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
+<div class="rate"><button type="button" data-s="know">Самостоятельно</button><button type="button" data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
 </article><article class="q" data-b="K" data-src="lec" data-t="W(t0)=0 ⇒ зависимы" id="qk7" data-card-reworked data-star="1" data-name="Решения ЛОДУ с W(t₀)=0 линейно зависимы">
 <header><span class="num">К7</span><h4>Решения ЛОДУ с $W(t_0)=0$ линейно зависимы</h4><span class="tags">лекция 6</span></header>
 <details class="ans"><summary>Ответ</summary>
@@ -552,7 +552,7 @@ $$y(t_0)=y'(t_0)=\cdots=y^{(n-1)}(t_0)=0.$$
 $$L\!\left[\sum_{i=1}^{n}c_i y_i\right]=\sum_{i=1}^{n}c_i L[y_i]=0.$$
 <p>Значит, $y=\sum_{i=1}^{n}c_i y_i$ решает то же уравнение.</p></section><section data-note="2"><h4><button type="button" class="equation-ref" data-du-note-card="К3" aria-label="Открыть карточку К3">К3: единственность задачи Коши</button></h4><p>Делим уравнение на $a_0(t)$: коэффициенты остаются непрерывными на $(a,b)$. Два решения линейного уравнения порядка $n$ с одинаковыми значениями функции и её производных до порядка $n-1$ в точке $t_0$ совпадают на всём интервале.</p></section><section data-note="3"><h4><button type="button" class="equation-ref" data-du-note-card="К6" aria-label="Открыть карточку К6">К6: вронскиан линейно зависимых функций</button></h4><p>Если функции $y_1,\ldots,y_n$ класса $C^{n-1}$ линейно зависимы на $(a,b)$, то их вронскиан тождественно равен нулю: $\forall t\in(a,b):\ W(t)=0$.</p></section></div></div>
 </details>
-<div class="rate"><button data-s="know">Самостоятельно</button><button data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
+<div class="rate"><button type="button" data-s="know">Самостоятельно</button><button type="button" data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
 </article><article class="q" data-b="K" data-src="lec" data-t="Формула Лиувилля и Остроградского" id="qk8" data-star="1" data-name="Формула Лиувилля и Остроградского">
 <header><span class="num">К8</span><h4>Формула Лиувилля и Остроградского</h4><span class="tags">лекция 6</span></header>
 <details class="ans"><summary>Ответ</summary>
@@ -675,7 +675,7 @@ y_1'&y_2'
 \end{vmatrix}=-\frac{a_1}{a_0}W.$$
 </section></div></div>
 </details>
-<div class="rate"><button data-s="know">Самостоятельно</button><button data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
+<div class="rate"><button type="button" data-s="know">Самостоятельно</button><button type="button" data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
 </article><article class="q" data-b="K" data-src="lec" data-t="ФСР определяет уравнение" id="qk9" data-name="Построение уравнения по фундаментальной системе решений">
 <header><span class="num">К9</span><h4>ФСР однозначно определяет коэффициенты уравнения</h4><span class="tags">лекция 6</span></header>
 <details class="ans"><summary>Ответ</summary>
@@ -703,7 +703,7 @@ $$a_0(t)y^{(n)}+a_1(t)y^{(n-1)}+\ldots+a_n(t)y=0$$
 <p>— линейное однородное уравнение. Коэффициенты $a_i(t)$ непрерывны, так как выражаются через непрерывные функции $u_j^{(k)}$ ($j=1,\ldots,n$; $k=0,1,\ldots,n$); $a_0(t)=W(t)\ne0$ на интервале $(\alpha,\beta)$. Функции $u_1,\ldots,u_n$ являются решениями этого уравнения, так как при $y(t)=u_j(t)$ детерминант имеет два одинаковых столбца, поэтому равен нулю.<sup><button type="button" class="proof-footnote" data-proof-note="1" aria-label="Пояснение 1">1</button></sup></p>
 </div><div class="proof-note-bank" hidden><section data-note="1"><h4>Почему коэффициенты единственны после нормировки</h4><p><b>Почему уравнение единственно после нормировки.</b> Делим на $W(t)\ne0$ и приводим уравнение к виду $y^{(n)}+p_1y^{(n-1)}+\cdots+p_ny=0$. Подстановка $u_1,\ldots,u_n$ даёт линейную систему на $p_1,\ldots,p_n$ с определителем $\pm W(t)\ne0$, поэтому коэффициенты однозначны. Без нормировки уравнение можно умножить на любую нигде не обращающуюся в нуль функцию.</p></section></div></div>
 </details>
-<div class="rate"><button data-s="know">Самостоятельно</button><button data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
+<div class="rate"><button type="button" data-s="know">Самостоятельно</button><button type="button" data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
 </article><article class="q" data-b="K" data-src="lec" data-t="Изображение производной" id="qk10" data-star="1" data-name="Изображение производной">
 <header><span class="num">К10</span><h4>Изображение производной</h4><span class="tags">лекции 7–8</span></header>
 <details class="ans"><summary>Ответ</summary>
@@ -725,7 +725,7 @@ $$\int_0^T f'(t)e^{-pt}\,dt=f(T)e^{-pT}-f(0+)+p\int_0^T f(t)e^{-pt}\,dt.$$</li>
 $$\mathcal L\{f^{(m+1)}\}=p\,\mathcal L\{f^{(m)}\}-f^{(m)}(0+).$$
 Подставляем формулу порядка $m$ и получаем формулу порядка $m+1$.</li></ol>
 </details>
-<div class="rate"><button data-s="know">Самостоятельно</button><button data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
+<div class="rate"><button type="button" data-s="know">Самостоятельно</button><button type="button" data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
 </article><article class="q" data-b="K" data-src="lec" data-t="Смещение и запаздывание" id="qk11" data-star="1" data-name="Теоремы смещения и запаздывания">
 <header><span class="num">К11</span><h4>Теоремы смещения и запаздывания</h4><span class="tags">лекции 7–8</span></header>
 <details class="ans"><summary>Ответ</summary>
@@ -743,7 +743,7 @@ $$\mathcal L\{f_a\}(p)=e^{-pa}F(p),\qquad \operatorname{Re}p&gt;s_0.$$</div></di
 </div>
 <ol class="pf"><li>Смещение: $\int_0^\infty e^{\lambda t}f(t)e^{-pt}\,dt=\int_0^\infty f(t)e^{-(p-\lambda)t}\,dt=F(p-\lambda)$.</li><li>Запаздывание: при $t&lt;a$ подынтегральная функция равна 0; замена $\tau=t-a$: $\int_a^\infty f(t-a)e^{-pt}dt=e^{-ap}\int_0^\infty f(\tau)e^{-p\tau}d\tau$.</li></ol>
 </details>
-<div class="rate"><button data-s="know">Самостоятельно</button><button data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
+<div class="rate"><button type="button" data-s="know">Самостоятельно</button><button type="button" data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
 </article><article class="q" data-b="K" data-src="lec" data-t="Изображение интеграла" id="qk12" data-name="Изображение интеграла">
 <header><span class="num">К12</span><h4>Изображение интеграла от оригинала</h4><span class="tags">лекция 7</span></header>
 <details class="ans"><summary>Ответ</summary>
@@ -757,7 +757,7 @@ $$\mathcal L\{f_a\}(p)=e^{-pa}F(p),\qquad \operatorname{Re}p&gt;s_0.$$</div></di
 </div>
 <div class="proof-with-notes"><ol class="pf"><li>$g'=f$, $g(0)=0$.</li><li>По <button type="button" class="equation-ref" data-proof-note="1" aria-label="Открыть К10">К10</button>: $F=\mathcal L\{g'\}=pG$. Поэтому $G=F/p$.</li></ol><div class="proof-note-bank" hidden><section data-note="1"><h4><button type="button" class="equation-ref" data-du-note-card="К10" aria-label="Открыть карточку К10">К10: преобразование производной</button></h4><p>$\mathcal L\{g'\}=pG(p)-g(0+)$. Здесь $g(0+)=0$.</p></section></div></div>
 </details>
-<div class="rate"><button data-s="know">Самостоятельно</button><button data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
+<div class="rate"><button type="button" data-s="know">Самостоятельно</button><button type="button" data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
 </article><article class="q" data-b="K" data-src="lec" data-t="Теорема о свёртке" id="qk13" data-star="1" data-name="Теорема о свёртке">
 <header><span class="num">К13</span><h4>Теорема о свёртке</h4><span class="tags">лекция 8</span></header>
 <details class="ans"><summary>Ответ</summary>
@@ -793,7 +793,7 @@ $$\begin{aligned}
 &=F(p)G(p).
 \end{aligned}$$</div><div class="proof-note-bank" hidden><section data-note="1"><h4>Непрерывность свёртки</h4>На любом конечном отрезке оригиналы ограничены и кусочно непрерывны, поэтому при изменении $t$ под интегралом можно перейти к пределу (по теореме о мажорируемой сходимости). При $t=0$ интеграл равен нулю.</section><section data-note="2"><h4>Изменение порядка интегрирования</h4><p>Область $0\le s\le t&lt;\infty$ можно записать как $0\le s&lt;\infty,\ s\le t&lt;\infty$. По теореме Фубини смена порядка допустима при достаточно большом $\operatorname{Re}p$, так как абсолютный двойной интеграл конечен.</p><p>После замены $x=t-s$, $dt=dx$: нижний предел $t=s$ переходит в $x=0$, а верхний остаётся бесконечностью.</p></section></div></div>
 </details>
-<div class="rate"><button data-s="know">Самостоятельно</button><button data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
+<div class="rate"><button type="button" data-s="know">Самостоятельно</button><button type="button" data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
 </article><article class="q" data-b="K" data-src="lec" data-t="Дифференцирование изображения" id="qk14" data-name="Дифференцирование изображения">
 <header><span class="num">К14</span><h4>Дифференцирование изображения</h4><span class="tags">лекции 7–8</span></header>
 <details class="ans"><summary>Ответ</summary>
@@ -815,7 +815,7 @@ F^{(n)}(p)&=\frac{d^n}{dp^n}\left(\int_0^\infty f(t)e^{-pt}\,dt\right)\\
 Следовательно,
 $$\mathcal L\{t^nf(t)\}(p)=(-1)^nF^{(n)}(p).$$</div><div class="proof-note-bank" hidden><section data-note="1"><h4>Дифференцирование под знаком интеграла</h4><p>Интеграл $F(p)$ зависит от $p$, а пределы интегрирования — нет. Поэтому при допустимости дифференцирования переносим производную по $p$ внутрь интеграла.</p><p>$f(t)$ не зависит от $p$, а $t$ при дифференцировании фиксировано. Значит, $$\frac{\partial^n}{\partial p^n}\big(f(t)e^{-pt}\big)=f(t)\frac{\partial^n}{\partial p^n}e^{-pt}=f(t)(-t)^ne^{-pt}.$$</p><p>Для оригинала это допустимо при достаточно большом $\operatorname{Re}p$.</p></section></div></div>
 </details>
-<div class="rate"><button data-s="know">Самостоятельно</button><button data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
+<div class="rate"><button type="button" data-s="know">Самостоятельно</button><button type="button" data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
 </article><article class="q" data-b="K" data-src="lec" data-t="Решения линейной системы" id="qk15" data-name="Линейная система: структура решения и W(x₀)=0">
 <header><span class="num">К15</span><h4>Линейная система: структура решения и $W(x_0)=0$</h4><span class="tags">лекция 9</span></header>
 <details class="ans"><summary>Ответ</summary>
@@ -857,7 +857,7 @@ $$X(t)=\begin{pmatrix}x_{11}(t)&amp;x_{12}(t)\\x_{21}(t)&amp;x_{22}(t)\end{pmatr
 $$W(t)=\begin{vmatrix}x_{11}(t)&amp;x_{12}(t)\\x_{21}(t)&amp;x_{22}(t)\end{vmatrix}=x_{11}(t)x_{22}(t)-x_{12}(t)x_{21}(t).$$
 <p>В отличие от вронскиана одного уравнения, здесь в столбцах уже находятся векторные решения, поэтому отдельно производные в строки не записываем.</p></section></div></div>
 </details>
-<div class="rate"><button data-s="know">Самостоятельно</button><button data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
+<div class="rate"><button type="button" data-s="know">Самостоятельно</button><button type="button" data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
 </article><article class="q" data-b="K" data-src="lec" data-t="Комплексный корень → два решения" id="qk16" data-star="1" data-name="Комплексное собственное значение даёт два вещественных решения">
 <header><span class="num">К16</span><h4>Комплексное собственное значение даёт два вещественных решения</h4><span class="tags">лекция 10</span></header>
 <details class="ans"><summary>Ответ</summary>
@@ -887,7 +887,7 @@ $$(u+iv)'=A(t)(u+iv)+g(t)+ih(t).$$
 <p>Для вещественного $\lambda_p$ координаты собственного вектора определяются из системы $(A-\lambda_pE)v=0$ с $\det(A-\lambda_pE)=0$ и вещественными коэффициентами, поэтому вектор $v$ можно взять вещественным и $v\ne0$.</p>
 </div></div>
 </details>
-<div class="rate"><button data-s="know">Самостоятельно</button><button data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
+<div class="rate"><button type="button" data-s="know">Самостоятельно</button><button type="button" data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
 </article><article class="q" data-b="K" data-src="lec" data-t="Задача Коши через e^{At}" id="qk17" data-star="1" data-name="Единственное решение задачи Коши" data-math-heading>
 <header><span class="num">К17</span><h4>$x=e^{At}x_0$ — единственное решение задачи Коши</h4><span class="tags">лекция 11</span></header>
 <details class="ans"><summary>Ответ</summary>
@@ -931,7 +931,7 @@ $$x(t)=e^{tA}x_0=\sum_{k=1}^n x_{0k}\psi^k(t).$$
 $$A+\frac{tA^2}{1!}+\frac{t^2A^3}{2!}+\ldots=Ae^{tA}.$$
 </section></div></div>
 </details>
-<div class="rate"><button data-s="know">Самостоятельно</button><button data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
+<div class="rate"><button type="button" data-s="know">Самостоятельно</button><button type="button" data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
 </article><article class="q" data-b="K" data-src="lec" data-t="Обратимость e^{At}, сходимость" id="qk18" data-name="Сходимость и обратимость матричной экспоненты" data-math-heading>
 <header><span class="num">К18</span><h4>Сходимость ряда $e^{At}$ и $(e^{At})^{-1}=e^{-At}$</h4><span class="tags">лекция 11</span></header>
 <details class="ans"><summary>Ответ</summary>
@@ -976,7 +976,7 @@ $$\left\|\frac{t^mA^{m+1}}{m!}\right\|\le\|A\|a_m,\qquad \sum_{m=1}^\infty \|A\|
 <p>В свойстве $1^\circ$ берем $B=-tA$ и вместо $A$ подставляем $tA$. Тогда $e^{tA}e^{-tA}=E$, то есть $(e^{tA})^{-1}=e^{-tA}$.</p>
 </div><div class="proof-note-bank" hidden><section data-note="1"><h4>Лемма 10 (§ 15): равномерная сходимость</h4><p><b>Лемма 10 (§ 15, с. 138).</b> Если $\|A_{(m)}(t)\|\le a_m$ на множестве $D$ и числовой ряд $\sum_{m=1}^{\infty}a_m$ сходится, то матричный ряд $\sum_{m=1}^{\infty}A_{(m)}(t)$ сходится абсолютно и равномерно на $D$. Это признак Вейерштрасса для каждого элемента матрицы, поскольку $|(A_{(m)})_{ij}|\le\|A_{(m)}\|$.</p></section></div></div>
 </details>
-<div class="rate"><button data-s="know">Самостоятельно</button><button data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
+<div class="rate"><button type="button" data-s="know">Самостоятельно</button><button type="button" data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
 </article><article class="q" data-b="K" data-src="lec" data-t="Устойчивость линейной системы" id="qk19" data-star="1" data-name="Устойчивость линейной системы по собственным значениям">
 <header><span class="num">К19</span><h4>Устойчивость линейной системы по собственным значениям</h4><span class="tags">лекции 12–13</span></header>
 <details class="ans"><summary>Ответ</summary>
@@ -1016,7 +1016,7 @@ $$\mathcal P(t)e^{\lambda t}=\mathcal P(t)e^{\alpha t}(\cos\beta t+i\sin\beta t)
 <p>Если же нет $\lambda_j$ с $\operatorname{Re}\lambda_j&gt;0$, но есть $\lambda$ с $\operatorname{Re}\lambda=0$ и жордановой клеткой размера $k\ge2$, то для блока $J=\lambda I+N$ имеем $e^{tJ}=e^{\lambda t}\sum_{j=0}^{k-1}t^jN^j/j!$. Выбирая начальный вектор $v$ с $N^{k-1}v\ne0$, получаем решение вида $y=\mathcal P(t)e^{\lambda t}$, где $\mathcal P(t)$ — многочлен степени $k-1\ge1$ со старшим коэффициентом, не равным нулю. Так как здесь $|e^{\lambda t}|=1$, то это решение неограниченно, и нулевое решение неустойчиво, как выше.</p>
 </div><div class="proof-note-bank" hidden><section data-note="1"><h4>Теорема 16: жордановы клетки</h4><p><b>Используемый результат теоремы 16 (§ 14).</b> Для системы с постоянной матрицей решения строятся из экспонент $e^{\lambda t}$, умноженных на векторные многочлены; степень определяется размерами жордановых клеток. В клетке размера $k$ достигается степень $k-1$ (берём начальный вектор в конце жордановой цепочки). Именно это позволяет отличить ограниченные решения от неограниченных при $\operatorname{Re}\lambda=0$.</p></section></div></div>
 </details>
-<div class="rate"><button data-s="know">Самостоятельно</button><button data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
+<div class="rate"><button type="button" data-s="know">Самостоятельно</button><button type="button" data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
 </article><article class="q" data-b="K" data-src="lec" data-t="Ляпунов по первому приближению" id="qk20" data-name="Теорема Ляпунова по первому приближению">
 <header><span class="num">К20</span><h4>Теорема Ляпунова об устойчивости по первому приближению</h4><span class="tags">лекция 13 · только формулировка</span></header>
 <details class="ans"><summary>Ответ</summary>
@@ -1073,7 +1073,7 @@ $$\left.\frac{dv(x)}{dt}\right|_{(18)}\le-|x|^2+2bn|x|\cdot\gamma(x)|x|\le-\tfra
 <p>Утверждение 3) о критических случаях подтверждается примером 10.</p>
 </div><div class="proof-note-bank" hidden><section data-note="1"><h4>Теорема 4 (§ 19): критерий Ляпунова</h4><p><b>Теорема 4 (§ 19, критерий Ляпунова).</b> Если в окрестности нуля существует непрерывно дифференцируемая положительно определённая функция $v(x)$, а её производная вдоль решений удовлетворяет $\dot v\le-w(x)$ с непрерывной положительно определённой $w$, то нулевое решение асимптотически устойчиво. Здесь $w(x)=\tfrac12|x|^2$, поэтому критерий выполнен.</p></section></div></div>
 </details>
-<div class="rate"><button data-s="know">Самостоятельно</button><button data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
+<div class="rate"><button type="button" data-s="know">Самостоятельно</button><button type="button" data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
 </article><article class="q" data-b="A" data-src="lec" data-t="Основные понятия" id="q1">
 <header><span class="num">1</span><h4>Основные понятия. Задача Коши. Разделяющиеся переменные</h4><span class="tags">СДО №1 · лекция 1</span></header>
 <details class="ans"><summary>Ответ</summary>
@@ -1085,7 +1085,7 @@ $$\left.\frac{dv(x)}{dt}\right|_{(18)}\le-|x|^2+2bn|x|\cdot\gamma(x)|x|\le-\tfra
 <p><b>Разделяющиеся переменные</b>: $y'=f(x)g(y)$. При $g(y)\ne0$: $\int\frac{dy}{g(y)}=\int f(x)\,dx+C$. Корни $g(y)=0$ дают решения $y\equiv y^*$, которые деление теряет: проверить отдельно.</p>
 <p class="note">Пример неединственности из лекции: $y'=3\sqrt[3]{y^2}$, $y(2)=0$ — подходят и $y=(x-2)^3$, и $y\equiv0$, потому что $f_y=2y^{-1/3}$ разрывна при $y=0$.</p>
 </details>
-<div class="rate"><button data-s="know">Самостоятельно</button><button data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
+<div class="rate"><button type="button" data-s="know">Самостоятельно</button><button type="button" data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
 </article><article class="q" data-b="A" data-src="lec" data-t="Методы первого порядка" id="q2">
 <header><span class="num">2</span><h4>Методы решения уравнений первого порядка. Геометрический смысл</h4><span class="tags">СДО №2 · лекции 1–2, практика 1</span></header>
 <details class="ans"><summary>Ответ</summary>
@@ -1103,7 +1103,7 @@ $$y=e^{-\int p\,dx}\Bigl(\int q\,e^{\int p\,dx}dx+C\Bigr).$$</p>
 <p><b>Геометрия</b>: уравнение $y'=f(x,y)$ задаёт в каждой точке наклон касательной $\tan\alpha=f(x,y)$ — это <b>поле направлений</b>; решение — кривая, касающаяся поля в каждой точке. <b>Изоклина</b> — линия $f(x,y)=k$, на ней наклон один и тот же; по изоклинам строят интегральные кривые от руки.</p>
 <p><b>Геометрические задачи</b>: условие на касательную или нормаль записывают через $y'$. Ортогональные траектории семейства: составить ДУ семейства, заменить $y'$ на $-1/y'$, решить.</p>
 </details>
-<div class="rate"><button data-s="know">Самостоятельно</button><button data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
+<div class="rate"><button type="button" data-s="know">Самостоятельно</button><button type="button" data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
 </article><article class="q" data-b="A" data-src="lec" data-star="1" data-t="Существование и единственность" id="q3">
 <header><span class="num">3</span><h4>Теорема существования и единственности решения задачи Коши</h4><span class="tags">СДО №3 · лекция 3 · <b>★ доказательство целиком</b></span></header>
 <details class="ans"><summary>Ответ</summary>
@@ -1146,7 +1146,7 @@ $$\left|\int_{t_0}^t\bigl(f(s,x^{p-1}(s))-f(s,x(s))\bigr)\,ds\right|\le\left|\in
 <p>При $p\to\infty$ подынтегральная функция на $I$ равномерно стремится к нулю. Тогда интеграл стремится к нулю, и правая часть (13) стремится к правой части (12). Левая часть тоже. Значит, предельная функция $x(t)$ на отрезке $I$ удовлетворяет уравнению (12). По лемме 3 она является решением задачи (11). Существование решения доказано. Единственность доказана в теореме 1.</p>
 <p class="note">Пример из лекции: $y'=x^2+y^2$, $y(0)=0$: $y_1=x^3/3$, $y_2=x^3/3+x^7/63$.</p>
 </details>
-<div class="rate"><button data-s="know">Самостоятельно</button><button data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
+<div class="rate"><button type="button" data-s="know">Самостоятельно</button><button type="button" data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
 </article><article class="q" data-b="A" data-src="out" data-t="Непродолжаемые решения" id="q4">
 <header><span class="num">4</span><h4>Глобальная единственность. Непродолжаемые решения</h4><span class="tags">СДО №4 · <b>вне конспектов</b>: на лекции 3 только идея продолжения</span></header>
 <details class="ans"><summary>Ответ</summary>
@@ -1157,7 +1157,7 @@ $$\left|\int_{t_0}^t\bigl(f(s,x^{p-1}(s))-f(s,x(s))\bigr)\,ds\right|\le\left|\in
 <p><b>Поведение у концов интервала (следствие локальной теоремы).</b> Если непродолжаемое решение определено на $(\alpha,\beta)$, то у каждого конца интервала график окончательно покидает любой компакт $K\subset D$. Иначе нашлась бы последовательность точек графика в $K$, стремящихся к концу интервала. На $K$ можно выбрать общий положительный шаг локального существования по теореме 2, а единственность позволила бы продолжить решение за этот конец.</p>
 <p class="note">Пример: $y'=y^2$, $y(0)=1$. Здесь $D=\mathbb R^2$, но решение $y=\frac1{1-x}$ непродолжаемо на $(-\infty,1)$: при $x\to1$ оно уходит в бесконечность.</p>
 </details>
-<div class="rate"><button data-s="know">Самостоятельно</button><button data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
+<div class="rate"><button type="button" data-s="know">Самостоятельно</button><button type="button" data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
 </article><article class="q" data-b="A" data-src="lec" data-t="Нормальная система" id="q5">
 <header><span class="num">5</span><h4>Нормальная система. Теоремы существования и единственности. Следствия для уравнения порядка $n$</h4><span class="tags">СДО №5 · лекции 4 и 9</span></header>
 <details class="ans"><summary>Ответ</summary>
@@ -1179,7 +1179,7 @@ $$\left|\int_{t_0}^t\bigl(f(s,x^{p-1}(s))-f(s,x(s))\bigr)\,ds\right|\le\left|\in
 <p>Если задача (23), (24) удовлетворяет условиям доказываемой теоремы, то задача (26), (27) удовлетворяет условиям теоремы 2 и поэтому имеет единственное решение $x_1(t),\ldots,x_n(t)$ ($t_0-d\le t\le t_0+d$). Первая координата $x_1(t)$ этого решения в силу доказанного является решением задачи (23), (24).</p>
 <p>Наоборот, нормальную систему дифференцированием и исключением неизвестных обычно сводят к одному уравнению порядка $n$ (лекция 9) — так решают задачу 2 билета.</p>
 </details>
-<div class="rate"><button data-s="know">Самостоятельно</button><button data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
+<div class="rate"><button type="button" data-s="know">Самостоятельно</button><button type="button" data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
 </article><article class="q" data-b="A" data-src="lec" data-t="Понижение порядка" id="q6">
 <header><span class="num">6</span><h4>Методы понижения порядка</h4><span class="tags">СДО №6 · лекция 4</span></header>
 <details class="ans"><summary>Ответ</summary>
@@ -1194,7 +1194,7 @@ $$\left|\int_{t_0}^t\bigl(f(s,x^{p-1}(s))-f(s,x(s))\bigr)\,ds\right|\le\left|\in
 <p>После решения уравнения для $p$ возвращаются к $y$: в первом случае $k$ интегрирований, во втором — решить $y'=p(y)$ с разделением переменных.</p>
 <p class="note">Из журнала ошибок (№2875): при делении на $p$ теряется $p=0$, т. е. $y\equiv\text{const}$; проверить отдельно.</p>
 </details>
-<div class="rate"><button data-s="know">Самостоятельно</button><button data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
+<div class="rate"><button type="button" data-s="know">Самостоятельно</button><button type="button" data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
 </article><article class="q" data-b="B" data-src="mix" data-t="Линейное уравнение, оператор" id="q7">
 <header><span class="num">7</span><h4>Линейное уравнение порядка $n$. Продолжение решений. Линейный оператор</h4><span class="tags">СДО №7 · лекция 5; теорема о продолжении — <b>вне конспектов</b></span></header>
 <details class="ans"><summary>Ответ</summary>
@@ -1211,7 +1211,7 @@ $$\left|\int_{t_0}^t\bigl(f(s,x^{p-1}(s))-f(s,x(s))\bigr)\,ds\right|\le\left|\in
 <div class="equation-target" data-equation-target="17" tabindex="-1" role="group" aria-label="Формула (17)"><div class="equation-expression">$$y(t_0)=y_0,\quad y'(t_0)=y'_0,\quad\ldots,\quad y^{(n-1)}(t_0)=y_0^{(n-1)},$$</div><span class="equation-number" aria-hidden="true">(17)</span></div>
 <p>уравнение (14) на интервале $(\alpha,\beta)$ имеет единственное решение.</p>
 </details>
-<div class="rate"><button data-s="know">Самостоятельно</button><button data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
+<div class="rate"><button type="button" data-s="know">Самостоятельно</button><button type="button" data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
 </article><article class="q" data-b="B" data-src="lec" data-star="1" data-t="Вронскиан, ФСР" id="q8">
 <header><span class="num">8</span><h4>Определитель Вронского. Формула Лиувилля. ФСР и общее решение однородного уравнения</h4><span class="tags">СДО №8 · лекции 5–6 · <b>★ доказательство целиком</b></span></header>
 <details class="ans"><summary>Ответ</summary>
@@ -1221,7 +1221,7 @@ $$\left|\int_{t_0}^t\bigl(f(s,x^{p-1}(s))-f(s,x(s))\bigr)\,ds\right|\le\left|\in
 <div data-book-card="К8"></div>
 <div data-book-card="К5"></div>
 </details>
-<div class="rate"><button data-s="know">Самостоятельно</button><button data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
+<div class="rate"><button type="button" data-s="know">Самостоятельно</button><button type="button" data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
 </article><article class="q" data-b="B" data-src="lec" data-star="1" data-t="Неоднородное, вариация" id="q9">
 <header><span class="num">9</span><h4>Неоднородное уравнение: структура решения, суперпозиция, вариация постоянных</h4><span class="tags">СДО №9 · лекция 5 · <b>★ доказательство целиком</b></span></header>
 <details class="ans"><summary>Ответ</summary>
@@ -1237,7 +1237,7 @@ $$\begin{cases}C_1'y_1+C_2'y_2=0,\\ C_1'y_1'+C_2'y_2'=f(x).\end{cases}$$
 <p>Для порядка $n$ у Филиппова эта система получается из вариации постоянных в нормальной системе для $(y,y',\ldots,y^{(n-1)})^{\mathsf T}$. Первые $n-1$ уравнений имеют вид $\sum C_i'y_i^{(k)}=0$, $k=0..n-2$, последнее $\sum C_i'y_i^{(n-1)}=f$.</p>
 <p class="note">Из журнала (№2974): в правой части системы стоит $f$ <b>после</b> деления на коэффициент при $y''$.</p>
 </details>
-<div class="rate"><button data-s="know">Самостоятельно</button><button data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
+<div class="rate"><button type="button" data-s="know">Самостоятельно</button><button type="button" data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
 </article><article class="q" data-b="B" data-src="mix" data-t="Постоянные коэффициенты" id="q10">
 <header><span class="num">10</span><h4>Однородные уравнения с постоянными коэффициентами. Комплексные решения, комплексная экспонента</h4><span class="tags">СДО №10 · лекция 6; свойства экспоненты — общие знания</span></header>
 <details class="ans"><summary>Ответ</summary>
@@ -1250,7 +1250,7 @@ $$L[e^{\lambda x}]=P(\lambda)e^{\lambda x},$$
 <p><b>Вещественные решения из комплексных.</b> Если коэффициенты вещественны и $L[u+iv]=0$, то $L[u]+iL[v]=0$, а $L[u],L[v]$ вещественны — оба равны нулю.</p>
 <p><b>Случай $n=2$</b> (лекция 6): различные вещественные $\lambda_{1,2}$ — $C_1e^{\lambda_1x}+C_2e^{\lambda_2x}$; $\alpha\pm i\beta$ — $e^{\alpha x}(C_1\cos\beta x+C_2\sin\beta x)$; кратный $\lambda$ — $(C_1+C_2x)e^{\lambda x}$.</p>
 </details>
-<div class="rate"><button data-s="know">Самостоятельно</button><button data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
+<div class="rate"><button type="button" data-s="know">Самостоятельно</button><button type="button" data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
 </article><article class="q" data-b="B" data-src="out" data-t="L на x^m e^{λx}" id="q11">
 <header><span class="num">11</span><h4>Действие оператора на $x^me^{\lambda x}$. Все комплексные решения</h4><span class="tags">СДО №11 · <b>вне конспектов</b>: лекция 6 только начинает этот случай</span></header>
 <details class="ans"><summary>Ответ</summary>
@@ -1286,7 +1286,7 @@ $$[(at^s+bt^{s-1}+\ldots)e^{\gamma t}]'=(\gamma at^s+sat^{s-1}+\gamma bt^{s-1}+\
 <p>точками обозначены члены низших степеней. Так как во всех членах $\gamma=\lambda_i-\lambda_1\ne0$ ($i=2,\ldots,m$), то степень многочлена сохраняется.)</p>
 <p>Получается равенство, подобное (38), но содержащее на один член меньше. С ним поступаем так же, как с (38). Продолжаем так до тех пор, пока не получим равенство с одним членом $r_m(t)e^{(\lambda_m-\lambda_{m-1})t}=0$. Многочлен $r_m(t)$ той же степени, что $p_m(t)$, значит, он содержит ненулевой коэффициент. Поэтому $r_m(t)\not\equiv0$ на интервале $\alpha&lt;t&lt;\beta$, и последнее равенство невозможно. Следовательно, найденные $n$ решений линейно независимы и образуют фундаментальную систему.</p>
 </details>
-<div class="rate"><button data-s="know">Самостоятельно</button><button data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
+<div class="rate"><button type="button" data-s="know">Самостоятельно</button><button type="button" data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
 </article><article class="q" data-b="B" data-src="mix" data-t="Квазимногочлен справа" id="q12">
 <header><span class="num">12</span><h4>Вещественные решения. Квазимногочлен в правой части</h4><span class="tags">СДО №12 · лекция 7 (резонанс), практика 1 §6; теорема — <b>вне конспектов</b></span></header>
 <details class="ans"><summary>Ответ</summary>
@@ -1321,7 +1321,7 @@ $$\cos\beta t=\frac{e^{i\beta t}+e^{-i\beta t}}2,\qquad \sin\beta t=\frac{e^{i\b
 <p><b>Резонанс</b> (лекция 7): $\ddot x+\omega_0^2x=\frac{C_0}m\cos\omega t$. При $\omega=\omega_0$ число $i\omega_0$ — корень, $s=1$: $x_*=t(A\cos\omega_0t+B\sin\omega_0t)$, амплитуда растёт линейно.</p>
 <p class="note">Из журнала: у $\sin$ и $\cos$ свои многочлены $R$ и $S$, а не общий.</p>
 </details>
-<div class="rate"><button data-s="know">Самостоятельно</button><button data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
+<div class="rate"><button type="button" data-s="know">Самостоятельно</button><button type="button" data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
 </article><article class="q" data-b="C" data-src="lec" data-t="Оригинал и изображение" id="q13">
 <header><span class="num">13</span><h4>Оригинал, показатель роста. Преобразование Лапласа. Смещение и запаздывание</h4><span class="tags">СДО №13 · лекции 7–8</span></header>
 <details class="ans"><summary>Ответ</summary>
@@ -1340,7 +1340,7 @@ $$|F(p)|\le M\int_0^\infty e^{(s_0-\operatorname{Re}p)t}dt=\frac{M}{\operatornam
 <p><b>Предельные теоремы:</b> $\lim_{p\to+\infty}pF(p)=f(0+)$ (начальное значение); если существует $\lim_{t\to\infty}f(t)$, то он равен $\lim_{p\to0+}pF(p)$ (конечное значение).</p>
 <p class="note">В конспекте лекции 7 вторая теорема подписана как «о начальном значении» — это перепутано: при $p\to0$ получается значение на бесконечности.</p>
 </details>
-<div class="rate"><button data-s="know">Самостоятельно</button><button data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
+<div class="rate"><button type="button" data-s="know">Самостоятельно</button><button type="button" data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
 </article><article class="q" data-b="C" data-src="lec" data-t="Свёртка, операторный метод" id="q14">
 <header><span class="num">14</span><h4>Дифференцирование оригинала и изображения. Свёртка. Таблица. Операторный метод</h4><span class="tags">СДО №14 · лекция 8</span></header>
 <details class="ans"><summary>Ответ</summary>
@@ -1363,7 +1363,7 @@ $$X(p)=\frac{F(p)+px_0+x_1+a_1x_0}{p^2+a_1p+a_0},$$
 <p><b>Формула Дюамеля</b> (задача 3 типового расчёта): пусть $z$ решает ту же задачу с правой частью $1$ и нулевыми условиями, $Z=\frac1{pP(p)}$. Тогда при нулевых условиях $Y=\frac{F}{P}=pZF$, и
 $$y(t)=\int_0^t z'(t-\tau)f(\tau)\,d\tau\quad(\text{так как }z(0)=0).$$</p>
 </details>
-<div class="rate"><button data-s="know">Самостоятельно</button><button data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
+<div class="rate"><button type="button" data-s="know">Самостоятельно</button><button type="button" data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
 </article><article class="q" data-b="D" data-src="out" data-star="1" data-t="Теорема Штурма" id="q15">
 <header><span class="num">15</span><h4>Нули решений уравнения второго порядка. Теорема Штурма</h4><span class="tags">СДО №15 · <b>вне конспектов</b> · ★ доказательство короткое</span></header>
 <details class="ans"><summary>Ответ</summary>
@@ -1399,7 +1399,7 @@ $$\frac{d}{dt}\left(\frac{y_2}{y_1}\right)=\frac{y_1y'_2-y'_1y_2}{y_1^2}=\frac{W
 <p>В правой части $Q\ge q$, $yz&gt;0$ на $(a,b)$, поэтому она неотрицательна.</p>
 <p>Если хотя бы одно из равенств $z(a)=0$, $z(b)=0$, $Q(t)\equiv q(t)$ на $(a,b)$ не выполняется, получаем противоречие. Теорема доказана.</p>
 </details>
-<div class="rate"><button data-s="know">Самостоятельно</button><button data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
+<div class="rate"><button type="button" data-s="know">Самостоятельно</button><button type="button" data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
 </article><article class="q" data-b="D" data-src="out" data-t="Кнезер, краевые задачи" id="q16">
 <header><span class="num">16</span><h4>Следствия из теоремы Штурма. Теорема Кнезера. Краевые задачи, теорема об альтернативе</h4><span class="tags">СДО №16 · <b>вне конспектов</b></span></header>
 <details class="ans"><summary>Ответ</summary>
@@ -1422,7 +1422,7 @@ $$\frac{d}{dt}\left(\frac{y_2}{y_1}\right)=\frac{y_1y'_2-y'_1y_2}{y_1^2}=\frac{W
 <p>Из 1) и 2) следует утверждение теоремы.</p>
 <p class="note">Пример: $y''+y=0$, $y(0)=y(\pi)=0$ имеет решение $\sin x$. Для $y''+y=1$ с теми же условиями: $y=C_1\cos x+C_2\sin x+1$, $y(0)=0\Rightarrow C_1=-1$, $y(\pi)=2\ne0$ — решений нет.</p>
 </details>
-<div class="rate"><button data-s="know">Самостоятельно</button><button data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
+<div class="rate"><button type="button" data-s="know">Самостоятельно</button><button type="button" data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
 </article><article class="q" data-b="E" data-src="lec" data-t="Линейные системы" id="q17">
 <header><span class="num">17</span><h4>Линейные системы: ФСР, определитель Вронского, вариация постоянных</h4><span class="tags">лекция 9</span></header>
 <details class="ans"><summary>Ответ</summary>
@@ -1431,7 +1431,7 @@ $$\frac{d}{dt}\left(\frac{y_2}{y_1}\right)=\frac{y_1y'_2-y'_1y_2}{y_1^2}=\frac{W
 <div data-book-card="К15"></div>
 <p><b>Вариация</b>: $\mathbf y_{\text{ч}}=\sum C_i(x)\mathbf y^{(i)}$. После подстановки слагаемые с $C_i$ сокращаются, остаётся $\sum C_i'\mathbf y^{(i)}=\mathbf v$ — линейная система с определителем $W\ne0$. В матричной записи $\Phi\,\mathbf C'=\mathbf v$, где $\Phi$ — фундаментальная матрица.</p>
 </details>
-<div class="rate"><button data-s="know">Самостоятельно</button><button data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
+<div class="rate"><button type="button" data-s="know">Самостоятельно</button><button type="button" data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
 </article><article class="q" data-b="E" data-src="lec" data-t="Системы с постоянными коэффициентами" id="q18">
 <header><span class="num">18</span><h4>Системы с постоянными коэффициентами: собственные значения, комплексные и кратные корни</h4><span class="tags">лекция 10 · это же метод задачи 2 билета</span></header>
 <details class="ans"><summary>Ответ</summary>
@@ -1444,7 +1444,7 @@ $$e^{\alpha x}(\mathbf a\cos\beta x-\mathbf b\sin\beta x),\quad e^{\alpha x}(\ma
 <p><b>Кратный корень, жорданова клетка размера 2</b> $\lambda$ с одним собственным вектором $\mathbf v_0$: присоединённый $\mathbf v_1$ из $(A-\lambda I)\mathbf v_1=\mathbf v_0$; решения $e^{\lambda x}\mathbf v_0$ и $e^{\lambda x}(x\mathbf v_0+\mathbf v_1)$. Либо подставить $\mathbf y=e^{\lambda x}(\boldsymbol\alpha_0+\boldsymbol\alpha_1x)$ и сравнить коэффициенты.</p>
 <p><b>Исключение</b> (часто быстрее на экзамене): пример лекции $y'=y+2z$, $z'=4y+3z$. Из первого $z=\frac{y'-y}2$, подставляем во второе: $y''-4y'-5y=0$, $\lambda=5,-1$; затем $z$ — из выражения через $y$, без новых постоянных.</p>
 </details>
-<div class="rate"><button data-s="know">Самостоятельно</button><button data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
+<div class="rate"><button type="button" data-s="know">Самостоятельно</button><button type="button" data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
 </article><article class="q" data-b="E" data-src="lec" data-star="1" data-t="Матричная экспонента" id="q19">
 <header><span class="num">19</span><h4>Матричная экспонента. Задача Коши $\dot x=Ax$</h4><span class="tags">лекция 11 · <b>★ доказательство целиком</b></span></header>
 <details class="ans"><summary>Ответ</summary>
@@ -1456,7 +1456,7 @@ $$e^{\alpha x}(\mathbf a\cos\beta x-\mathbf b\sin\beta x),\quad e^{\alpha x}(\ma
 <p><b>Через Лаплас</b>: $pY-x_0=AY$, $Y=(pI-A)^{-1}x_0$, значит $e^{At}\leftrightarrow(pI-A)^{-1}$.</p>
 <p class="note">Общие знания, на лекции не было: для $\dot x=Ax+f(t)$ решение $x=e^{At}x_0+\int_0^te^{A(t-s)}f(s)\,ds$ — это вариация постоянных в матричной форме.</p>
 </details>
-<div class="rate"><button data-s="know">Самостоятельно</button><button data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
+<div class="rate"><button type="button" data-s="know">Самостоятельно</button><button type="button" data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
 </article><article class="q" data-b="E" data-src="lec" data-t="Фазовые портреты, устойчивость" id="q20">
 <header><span class="num">20</span><h4>Особые точки на плоскости. Устойчивость по Ляпунову</h4><span class="tags">лекции 12–13</span></header>
 <details class="ans"><summary>Ответ</summary>
@@ -1476,7 +1476,7 @@ $$e^{\alpha x}(\mathbf a\cos\beta x-\mathbf b\sin\beta x),\quad e^{\alpha x}(\ma
 <div data-book-card="К20"></div>
 <p><b>Задача 2 билета (система 3×3).</b> Найти $\lambda_{1,2,3}$, общее решение, затем вывод об устойчивости нулевого решения по знакам $\operatorname{Re}\lambda$ (К19). Если система нелинейная — особые точки, линеаризация (якобиан), теорема Ляпунова по первому приближению (К20). Пример с практики 08.12, №803: $\det(A-\lambda E)=-(\lambda-1)(\lambda^2+1)$, корень $\lambda=1&gt;0$ — нулевое решение неустойчиво.</p>
 </details>
-<div class="rate"><button data-s="know">Самостоятельно</button><button data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
+<div class="rate"><button type="button" data-s="know">Самостоятельно</button><button type="button" data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
 </article><article class="q" data-b="E" data-src="mix" data-t="Уравнение Эйлера" id="q21">
 <header><span class="num">21</span><h4>Однородное уравнение Эйлера (общий случай)</h4><span class="tags">алгоритм; понижение порядка — лекция 4, Лиувилль — лекция 6</span></header>
 <details class="ans"><summary>Ответ</summary>
@@ -1493,13 +1493,13 @@ $$e^{\alpha x}(\mathbf a\cos\beta x-\mathbf b\sin\beta x),\quad e^{\alpha x}(\ma
 $$y_2=y_1\int\frac{W}{y_1^2}\,dx=x^{k_1}\int x^{-a-2k_1}dx.$$
 Эквивалентно: $y=y_1u$, $u'=z$ — уравнение первого порядка для $z$. Например, $x^2y''-xy'+y=0$, $y_1=x$, $W=x$, $y_2=x\ln x$.</p>
 </details>
-<div class="rate"><button data-s="know">Самостоятельно</button><button data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
+<div class="rate"><button type="button" data-s="know">Самостоятельно</button><button type="button" data-s="rep">Повторить</button><a class="tomap" href="#groups">к карте</a></div>
 </article></div>
 
 <script src="../shared/vendor/katex-0.16.9/katex.min.js"></script>
 <script src="../shared/vendor/katex-0.16.9/contrib/auto-render.min.js"></script>
-<script src="../shared/sync.js?v=4"></script>
-<script src="../shared/study.js?v=6"></script><script src="../shared/trainer-journal.js?v=2"></script><script src="../shared/theorem-search.js?v=1"></script><script src="../shared/trainer-variants.js?v=7"></script><script src="../shared/trainer-grade-store.js?v=1"></script><script src="../shared/trainer-session.js?v=1"></script><script src="grade-storage.js?v=1"></script><script src="../shared/trainer-shell.js?v=2"></script>
+<script src="../shared/sync.js?v=5"></script>
+<script src="../shared/voice.js?v=1"></script><script src="../shared/journal-store.js?v=1"></script><script src="../shared/journal-view.js?v=1"></script><script src="../shared/source-archive.js?v=2" data-mount-trainer></script><script src="../shared/study.js?v=7"></script><script src="../shared/trainer-journal.js?v=3"></script><script src="../shared/theorem-search.js?v=1"></script><script src="../shared/trainer-variants.js?v=8"></script><script src="../shared/trainer-grade-store.js?v=1"></script><script src="../shared/trainer-session.js?v=1"></script><script src="grade-storage.js?v=1"></script><script src="../shared/trainer-shell.js?v=3"></script>
 <script>
 (async () => {
 const trainerStorage = TrainerStorage.synced();
@@ -2323,8 +2323,8 @@ requestAnimationFrame(() => setTimeout(() => {
 
 })();
 </script>
-<script type="module" src="../shared/scan-viewer.js?v=9"></script>
-<script type="module" src="../shared/proof-notes.js?v=9"></script>
+<script type="module" src="../shared/scan-viewer.js?v=10"></script>
+<script type="module" src="../shared/proof-notes.js?v=10"></script>
 
 </body>
 </html>

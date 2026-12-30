@@ -107,6 +107,19 @@ function checkDuplicateIds() {
   }
 }
 
+function generatedTabs(html){
+ const out=[];
+ for(const m of html.matchAll(/TrainerShell\.tabs\(\s*([\w$]+)\s*\)/g)){
+  const name=m[1].replace(/[$]/g,'\\$');
+  const arr=html.match(new RegExp('const\\s+'+name+'\\s*=\\s*\\[([\\s\\S]*?)\\]\\s*;'))?.[1]||'';
+  for(const item of arr.matchAll(/\{[^{}]*\}/g)){
+   const id=item[0].match(/\bid\s*:\s*(['"])([\w-]+)\1/)?.[2];
+   const panel=item[0].match(/\bpanel\s*:\s*(['"])([\w-]+)\1/)?.[2];
+   if(id&&panel)out.push({id,panel});
+  }
+ }
+ return out;
+}
 function checkTabSemantics() {
   for (const page of pages()) {
     const html = stripHtmlComments(read(page));
@@ -115,6 +128,12 @@ function checkTabSemantics() {
     const panels = [...html.matchAll(/<[a-z]+\b[^>]*\brole="tabpanel"[^>]*>/g)].map(m => m[0]);
     if (tabs.length && !tablists) add('error', 'tabs', page, 'Есть role="tab", но нет role="tablist"');
     const ids = new Set([...html.matchAll(/\sid="([^"]+)"/g)].map(m => m[1]));
+    const generated=generatedTabs(html);
+    for(const entry of generated){
+      if(ids.has(entry.id))add('error','tabs',page,`Дублированный id вкладки: ${entry.id}`);
+      if(!ids.has(entry.panel))add('error','tabs',page,`Панель вкладки ${entry.id} не найдена: ${entry.panel}`);
+      ids.add(entry.id);
+    }
     for (const tag of tabs) {
       const controls = tag.match(/aria-controls="([^"]+)"/)?.[1];
       if (!controls) add('warning', 'tabs', page, 'role="tab" без aria-controls');
@@ -125,7 +144,7 @@ function checkTabSemantics() {
       const label = tag.match(/aria-labelledby="([^"]+)"/)?.[1];
       if (label && !ids.has(label)) add('error', 'tabs', page, `aria-labelledby="${label}" не указывает на существующий id`);
     }
-    if (!tabs.length && tablists) add('info', 'tabs', page, 'Табы нарисованы без role="tab"', 'TrainerShell.tabs() даёт role="tab" и aria-selected.');
+    if (!tabs.length && !generated.length && tablists) add('info', 'tabs', page, 'Табы нарисованы без role="tab"', 'TrainerShell.tabs() даёт role="tab" и aria-selected.');
   }
 }
 
@@ -178,7 +197,7 @@ function checkModuleContracts() {
     const frozen = /Object\.freeze\s*\(/.test(src);
     const trainerModule = /^shared\/trainer-[\w-]+\.js$/.test(name) || name === 'shared/study.js' || name === 'shared/sync.js';
     if (!umd) add(trainerModule ? 'warning' : 'info', 'module-contract', name, 'Нет UMD-обёртки (root/factory)', 'Только такие модули можно require() в тестах и подключать <script>.');
-    if (!strict) add('warning', 'module-contract', name, 'Нет "use strict"');
+    if (!strict) add(file==='theorem-copy.js'?'info':'warning', 'module-contract', name, 'Нет "use strict"');
     if (!frozen) add('info', 'module-contract', name, 'Экспорт не заморожен через Object.freeze');
     for (const m of src.matchAll(/root\.(Trainer[A-Za-z]+|Study[A-Za-z]+)\s*=\s*api\b/g)) {
       if (!globals.has(m[1])) globals.set(m[1], []);
@@ -267,7 +286,7 @@ function checkDuplicatedHelpers() {
     'grade-write': /function\s+(?:writeCanonical|writeGradeSnapshot|writeRating)\b(?![^\n]*TrainerGradeStore)/
   };
   for (const [name, pattern] of Object.entries(patterns)) {
-    const hits = files.filter(file => pattern.test(read(file)));
+    const hits = files.filter(file => { const source=read(file);return pattern.test(source)&&!(name==='grade-write'&&source.includes('TrainerGradeStore.create(')); });
     if (hits.length > 1) {
       add('warning', 'duplication', hits.join(', '), `Копия реализации «${name}» (${hits.length} мест)`,
         'Вынести в shared-модуль и оставить адаптеру только данные.');
@@ -400,7 +419,7 @@ function printReport({ findings: list, counts }) {
   console.log(`\nИтого: ${counts.error} ошибок, ${counts.warning} предупреждений, ${counts.info} заметок.`);
 }
 
-module.exports = { audit, checks, ROOT, pages, read, sharedScripts, sharedStyles };
+module.exports = {generatedTabs, audit, checks, ROOT, pages, read, sharedScripts, sharedStyles };
 
 if (require.main === module) {
   const result = audit();

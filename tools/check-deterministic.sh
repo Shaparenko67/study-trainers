@@ -12,6 +12,9 @@ node --test \
   tests/trainer-utilities.test.cjs \
   tests/trainer-modules.test.cjs \
   tests/trainer-domain.test.cjs \
+  tests/trainer-assets.test.cjs \
+  tests/trainer-journal-store.test.cjs \
+  tests/diffeq-grade-storage.test.cjs \
   tests/trainer-pages.test.cjs \
   tests/trainer-audit.test.cjs
 

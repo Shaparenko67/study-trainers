@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Read-only local Study Trainers view from the current origin/main snapshot."""
-import argparse, hashlib, html, io, json, mimetypes, os, re, subprocess, tarfile, threading, time
+import argparse, hashlib, html, io, json, mimetypes, os, posixpath, re, secrets, subprocess, tarfile, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path, PurePosixPath
-from urllib.parse import unquote, urlsplit
+from urllib.parse import parse_qsl, urlencode, unquote, urlsplit, urlunsplit
 from urllib.request import urlopen
 
 PREFIX = "/study-trainers/session/"
@@ -65,6 +65,7 @@ class Snapshot:
         self.online=False
         self.revision=self.git("rev-parse","refs/remotes/origin/main").decode().strip()
         self.files=set()
+        self.pinned={self.revision}
         self.refresh_tree()
     def git(self,*args,timeout=8):
         return subprocess.check_output(["git","-C",str(self.repo),*args],stderr=subprocess.DEVNULL,timeout=timeout,env={**os.environ,"GIT_TERMINAL_PROMPT":"0"})
@@ -80,16 +81,26 @@ class Snapshot:
                 sha=self.git("rev-parse","refs/remotes/origin/main").decode().strip()
                 if sha!=self.revision:
                     self.revision=sha
+                    self.pinned.add(sha)
                     self.refresh_tree()
                 self.online=True
             except (OSError,subprocess.SubprocessError):
                 self.online=False
             finally:self.last=time.monotonic()
-    def content(self,path):
+    def content(self,path,revision=None):
         with self.lock:
-            rev=self.revision
-            if path not in self.files: return None,rev
-            return self.git("show",rev+":"+path,timeout=12),rev
+            rev=revision or self.revision
+            if rev!=self.revision:
+                # A page may finish loading after a parallel tab has refreshed origin/main.
+                # Serve the exact historical public asset, never a private or unrelated revision.
+                if not re.fullmatch(r"[a-f0-9]{40}",rev) or not re.fullmatch(r"shared/(?:[\w.-]+/)*[\w.-]+\.(?:js|css)",path):return None,self.revision
+                if rev not in self.pinned:
+                    try:self.git("merge-base","--is-ancestor",rev,self.revision)
+                    except (OSError,subprocess.SubprocessError):return None,self.revision
+                    self.pinned.add(rev)
+            if rev==self.revision and path not in self.files:return None,rev
+            try:return self.git("show",rev+":"+path,timeout=12),rev
+            except subprocess.CalledProcessError:return None,rev
     def state(self):
         with self.lock:return {"revision":self.revision,"online":self.online}
 
@@ -103,6 +114,40 @@ def safe_path(request):
     if len(parts)==1 and tail in ROOTS:return tail
     if len(parts)>1 and parts[0] in PUBLIC and all(parts):return tail
     return None
+
+def pin_shared_assets(source,path,revision):
+    """Pin source assets to the same Git snapshot as the HTML, even with no-store."""
+    tags=re.compile(r"<script\b[^>]*>[\s\S]*?</script\s*>|<link\b[^>]*>",re.I)
+    attr=re.compile(r"""(\b(?:src|href)\s*=\s*)(["'])(.*?)\2""",re.I)
+    def rewrite_tag(match):
+        tag=match[0]
+        if tag.lower().startswith("<script"):opening=tag.split(">",1)[0]+">"
+        else:opening=tag
+        voice=False
+        def rewrite_attr(m):
+            nonlocal voice
+            prefix,quote,value=m.groups()
+            parsed=urlsplit(html.unescape(value))
+            if parsed.scheme or parsed.netloc or not parsed.path or parsed.path.startswith("/"):return m[0]
+            target=posixpath.normpath(posixpath.join(posixpath.dirname(path),unquote(parsed.path)))
+            if not re.fullmatch(r"shared/(?:[\w.-]+/)*[\w.-]+\.(?:js|css)",target) or target.startswith("shared/vendor/"):return m[0]
+            voice=target=="shared/voice.js"
+            params=[(k,v) for k,v in parse_qsl(parsed.query,keep_blank_values=True) if k!="rev"]
+            params.append(("rev",revision))
+            new=urlunsplit(("", "", parsed.path, urlencode(params), parsed.fragment))
+            return prefix+quote+html.escape(new,quote=True)+quote
+        pinned=attr.sub(rewrite_attr,opening,count=1)
+        if voice:pinned=pinned[:-1]+' data-worker-src="voice-worker.js?rev='+revision+'">'
+        return pinned+tag[len(opening):]
+    return tags.sub(rewrite_tag,source)
+
+def secure_trainer(source):
+    nonce=secrets.token_urlsafe(18)
+    policy="script-src 'self' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com 'nonce-"+nonce+"'; script-src-attr 'none'; object-src 'none'; base-uri 'self'; form-action 'self'"
+    source=source.replace('media="print" onload="this.media=\"all\""','media="all"')
+    source=source.replace("media=\"print\" onload=\"this.media='all'\"","media=\"all\"")
+    source=re.sub(r"<script(?=[\s>])(?![^>]*\bsrc=)",'<script nonce="'+nonce+'"',source)
+    return re.sub(r"<head\b[^>]*>",lambda m:m[0]+'<meta http-equiv="Content-Security-Policy" content="'+policy+'">',source,count=1)
 
 class Handler(BaseHTTPRequestHandler):
     def log_message(self,fmt,*args): pass
@@ -138,7 +183,10 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if path.startswith("shared/vendor/"):
                 data=self.server.vendor.get(path);rev=self.server.snapshot.state()["revision"]
-            else:data,rev=self.server.snapshot.content(path)
+            else:
+                supplied=dict(parse_qsl(urlsplit(self.path).query)).get("rev")
+                if supplied and not path.startswith("shared/"):supplied=None
+                data,rev=self.server.snapshot.content(path,supplied)
             if data is None:return self.send_error(404)
             if path.endswith(".html") and path!="shared/editor.html":
                 source=data.decode("utf-8")
@@ -148,6 +196,9 @@ class Handler(BaseHTTPRequestHandler):
                 marker='<span hidden data-local-revision="'+html.escape(rev)+'"></span>'
                 source=re.sub(r"(<body\b[^>]*>)",lambda m:m[1]+marker+panel,source,count=1,flags=re.I)
                 source=re.sub(r"</body>",lambda m:CLIENT+m[0],source,count=1,flags=re.I)
+                source=pin_shared_assets(source,path,rev)
+                if path.split("/")[0] in {"matan","diffeq","mots","electrical","scilab","java","glossary"}:
+                    source=secure_trainer(source)
                 data=source.encode()
             kind=mimetypes.guess_type(path)[0] or "application/octet-stream"
             if kind.startswith("text/") or kind in ("application/javascript","application/json"):kind+="; charset=utf-8"

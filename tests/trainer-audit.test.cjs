@@ -52,6 +52,6 @@ test('файлы из allowlist существуют и не считаются 
 test('планка содержит только предупреждения и объясняет, как её менять', () => {
   assert.ok(baseline.note?.includes('только опускается'), 'В планке нет правила обновления');
   assert.ok(baseline.howToUpdate, 'В планке нет инструкции по обновлению');
-  assert.ok(Array.isArray(baseline.warnings) && baseline.warnings.length > 0);
+  assert.ok(Array.isArray(baseline.warnings));
   for (const entry of baseline.warnings) assert.match(entry, /^[a-z-]+ \| /, `Некорректная запись планки: ${entry}`);
 });

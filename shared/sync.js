@@ -6,6 +6,7 @@
 "use strict";
 if(!root?.document)return null;
 
+const localSDK = new URL("vendor/supabase-2.120.0/supabase.js",document.currentScript.src).href;
 const config = Object.freeze({ url: "https://cdrlnohkndbhzfhkwikz.supabase.co", key: "sb_publishable_-4Mf0Lw3PE35ggsy8VVF4Q_xzJN765N" });
 const OWNER = "trainers-cloud-browser-owner-v1";
 const BASE = "trainers-cloud-base-v1";
@@ -71,7 +72,7 @@ function loadGoogleAuth() {
    authPromise = new Promise((resolve, reject) => {
      if (window.supabase?.createClient) { resolve(window.supabase); return; }
      const script = document.createElement("script");
-     script.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0";
+     script.src = localSDK;
      script.async = true;
      script.onload = () => resolve(window.supabase);
      script.onerror = () => {
