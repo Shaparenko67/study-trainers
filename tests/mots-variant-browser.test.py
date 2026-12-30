@@ -245,6 +245,21 @@ def run(size):
                 assert entries()==["statement:Т2","p:З5"]
                 assert js("return document.querySelector('#paper article:nth-child(1) [data-score=\"2\"]').getAttribute('aria-pressed')==='true'")
                 assert journal()==before
+                # Explicit URL works even when browser reload retains the previous history.state and session view.
+                first=history()['active']['id']
+                js("const u=new URL(location.href);u.searchParams.set('ticket','Z31-Z32');history.replaceState(history.state,'',u)")
+                request("POST",endpoint+"/refresh",{})
+                wait("window.TrainerView?.ready && document.querySelectorAll('#paper article').length===2")
+                assert entries()==['p:З31','p:З32'] and history()['active']['code']=='Z31-Z32'
+                second=history()['active']['id']
+                assert second!=first and any(a['id']==first for a in history()['paused'])
+                request("POST",endpoint+"/refresh",{});wait("window.TrainerView?.ready")
+                assert history()['active']['id']==second and entries()==['p:З31','p:З32']
+                load('Z33-Z34');assert entries()==['p:З33','p:З34']
+                third=history()['active']['id'];assert third!=second
+                load('Z31-Z32');assert history()['active']['id']==second
+                assert any(a['id']==third for a in history()['paused'])
+                assert journal()==before
                 print(f"MOTS shared variants, legacy code, closure, deletion, and card parity verified at {width}×{height}")
             finally:
                 if session:

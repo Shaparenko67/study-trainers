@@ -29,7 +29,7 @@
     return result;
   }
   const headings = 'summary,h2,h3,h4';
-  function mount({ capture, restore, route, force } = {}) {
+  function mount({ capture, restore, route, force, preferInitial = false, acceptSaved } = {}) {
     window.TrainerView.ready = true;
     function snapshot() {
       const entries = indexed('details');
@@ -61,7 +61,8 @@
     const navKey = 'trainerViewV2';
     const own = state => state?.[navKey]?.key === key ? state[navKey] : null;
     const initial = own(history.state);
-    if (saved || initial?.view) restoreView(saved || initial.view);
+    const savedCandidate = saved && (!acceptSaved || acceptSaved(saved.extra)) ? saved : null;
+    if (!preferInitial && (savedCandidate || initial?.view)) restoreView(savedCandidate || initial.view);
     // Browser-native, same-document navigation; only semantic route changes create entries.
     // The in-memory copy saves the leaving view on Back/Forward, including scroll position.
     let entry = initial?.id || crypto.randomUUID?.() || String(Date.now());
