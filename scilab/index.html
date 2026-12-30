@@ -96,7 +96,7 @@ html body button.study-picker-item{display:grid;width:100%;min-height:44px;paddi
 html body button.study-picker-item:hover{background:var(--tint)}
 .study-picker-title{min-width:0}
 </style><link rel="stylesheet" href="../shared/trainer-overview.css?v=3">
-<link rel="stylesheet" href="../shared/trainer-variants.css?v=2"><script src="../shared/trainer-view.js?v=4"></script><link rel="stylesheet" href="../shared/trainer-card.css?v=1"><script src="../shared/trainer-card.js?v=2"></script></head>
+<link rel="stylesheet" href="../shared/trainer-variants.css?v=2"><script src="../shared/trainer-view.js?v=4"></script><link rel="stylesheet" href="../shared/trainer-card.css?v=1"><script src="../shared/trainer-card.js?v=2"></script><link rel="stylesheet" href="../shared/trainer-assessment.css?v=1"><script src="../shared/trainer-assessment.js?v=1"></script></head>
 <body><nav class="trainer-nav" data-quiet-sync-success data-close-to-title aria-label="Навигация по тренажёрам"><a href="../">← Все тренажёры</a><a href="../account/">Аккаунт и синхронизация</a></nav>
 <div class="wrap">
 <h1>Scilab: тренажёр к экзамену</h1>
@@ -125,7 +125,7 @@ html body button.study-picker-item:hover{background:var(--tint)}
 </div>
 <script src="../shared/sync.js?v=2"></script>
 <script src="../shared/study.js?v=5"></script>
-<script src="../shared/trainer-variants.js?v=3"></script>
+<script src="../shared/trainer-variants.js?v=4"></script>
 <script>
 (async () => {
 const trainerStorage = window.TrainerSync ?? localStorage;
@@ -286,7 +286,7 @@ function resRow(kindKey,id,okT,badT,attempt=null){
   const st=attempt?ticketRating(attempt,kindKey,id):S[kindKey][id];
   const canUndo=attempt?!!attempt.results[kindKey+':'+id]:gradeUndo.has(kindKey+':'+id);
   const disabled=attempt?.finishedAt?' disabled':'';
-  return `<div class="res"><b>Как получилось?</b><button class="btn" data-r="ok" aria-pressed="${st==='ok'}"${disabled}>${okT}</button><button class="btn" data-r="bad" aria-pressed="${st==='bad'}"${disabled}>${badT}</button><button type="button" class="btn" data-undo-grade ${canUndo&&!disabled?"":"hidden"}>Отменить оценку</button></div>`;
+  return `<div class="res trainer-assessment-panel trainer-assessment-actions"><b>Самооценка</b>${TrainerAssessment.button(2,{className:"btn",attrs:{"data-r":"ok"},pressed:st==="ok",disabled:!!disabled})}${TrainerAssessment.button(0,{className:"btn",attrs:{"data-r":"bad"},pressed:st==="bad",disabled:!!disabled})}<button type="button" class="btn" data-undo-grade ${canUndo&&!disabled?"":"hidden"}>Отменить оценку</button></div>`;
 }
 function wireRes(box,kindKey,id,after,attempt=null){
   if(attempt){wireTicketRating(box,kindKey,id,attempt.id,after);return}
@@ -355,7 +355,7 @@ function renderQ(box,id,attempt=null){
   ${TrainerCard.fold('answer',`<div class="ans"><h4>План ответа</h4><ul class="pts">${q.plan.map(p=>`<li>${p}</li>`).join('')}${q.list?q.list.map(p=>`<li style="margin-left:18px">${p}</li>`).join(''):''}</ul>
   ${q.code?`<h4>Пример</h4>${codeBox(q.code)}`:''}
   <p class="say"><b>Скажи так:</b> ${q.say}</p></div>`,{className:"task-fold"})}
-  ${resRow('th',id,TrainerVariants.labels.grades[2],TrainerVariants.labels.grades[0],attempt)}`;
+  ${resRow('th',id,TrainerAssessment.labels[2],TrainerAssessment.labels[0],attempt)}`;
   TrainerCard.end(box);wire(box,attempt?()=>rememberTicketReveal(box,attempt.id,'th',id):undefined);wireRes(box,'th',id,()=>{thGrid();prog()},attempt);TrainerShared.mountJournal(box,'scilab:theory:'+id);
 }
 /* code */
@@ -372,7 +372,7 @@ function renderT(box,id,attempt=null){
   <div class="cond">${t.cond}</div>
   ${TrainerCard.fold('answer',`<h4>${isX?'Схема':'Эталон'}</h4>${ref}<h4>Что должно получиться</h4><p class="out">${t.out}</p>`,{className:'task-fold refbox'})}
   ${TrainerCard.fold('solution',`<ol class="steps">${steps}</ol>`,{className:'task-fold'})}
-  ${resRow('tk',id,TrainerVariants.labels.grades[2],TrainerVariants.labels.grades[0],attempt)}<button type="button" class="btn" data-reset-help hidden>Сбросить просмотр подсказок</button>`;
+  ${resRow('tk',id,TrainerAssessment.labels[2],TrainerAssessment.labels[0],attempt)}<button type="button" class="btn" data-reset-help hidden>Сбросить просмотр подсказок</button>`;
   TrainerCard.end(box);const initialHelp=attempt?.reveals?.[ticketKey('tk',id)]?.help===true;box.helpTracker=TrainerCard.watchHelp(box,{seen:initialHelp,onChange:value=>{if(attempt)rememberTicketReveal(box,attempt.id,'tk',id)},resetButton:box.querySelector('[data-reset-help]')});if(window.renderMathInElement)renderMathInElement(box.querySelector('.cond'),{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false});
   wire(box,attempt?()=>rememberTicketReveal(box,attempt.id,'tk',id):undefined);wireRes(box,'tk',id,()=>{tkGrid();prog()},attempt);TrainerShared.mountJournal(box,'scilab:task:'+id);
 }

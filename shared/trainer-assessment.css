@@ -1,0 +1,36 @@
+/* One visual language for ordinary and ticket self-assessment actions. */
+button.trainer-assessment-button[data-assessment-grade]{
+  box-sizing:border-box;min-width:0;max-width:100%;
+  min-height:40px;padding:7px 10px;
+  border:1px solid var(--ink);border-radius:0;
+  background:var(--panel);color:var(--ink);
+  font:500 .92rem/1.35 system-ui,sans-serif;
+  text-align:center;white-space:normal;overflow-wrap:anywhere;cursor:pointer;
+}
+button.trainer-assessment-button[data-assessment-grade][aria-pressed=true]{
+  background:var(--ink);color:var(--inv);border-color:var(--ink);font-weight:650;
+}
+button.trainer-assessment-button[data-assessment-grade]:disabled{opacity:.52;cursor:default}
+button.trainer-assessment-button[data-assessment-grade]:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+@media(max-width:520px){button.trainer-assessment-button[data-assessment-grade]{min-height:44px}}
+/* Shared panel frame and layout; existing status/undo controls stay in their adapters. */
+div.trainer-assessment-panel{
+  display:block;box-sizing:border-box;min-width:0;
+  background:var(--tint);border:1px solid var(--line);border-radius:0;
+  margin:8px 0;padding:10px 12px;color:var(--ink);
+  text-align:left;
+}
+div.trainer-assessment-panel> :is(b,small){display:block;font-weight:650;margin:0 0 6px}
+div.trainer-assessment-panel .trainer-assessment-actions,
+div.trainer-assessment-panel.trainer-assessment-actions{
+  display:flex;flex-flow:row wrap;align-items:center;justify-content:flex-start;gap:6px;
+}
+div.trainer-assessment-panel .trainer-assessment-actions{margin:0;padding:0}
+div.trainer-assessment-panel.trainer-assessment-actions> :is(b,small){
+  flex:1 0 100%;margin:0;
+}
+div.trainer-assessment-panel :is(.trainer-assessment-actions,.trainer-assessment-button)[hidden]{display:none!important}
+div.trainer-assessment-panel .trainer-assessment-button[data-assessment-grade]{
+  flex:0 1 auto;width:auto;
+}
+div.trainer-assessment-panel> :is(.u-result,.grade-status,[data-theory-result]){margin:6px 0 0;color:var(--soft);font-size:.875rem;flex-basis:100%}
