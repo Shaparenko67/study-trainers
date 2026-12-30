@@ -78,7 +78,7 @@ const server=http.createServer((req,res)=>{
     assert.equal(await card.locator('.katex-error').count(),0,name+' valid math');assert.equal(await p.evaluate(()=>!!window.katex),true,name+' KaTeX actually loaded');
     await shot(card,name+'-compact');
     const copy=a.locator('summary .theorem-copy,summary [data-ee-copy]').first();if(await copy.count()){await copy.click();await p.waitForTimeout(100);}
-    await open(a);assert.equal(await s.evaluate(e=>e.open),false,name+' separate answer');
+    await open(a);assert.ok((await a.locator('.trainer-fold-body').first().innerText()).trim(),name+' nonempty visible answer');assert.equal(await s.evaluate(e=>e.open),false,name+' separate answer');
     await a.locator(':scope > summary').click();await open(s);
     assert.equal(await a.evaluate(e=>e.open),false,name+' separate breakdown');
     assert.equal(await s.locator('.trainer-fold-body').first().isVisible(),true,name+' full breakdown visible');
@@ -104,7 +104,15 @@ const server=http.createServer((req,res)=>{
   await go('diffeq/?ticket=E3-F5-T:K7');await unifiedVariant('diffeq');await compact(p.locator('#tickets [data-ticket-entry]').first(),'diffeq-variant');
   await go('mots/');await p.locator('#tabs button').filter({hasText:'Задачи'}).click();await p.locator('#search').fill('40');const m=p.locator('#view article');await compact(m,'mots-practice');
   assert.equal(await fold(m,'hint').evaluate(e=>e.open),false);assert.ok(await fold(m,'solution').locator('.work').count()>0);await shot(m,'mots-breakdown');
-  await go('mots/?ticket=Z40');await unifiedVariant('mots');await compact(p.locator('#paper article').first(),'mots-variant');
+  // Check every real practice answer, including a named concluding section.
+  for(let n=1;n<=53;n++){
+    await p.locator('#search').fill(String(n));
+    const a=fold(p.locator('#view article'),'answer');await open(a);
+    assert.ok((await a.locator('.trainer-fold-body').innerText()).trim(),'МОТС №'+n+' visible answer');
+    if(n===48){assert.match(await a.locator('.trainer-fold-body').textContent(),/глобальным минимумом/);await shot(p.locator('#view article'),'mots-48-answer');}
+  }
+  await go('mots/?ticket=Z48');await unifiedVariant('mots');await compact(p.locator('#paper article').first(),'mots-variant');
+  assert.match(await fold(p.locator('#paper article').first(),'answer').locator('.trainer-fold-body').textContent(),/глобальным минимумом/);
   await go('electrical/');await p.locator('#tiles button[data-id="19"]').click();const ep=p.locator('#task');await compact(ep,'electrical-practice');assert.ok(await ep.locator('#steps .step').count()>1);assert.equal(await ep.locator('.ee-card-meta a').filter({hasText:'Шпаргалка'}).count(),1);await shot(ep,'electrical-breakdown');await ep.locator('[data-manual-grade="1"]').click();assert.equal(await ep.locator('#practice-grade-status').textContent(),'Оценка: С подсказкой');assert.equal(await ep.locator('#feedback').textContent(),'');assert.equal(await ep.locator('#practice-undo').textContent(),'Отменить оценку');assert.ok(await ep.locator('#practice-rating #practice-grade-status').count());await ep.locator('#practice-undo').click();assert.equal(await ep.locator('#practice-grade-status').textContent(),'Не оценено');
   await go('electrical/?ticket=N48');await unifiedVariant('electrical');await compact(p.locator('#mcard-19'),'electrical-variant');const ecard=p.locator('#mcard-19');await ecard.locator('[data-ticket-grade="1"]').click();assert.equal(await ecard.locator('.mfeedback').textContent(),'Оценка: С подсказкой');assert.equal(await ecard.locator('[data-ticket-undo]').textContent(),'Отменить оценку');assert.ok(await ecard.locator('.trainer-assessment-panel .mfeedback').count());await ecard.locator('[data-ticket-undo]').click();assert.equal(await ecard.locator('.mfeedback').textContent(),'Не оценено');
   await go('scilab/');await p.locator('#t2').click();await compact(p.locator('#tkcard'),'scilab-practice');

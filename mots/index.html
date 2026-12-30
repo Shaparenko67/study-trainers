@@ -597,10 +597,14 @@ function theoryMaterial(c){
 function solution(c,part='all'){
  if(c.type!=='З')return theoryMaterial(c);
  const ctx=cardTerms(c,part);
+ // A named concluding section (e.g. «Итог двух шагов») is also a result.
+ // Keep the original bank and its lines unchanged in both practice and variants.
+ const hasExplicitResult=c.a.some(([title])=>!title);
  const body=c.a.map(([title,...lines],i)=>{
-  if(part==='answer'&&title||part==='steps'&&!title)return '';
-  return '<section class="work'+(title?'':' result')+'">'+
-   (title?'<h3><span>'+(i+1)+'</span> '+markTerms(title,ctx)+'</h3>':part==='answer'?'':'<h3>Ответ</h3>')+blocks(lines,ctx)+'</section>';
+  const isResult=!title||(!hasExplicitResult&&i===c.a.length-1);
+  if(part==='answer'&&!isResult||part==='steps'&&isResult)return '';
+  return '<section class="work'+(isResult?' result':'')+'">'+
+   (part==='answer'?'':isResult?'<h3>Ответ</h3>':'<h3><span>'+(i+1)+'</span> '+markTerms(title,ctx)+'</h3>')+blocks(lines,ctx)+'</section>';
  }).join('');
  return wrapTerms(body,ctx);
 }
