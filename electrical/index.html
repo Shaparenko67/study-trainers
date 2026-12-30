@@ -724,7 +724,7 @@ window.TrainerView?.mount({
      }
    }
    if(v.tab==='mock'&&v.attemptId!==viewAttempt?.id&&!(initializingView&&initialTicketCode!==null&&viewAttempt)){const a=v.attemptId?locateAttempt(v.attemptId):null;if(a){clearUnrelatedTicketQuery(a);activateAttempt(a);renderTicket(a)}else if(viewAttempt)closeTicket();else clearTicketQuery()}
-   $('.tab[data-tab="'+(initializingView&&initialTicketCode!==null&&viewAttempt?'mock':v.tab)+'"]').click();currentSection=v.section??null;
+   $('.tab[data-tab="'+v.tab+'"]').click();currentSection=v.section??null;
  }
 });
 initializingView=false;
