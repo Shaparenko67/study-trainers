@@ -17,12 +17,12 @@ function matan(env){
  const ticketStore={view:null},progressStore=TrainerStorage.guarded('matan',{env:{localStorage:trainerStorage}});
  return run({TrainerGradeStore,TrainerAssessment,TrainerShared,trainerStorage,progressStore,ticketStore,Date},`
   const KEY='matan',T=[],mode=()=>'proof',fresh=()=>({revision:6,th:{},p:{},mode:{}}),progress=()=>{},renderThMap=progress,renderPMap=progress,redrawKeepingJournal=progress;
-  let S=fresh(),graded=new Set(),unsavedDrafts=new Map();${cut(page('matan'),'const INTERVALS=TrainerShared.intervals;','function chunks(')}
+  let S=fresh(),graded=new Set(),unsavedDrafts=new Map();${cut(page('matan'),'const newStudy=()=>','function chunks(')}
   const key='p:A1:problem';
   return {open(){graded=new Set()},grade:(g,hints=0)=>Boolean(rateCard('p','A1','problem',g,hints)),undo:undoMatanGrade,
    attempts:()=>Object.values(study().attempts).filter(a=>a.key===key).map(a=>[a.grade,a.hints]),
    inVariant:()=>record('p','A1','problem',2,0,null,'ticket'),offersUndo:()=>undoGradeHTML('p','A1')!=='',
-   plan(){const {level,due,last}=stats(key);return {level,due,last:last&&[last.grade,last.time],mark:S.p.A1}},
+   last(){const last=lastAttempt(key);return {last:last&&[last.grade,last.time],mark:S.p.A1}},
    otherTab(){const next=JSON.parse(trainerStorage.getItem(KEY));next.study.attempts.other={key,time:Date.now()+1,grade:0,hints:0};next.p.A1='bad';trainerStorage.setItem(KEY,JSON.stringify(next))}};`);
 }
 function diffeq(env){
@@ -35,27 +35,27 @@ function diffeq(env){
   return {open(){given=null},undo(){const ok=undoDUGrade('B1');if(ok)given=null;return ok},
    grade(g,hints=0){const receipt=rememberGrade('B1',{dim:'problem',grade:g,hints:TrainerAssessment.manualHints(g,hints),mode:'practice'},{after:['err','help','clean'][g]},given);if(receipt)given=receipt;return Boolean(receipt)},
    attempts:()=>all().map(a=>[a.grade,a.hints]),
-   plan(){const {stage,due,streak,delayed,last}=stats('B1','problem');return {stage,due,streak,delayed,last:last&&[last.grade,last.time],mark:markers.B1}},
+   last(){const last=lastAttempt('B1','problem');return {last:last&&[last.grade,last.time],mark:markers.B1}},
    otherTab(){const next=JSON.parse(trainerStorage.getItem('events'));next.events.other={key:'other',kind:'attempt',id:'B1',time:Date.now()+1,dim:'problem',grade:0,hints:0,mode:'practice'};trainerStorage.setItem('events',JSON.stringify(next))}};`);
 }
 for(const [name,create,writes] of [['matan',matan,1],['diffeq',diffeq,2]]){
- test(name+': only the last grade of an opening counts for repetition',()=>{
+ test(name+': only the last grade of an opening counts',()=>{
   const env=environment(),card=create(env),plain=environment(),reference=create(plain);
   for(const [day,grades] of [[1,[0,1,2]],[3,[2,0,2]],[8,[1,2]],[20,[2,1]],[21,[0,2]]]){
    env.time=plain.time=day*DAY;card.open();reference.open();
    for(const g of grades)assert.equal(card.grade(g,1),true);
    assert.equal(reference.grade(grades.at(-1),1),true);
-   assert.deepEqual(card.plan(),reference.plan(),'day '+day);assert.deepEqual(card.attempts(),reference.attempts(),'day '+day);
+   assert.deepEqual(card.last(),reference.last(),'day '+day);assert.deepEqual(card.attempts(),reference.attempts(),'day '+day);
   }
   assert.deepEqual(card.attempts(),[[2,0],[2,0],[2,0],[1,1],[2,0]]);
  });
  test(name+': undo after a replacement returns the state before the opening',()=>{
   const env=environment(),card=create(env);env.time=DAY;
-  assert.equal(card.grade(0),true);assert.equal(card.grade(2),true);assert.equal(card.undo(),true);assert.deepEqual(card.attempts(),[]);assert.equal(card.plan().mark,undefined);
+  assert.equal(card.grade(0),true);assert.equal(card.grade(2),true);assert.equal(card.undo(),true);assert.deepEqual(card.attempts(),[]);assert.equal(card.last().mark,undefined);
   assert.equal(card.undo(),false);
-  assert.equal(card.grade(1),true);const before=env.saved(),plan=card.plan();
+  assert.equal(card.grade(1),true);const before=env.saved(),last=card.last();
   env.time=2*DAY;card.open();for(const g of [2,0,2])assert.equal(card.grade(g),true);assert.equal(card.attempts().length,2);
-  assert.equal(card.undo(),true);assert.deepEqual(env.saved(),before);assert.deepEqual(card.plan(),plan);
+  assert.equal(card.undo(),true);assert.deepEqual(env.saved(),before);assert.deepEqual(card.last(),last);
  });
  test(name+': a newer attempt from another tab is neither replaced nor undone',()=>{
   const env=environment(),card=create(env);env.time=DAY;

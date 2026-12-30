@@ -20,5 +20,5 @@ test('legacy subject markup retains exact interaction attributes',()=>{
  const a=facade.journalMarkup(notes,{mode:'matan',scope:'p:A1',draft:'text'});
  assert.match(a,/data-note-save="p:A1"/);assert.match(a,/data-note-draft="p:A1"/);assert.match(a,/data-note-close="one"/);
  const b=facade.journalMarkup(notes,{mode:'diffeq'});assert.match(b,/u-notes enhance/);assert.match(b,/data-act="note-close" data-key="one"/);
- assert.equal(facade.intervals.length,6);assert.match(a,/&lt;&amp;/);
+ assert.match(a,/&lt;&amp;/);
 });
