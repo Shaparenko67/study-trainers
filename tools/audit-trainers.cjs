@@ -33,6 +33,18 @@ const sharedScripts = () => fs.readdirSync(SHARED).filter(f => f.endsWith('.js')
 const sharedStyles = () => fs.readdirSync(SHARED).filter(f => f.endsWith('.css')).sort();
 const stripHtmlComments = html => html.replace(/<!--[\s\S]*?-->/g, '');
 
+// Files kept on purpose for older cached pages. The audit reports them, never deletes them.
+const ALLOWLIST_FILE = path.join(__dirname, 'audit-allowlist.json');
+function legacyFiles() {
+  try {
+    const data = JSON.parse(fs.readFileSync(ALLOWLIST_FILE, 'utf8'));
+    return new Map((data.unused || []).map(entry => [entry.file, entry.reason]));
+  } catch {
+    return new Map();
+  }
+}
+const LEGACY = legacyFiles();
+
 const findings = [];
 function add(severity, check, file, message, hint) {
   findings.push({ severity, check, file, message, hint });
@@ -208,22 +220,41 @@ function checkSharedDependencies() {
   }
 }
 
+function deadCodeInventory() {
+  const files = [
+    ...sharedScripts().map(f => `shared/${f}`),
+    ...sharedStyles().map(f => `shared/${f}`),
+    ...(fs.existsSync(path.join(ROOT, 'diffeq'))
+      ? fs.readdirSync(path.join(ROOT, 'diffeq')).filter(f => f.endsWith('.js')).map(f => `diffeq/${f}`)
+      : [])
+  ];
+  return files;
+}
+
 function checkDeadSharedFiles() {
-  const corpus = [
-    ...pages().map(read),
-    ...sharedScripts().map(f => read(`shared/${f}`)),
-    ...fs.readdirSync(path.join(ROOT, 'tools')).filter(f => /\.(?:cjs|mjs|py|html|lua)$/.test(f)).map(f => read(`tools/${f}`)),
-    ...fs.readdirSync(path.join(ROOT, 'tests')).filter(f => /\.(?:cjs|mjs|py)$/.test(f)).map(f => read(`tests/${f}`)),
-    read('.github/workflows/trainer-pages.yml')
-  ].join('\n');
-  for (const file of [...sharedScripts(), ...sharedStyles()]) {
-    if (file === 'voice-worker.js') continue; // loaded dynamically by study.js
-    const pattern = new RegExp(`(?:shared/)?${file.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`);
-    // Skip the file's own content when looking for references.
-    const others = corpus.split('\n').filter(line => !line.includes(`shared/${file}`) || line.includes('<script') || line.includes('<link'));
-    if (!others.some(line => pattern.test(line))) {
-      add('warning', 'dead-code', `shared/${file}`, 'Файл нигде не подключается и не упоминается');
-    }
+  // Every source that could reference an asset, keyed by its own path so a file
+  // is never counted as referencing itself.
+  // The allowlist and this checker only name legacy files as data, so they are
+  // not consumers: counting them would make every allowlisted file look used.
+  const notAConsumer = new Set(['tools/audit-allowlist.json', 'tools/audit-trainers.cjs']);
+  const sources = [
+    ...pages().map(page => [page, read(page)]),
+    ...sharedScripts().map(f => [`shared/${f}`, read(`shared/${f}`)]),
+    ...['tools', 'tests'].flatMap(dir =>
+      fs.readdirSync(path.join(ROOT, dir))
+        .filter(f => /\.(?:cjs|mjs|py|html|lua|json)$/.test(f))
+        .map(f => [`${dir}/${f}`, read(`${dir}/${f}`)]))
+      .filter(([file]) => !notAConsumer.has(file)),
+    ['.github/workflows/trainer-pages.yml', read('.github/workflows/trainer-pages.yml')]
+  ];
+  for (const file of deadCodeInventory()) {
+    const name = path.basename(file);
+    if (name === 'voice-worker.js') continue; // loaded dynamically by study.js
+    const referenced = sources.some(([sourcePath, text]) => sourcePath !== file && text.includes(name));
+    if (referenced) continue;
+    const reason = LEGACY.get(file);
+    if (reason) add('info', 'dead-code', file, `Не подключается; оставлен намеренно: ${reason}`);
+    else add('warning', 'dead-code', file, 'Файл нигде не подключается и не упоминается');
   }
 }
 
@@ -336,24 +367,33 @@ const checks = [
   checkTrainerParity
 ];
 
-for (const check of checks) check();
+const severityOrder = { error: 0, warning: 1, info: 2 };
 
-const order = { error: 0, warning: 1, info: 2 };
-findings.sort((a, b) => order[a.severity] - order[b.severity] || a.check.localeCompare(b.check) || a.file.localeCompare(b.file));
-const counts = { error: 0, warning: 0, info: 0 };
-for (const f of findings) counts[f.severity]++;
+// Pure entry point: no output, no process.exit — safe to require from tests and tools.
+function audit() {
+  findings.length = 0;
+  for (const check of checks) check();
+  const counts = { error: 0, warning: 0, info: 0 };
+  for (const f of findings) counts[f.severity]++;
+  const sorted = [...findings].sort((a, b) =>
+    severityOrder[a.severity] - severityOrder[b.severity] ||
+    a.check.localeCompare(b.check) || a.file.localeCompare(b.file) || a.message.localeCompare(b.message));
+  return { findings: sorted, counts };
+}
 
-if (process.argv.includes('--json')) {
-  console.log(JSON.stringify({ counts, findings }, null, 2));
-} else {
+function printReport({ findings: list, counts }) {
+  if (process.argv.includes('--json')) {
+    console.log(JSON.stringify({ counts, findings: list }, null, 2));
+    return;
+  }
   const byCheck = new Map();
-  for (const f of findings) {
+  for (const f of list) {
     if (!byCheck.has(f.check)) byCheck.set(f.check, []);
     byCheck.get(f.check).push(f);
   }
-  for (const [check, list] of byCheck) {
+  for (const [check, entries] of byCheck) {
     console.log(`\n## ${check}`);
-    for (const f of list) {
+    for (const f of entries) {
       console.log(`- [${f.severity}] ${f.file}: ${f.message}`);
       if (f.hint) console.log(`    ↳ ${f.hint}`);
     }
@@ -361,5 +401,11 @@ if (process.argv.includes('--json')) {
   console.log(`\nИтого: ${counts.error} ошибок, ${counts.warning} предупреждений, ${counts.info} заметок.`);
 }
 
-const strict = process.argv.includes('--strict');
-process.exit(counts.error || (strict && counts.warning) ? 1 : 0);
+module.exports = { audit, checks, ROOT, pages, read, sharedScripts, sharedStyles };
+
+if (require.main === module) {
+  const result = audit();
+  printReport(result);
+  const strict = process.argv.includes('--strict');
+  process.exit(result.counts.error || (strict && result.counts.warning) ? 1 : 0);
+}

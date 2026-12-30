@@ -1,0 +1,32 @@
+{
+  "note": "Зафиксированный технический долг аудита. Планка только опускается: новое предупреждение роняет тест, исправленный долг нужно удалить из этого файла тем же изменением. Файлы из tools/audit-allowlist.json (оставленные для старых версий) в планку не входят — аудит показывает их как info.",
+  "howToUpdate": "node tools/audit-trainers.cjs --json и перенести новые/удалённые warning-и в warnings осознанно, объяснив причину в описании PR.",
+  "warnings": [
+    "duplication | diffeq/index.html, matan/index.html, mots/index.html, electrical/index.html, scilab/index.html, java/index.html | Копия реализации «position-store» (6 мест)",
+    "duplication | matan/index.html, mots/index.html, electrical/index.html, scilab/index.html | Копия реализации «grade-write» (4 мест)",
+    "duplication | shared/study.js, diffeq/index.html, matan/index.html, electrical/index.html, scilab/index.html, java/index.html | Копия реализации «storage-fallback» (6 мест)",
+    "duplication | shared/study.js, shared/trainer-assessment.js, shared/trainer-card.js, shared/trainer-clipboard.js, shared/trainer-journal.js, shared/trainer-shell.js, diffeq/index.html, electrical/index.html | Копия реализации «escape-html» (8 мест)",
+    "module-contract | shared/proof-notes.js | Нет \"use strict\"",
+    "module-contract | shared/scan-viewer.js | Нет \"use strict\"",
+    "module-contract | shared/study.js | Нет UMD-обёртки (root/factory)",
+    "module-contract | shared/sync.js | Нет UMD-обёртки (root/factory)",
+    "module-contract | shared/theorem-copy.js | Нет \"use strict\"",
+    "module-contract | shared/trainer-live-data.js | Нет UMD-обёртки (root/factory)",
+    "module-contract | shared/trainer-live.js | Нет UMD-обёртки (root/factory)",
+    "module-contract | shared/trainer-view.js | Нет \"use strict\"",
+    "module-contract | shared/trainer-view.js | Нет UMD-обёртки (root/factory)",
+    "module-contract | shared/voice-worker.js | Нет \"use strict\"",
+    "module-deps | diffeq/index.html | study.js подключён после trainer-journal.js",
+    "module-deps | diffeq/index.html | trainer-variants.js подключён после trainer-shell.js",
+    "module-deps | electrical/index.html | study.js подключён после trainer-journal.js",
+    "module-deps | electrical/index.html | trainer-variants.js подключён после trainer-shell.js",
+    "module-deps | matan/index.html | study.js подключён после trainer-journal.js",
+    "module-deps | matan/index.html | trainer-variants.js подключён после trainer-shell.js",
+    "module-deps | mots/index.html | study.js подключён после trainer-journal.js",
+    "module-deps | mots/index.html | trainer-variants.js подключён после trainer-shell.js",
+    "module-deps | scilab/index.html | study.js подключён после trainer-journal.js",
+    "module-deps | scilab/index.html | trainer-variants.js подключён после trainer-shell.js",
+    "origins | katex | KaTeX грузится по-разному: локально (diffeq, mots), с CDN (matan, electrical, scilab)",
+    "parity | java/index.html | Нет канонических модулей: trainer-shell.js, trainer-card.js, trainer-assessment.js, trainer-journal.js, trainer-clipboard.js, trainer-variants.js"
+  ]
+}
