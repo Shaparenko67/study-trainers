@@ -43,7 +43,7 @@ const server = http.createServer((req,res)=>{
     await timer.click();assert.equal(await timer.textContent(),'Пауза');await page.waitForTimeout(1200);await timer.click();assert.equal(await timer.textContent(),'Продолжить таймер');assert.match(await clock.textContent(),/пауза/);const elapsed=(await history()).active.timerElapsedMs;assert.ok(elapsed>=1000);await page.waitForTimeout(1100);assert.equal((await history()).active.timerElapsedMs,elapsed);
     await timer.click();await page.waitForTimeout(1200);await page.reload();await page.locator('#mcard-59').waitFor();assert.equal(await timer.textContent(),'Продолжить таймер');assert.match(await clock.textContent(),/пауза/);const resumedElapsed=(await history()).active.timerElapsedMs;assert.ok(resumedElapsed>=elapsed+1000);await page.waitForTimeout(1100);assert.equal((await history()).active.timerElapsedMs,resumedElapsed);
     await timer.click();await page.waitForTimeout(1100);await page.locator('[data-tab=practice]').click();await page.locator('[data-tab=mock]').click();assert.equal(await timer.textContent(),'Продолжить таймер');assert.match(await clock.textContent(),/пауза/);
-    assert.equal(await page.locator('#ticket-code').isVisible(),false);assert.equal(await page.locator('#ticket-source-only').isChecked(),true);assert.equal(await page.locator('#ticket-source-only').isVisible(),false);assert.equal((await history()).completed.length,0);assert.deepEqual(await progress(),{});
+    assert.equal(await page.locator('#ticket-code').isVisible(),false);assert.equal(await page.locator('#ticket-source-only').isChecked(),true);assert.equal(await page.locator('#ticket-source-only').isVisible(),true);assert.equal((await history()).completed.length,0);assert.deepEqual(await progress(),{});
     const first=page.locator('#mcard-1');assert.equal(await first.locator('.ticket-answer').first().evaluate(e=>e.open),false);
     assert.equal(await page.locator('#finishMock').isEnabled(),false);
     const fields=first.locator('.fields input');for(const [i,v] of ['8.5','-2.1666666667','0.75','1.4166666667'].entries())await fields.nth(i).fill(v);
@@ -59,10 +59,10 @@ const server = http.createServer((req,res)=>{
     await page.reload();await page.locator('#mcard-59').waitFor();assert.equal((await history()).active.results['p:59'].grade,1);assert.equal(await page.locator('#finishMock').isEnabled(),true);
     await page.locator('#finishMock').click();h=await history();assert.equal(h.active,null);assert.equal(h.completed.length,1);assert.equal(h.completed[0].code,'1-59');assert.ok(h.completed[0].finishedAt);assert.match(await page.locator('#mockresult').innerText(),/Вариант завершён/);assert.equal(await page.locator('#finishMock').isEnabled(),false);
     await page.setViewportSize({width:1250,height:850});await page.goto(base+'?ticket=59-61');await page.locator('#mcard-61').waitFor();assert.equal((await history()).active.code,'59-61');assert.equal((await history()).completed.length,1);assert.equal(await code.evaluate(e=>e.open),false);
-    await page.locator('#newMock').click();assert.equal((await ids()).length,5);assert.equal(await timer.textContent(),'Пауза');assert.equal((await history()).active.timerStarted,true);assert.equal(new Set(await ids()).size,5);assert.ok((await ids()).every(id=>Number(id)>=77));assert.equal((await history()).paused[0].code,'59-61');assert.equal((await history()).completed.length,1);
+    await page.locator('#newMock').click();assert.equal((await ids()).length,5);assert.equal(await timer.textContent(),'Запустить таймер');assert.equal((await history()).active.timerStarted,false);assert.equal(new Set(await ids()).size,5);assert.ok((await ids()).every(id=>Number(id)>=77));assert.equal((await history()).paused[0].code,'59-61');assert.equal((await history()).completed.length,1);
     const sourceOnly=page.locator('#ticket-source-only');if(!await code.evaluate(e=>e.open))await code.locator('summary').click();await sourceOnly.uncheck();assert.equal(await page.evaluate(()=>localStorage.getItem('electrical-ticket-source-only-v1')),'no');await page.locator('#newMock').click();assert.equal((await ids()).length,5);assert.ok((await ids()).some(id=>Number(id)<77),'all-bank filter includes additional tasks');
     await page.goto(base+'?ticket=N8');await page.locator('#mcard-77').waitFor();assert.deepEqual(await ids(),['77']);assert.equal(await sourceOnly.isChecked(),false);if(!await code.evaluate(e=>e.open))await code.locator('summary').click();await sourceOnly.check();assert.equal(await page.evaluate(()=>localStorage.getItem('electrical-ticket-source-only-v1')),'yes');await page.goto(base+'?ticket=19');await page.locator('#mcard-19').waitFor();assert.deepEqual(await ids(),['19']);assert.equal(await sourceOnly.isChecked(),true);
-    await page.locator('#ticket-history summary').click();const historyList=page.locator('#ticket-history-list');assert.ok((await historyList.innerText()).includes(ncode([1,59])));await historyList.locator('.ticket-history-entry').filter({hasText:ncode([1,59])}).getByRole('button',{name:'Посмотреть'}).click();assert.deepEqual(await ids(),['1','59']);assert.equal(await page.locator('#mcard-59 [data-ticket-grade="0"]').isEnabled(),false);
+    await page.locator('#ticket-history summary').click();const historyList=page.locator('#ticket-history-list');assert.ok((await historyList.innerText()).includes(ncode([1,59])));await historyList.locator('.ticket-history-entry').filter({hasText:ncode([1,59])}).getByRole('button',{name:'Открыть'}).click();assert.deepEqual(await ids(),['1','59']);assert.equal(await page.locator('#mcard-59 [data-ticket-grade="0"]').isEnabled(),false);
     // Reopening completed result is read-only and does not overwrite card grades or history.
     assert.equal((await history()).completed.length,1);assert.equal((await progress())['1'],'ok');assert.equal((await progress())['59'],'guided');
     for(const input of ['14','2-8-15','59-61-63-67-73','58-60-65-70-72']){await page.goto(base+'?ticket='+input);await page.locator('#mockbody .ticket-card').first().waitFor();assert.deepEqual(await ids(),input.split('-'));assert.equal(await code.evaluate(e=>e.open),false);assert.equal(await timer.textContent(),'Запустить таймер');assert.equal(await clock.textContent(),'Таймер не запущен')}
@@ -129,6 +129,39 @@ const server = http.createServer((req,res)=>{
       await c.locator('[data-ticket-grade="1"]').click();assert.equal((await progress())['19'],'guided');assert.equal((await history()).active.results['p:19'].previousStatus,'ok');
       await page.reload();await c.locator('[data-ticket-undo]').waitFor();await c.locator('[data-ticket-undo]').click();assert.equal((await progress())['19'],'ok');assert.equal((await history()).active.results['p:19'],undefined);assert.equal(await page.locator('#finishMock').isEnabled(),false);
       assert.equal(await c.locator('[data-ticket-undo]').isVisible(),false);assert.equal(await page.evaluate(()=>localStorage.getItem('trainers-journal-v1')),journal);
+    }
+
+    // Closing pauses the active attempt and clears the direct code from the URL.
+    // Deletion affects only its own attempt metadata, never grades or journal entries.
+    for(const width of [390,1250]){
+      await page.setViewportSize({width,height:850});
+      await page.evaluate(()=>localStorage.removeItem('trainer-ticket-history-v1:electrical'));
+      await page.goto(base+'?ticket=N48');await page.locator('#mcard-19').waitFor();
+      assert.equal(await code.evaluate(e=>e.open),false);assert.equal(await sourceOnly.isVisible(),true);
+      assert.equal(await page.locator('#mcard-19 .ticket-answer').last().locator('summary').textContent(),'Разбор');
+      assert.equal(await page.locator('#task #show').textContent(),'Разбор');
+      const a=(await history()).active.id;await page.locator('#mcard-19 [data-ticket-grade="2"]').click();
+      await page.locator('#ticket-timer-toggle').click();await page.waitForTimeout(1100);await page.locator('#ticket-timer-reset').click();
+      assert.equal((await history()).active.timerStarted,false);assert.equal((await history()).active.timerElapsedMs,0);assert.equal((await history()).active.results['p:19'].grade,2);assert.equal(await page.locator('#clock').textContent(),'Таймер не запущен');
+      await page.reload();await page.locator('#mcard-19').waitFor();assert.equal((await history()).active.timerStarted,false);assert.equal(await page.locator('#clock').textContent(),'Таймер не запущен');
+      const p=await progress(),journal=await page.evaluate(()=>localStorage.getItem('trainers-journal-v1'));
+      await page.locator('#closeMock').click();assert.equal((await history()).active,null);assert.equal((await history()).paused[0].id,a);
+      assert.equal(await ids().then(x=>x.length),0);assert.equal(await page.locator('#ticket-current').isVisible(),false);assert.equal(await page.evaluate(()=>new URL(location.href).searchParams.has('ticket')),false);
+      await page.reload();await page.locator('#ticket-history-summary').waitFor();assert.equal(await ids().then(x=>x.length),0);
+      if(!await page.locator('#ticket-history').evaluate(e=>e.open))await page.locator('#ticket-history summary').click();
+      const entry=page.locator('.ticket-history-entry[data-attempt-id="'+a+'"]');await entry.getByRole('button',{name:'Продолжить'}).click();assert.equal((await history()).active.id,a);
+      await page.locator('#finishMock').click();assert.equal((await history()).completed[0].id,a);
+      // Open an unrelated active variant, and cancel then confirm deletion of the completed one.
+      await setCode('N8');const b=(await history()).active.id;assert.notEqual(a,b);
+      if(!await page.locator('#ticket-history').evaluate(e=>e.open))await page.locator('#ticket-history summary').click();
+      page.once('dialog',d=>d.dismiss());await entry.getByRole('button',{name:'Удалить'}).click();assert.equal((await history()).completed[0].id,a);
+      page.once('dialog',d=>d.accept());await entry.getByRole('button',{name:'Удалить'}).click();assert.equal((await history()).completed.length,0);assert.equal((await history()).active.id,b);
+      // Delete current direct-linked attempt, then refresh; do not generate it anew.
+      await page.goto(base+'?ticket=N8');await page.locator('#mcard-77').waitFor();assert.equal((await history()).active.id,b);
+      if(!await page.locator('#ticket-history').evaluate(e=>e.open))await page.locator('#ticket-history summary').click();
+      page.once('dialog',d=>d.accept());await page.locator('.ticket-history-entry[data-attempt-id="'+b+'"]').getByRole('button',{name:'Удалить'}).click();
+      assert.equal((await history()).active,null);assert.equal((await history()).paused.length,0);assert.equal(await page.evaluate(()=>new URL(location.href).searchParams.has('ticket')),false);
+      await page.reload();await page.locator('#ticket-history-summary').waitFor();assert.equal(await ids().then(x=>x.length),0);assert.equal(await page.locator('#ticket-history-summary').textContent(),'История вариантов (0)');assert.deepEqual(await progress(),p);assert.equal(await page.evaluate(()=>localStorage.getItem('trainers-journal-v1')),journal);
     }
     assert.deepEqual(errors,[]);console.log('Electrical: 96 cards, 20 sourced tasks, all original task conditions, all worked solutions, source links, manual systems and existing variant/progress/journal/timer verified in mobile+desktop Chromium.');
   } finally {if(browser)await browser.close();server.close();}
