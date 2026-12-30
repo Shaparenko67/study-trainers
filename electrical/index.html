@@ -779,12 +779,20 @@ function editTicketInput(attempt,id,size,index,value){
  const cards=pendingInputs.get(attempt.id)??{};pendingInputs.set(attempt.id,cards);
  (cards[id]??={size,edits:{}}).edits[index]=value;applyTicketInputs(attempt);
 }
+const ticketStored=id=>{try{return Object.keys(localStorage).some(k=>k.startsWith(ticketStore.storageKey)&&localStorage.getItem(k).includes(id))}catch{return false}};
+// After a refused write memory is ahead of the stored history: rereading must not lose what exists only on this page.
+function rereadTickets(){
+ const a=ticketStore.view;if(!a||ticketStore.storageAvailable){ticketStore.reload();return}
+ if(!ticketStored(a.id))return;
+ const {timerStarted,timerElapsedMs,durationMinutes,revealed,hintLevels}=a;ticketStore.reload();
+ if(ticketStore.view===a&&!a.finishedAt)Object.assign(a,{timerStarted,timerElapsedMs,durationMinutes,revealed:{...a.revealed,...revealed},hintLevels:{...a.hintLevels,...hintLevels}});
+}
 function flushTicketInputs(){
  if(!pendingInputs.size)return;
- // After a refusal memory is ahead of the stored history, so rereading would lose it.
- const shown=ticketStore.view;if(ticketStore.storageAvailable)ticketStore.reload();
+ const shown=ticketStore.view,running=shown&&!shown.finishedAt;rereadTickets();
  for(const id of pendingInputs.keys()){const attempt=ticketStore.find(id);if(attempt&&!attempt.finishedAt)applyTicketInputs(attempt);else pendingInputs.delete(id)}
  if(shown&&!ticketStore.view)clearTicketView();
+ else if(running&&shown.finishedAt){renderTicket(shown);updateTicketStatus()}
  if(pendingInputs.size&&saveTicketHistory())pendingInputs.clear();
 }
 for(const [target,types] of [[document,['change','click','visibilitychange']],[window,['pagehide','popstate']]])for(const type of types)target.addEventListener(type,flushTicketInputs,true);
@@ -835,7 +843,9 @@ function updateTicketStatus(){
 }
 function updateTicketGrade(t){const a=ticketStore.view,card=$('#mcard-'+t.id),id=String(t.id);if(!a||!card||!a.entries.some(e=>String(e.id)===id))return;const g=a.results[ticketEntryKey(t.id)]?.grade;card.querySelector('.mfeedback').textContent=Number.isInteger(g)?'Оценка: '+ticketLabels[g]:'Не оценено';for(const b of card.querySelectorAll('[data-ticket-grade]'))b.setAttribute('aria-pressed',String(Number(b.dataset.ticketGrade)===g));card.querySelector('[data-ticket-undo]').hidden=!!a.finishedAt||!Number.isInteger(g);card.querySelector('[data-ticket-reset-hints]').hidden=!!a.finishedAt||!(a.revealed?.[id]||a.hintLevels?.[id])}
 function recordTicketGrade(t,g,explicit=false){
- const k=ticketEntryKey(t.id);
+ const k=ticketEntryKey(t.id),failed=()=>{const card=$('#mcard-'+t.id);if(card)card.querySelector('.mfeedback').textContent='Не удалось сохранить отметку варианта. Повторите попытку.'};
+ // Grading rereads the history, where a variant that was never stored does not exist.
+ if(!ticketStore.storageAvailable&&!saveTicketHistory()){failed();return false}
  const ok=TrainerGradeStore.commitVariant(ticketStore,{
   applyCanonical:()=>mark(t,gradeStatus[g],explicit),
   rollbackCanonical:rollbackGrade,
@@ -848,7 +858,7 @@ function recordTicketGrade(t,g,explicit=false){
  });
  ticketStorageWarning();
  if(ok){updateTicketGrade(t);updateTicketStatus()}
- else if(!ticketStore.view)clearTicketView();else if($('#mcard-'+t.id))$('#mcard-'+t.id+' .mfeedback').textContent='Не удалось сохранить отметку варианта. Повторите попытку.';
+ else if(!ticketStore.view)clearTicketView();else failed();
  return ok;
 }
 function undoTicketGrade(t){

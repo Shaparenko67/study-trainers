@@ -162,6 +162,9 @@ const REFUSED=/Не удалось сохранить/,DAMAGED=/Сохранён
   await p.evaluate(()=>{window.full=true});await fields.nth(3).fill('4');await fields.nth(3).press('Tab');
   await p.locator('#closeMock').click();await p.locator('#ticket-history-summary').evaluate(n=>{n.closest('details').open=true});await p.locator('[data-ticket-resume]').first().click();
   assert.equal(await fields.nth(3).inputValue(),'4');await p.evaluate(()=>{window.full=false});await p.locator('#ticket-history-summary').click();assert.equal((await inputs(p))[3],'4');
+  // Refused here, then another field of the same task stored by the other tab: both answers stay.
+  await p.evaluate(()=>{window.full=true});await fields.nth(0).fill('8.6');await fields.nth(0).press('Tab');await theirs.nth(1).fill('2.5');await theirs.nth(1).press('Tab');
+  await p.evaluate(()=>{window.full=false});await p.locator('#ticket-history-summary').click();assert.deepEqual((await inputs(p)).slice(0,2),['8.6','2.5']);
   // Deleted in the other tab: the page says so by closing the variant, not by ignoring what is typed.
   other.on('dialog',d=>d.accept());await other.locator('#ticket-history-summary').evaluate(n=>{n.closest('details').open=true});await other.locator('[data-ticket-delete]').first().click();
   await fields.nth(0).fill('9');await fields.nth(0).press('Tab');await p.waitForFunction(()=>!document.querySelector('#mcard-1'));await t.close();
@@ -170,6 +173,7 @@ const REFUSED=/Не удалось сохранить/,DAMAGED=/Сохранён
   const t=await open('electrical/'),p=t.p;await p.evaluate(()=>{const write=Storage.prototype.setItem;window.full=true;Storage.prototype.setItem=function(k,v){if(window.full)throw new DOMException('full','QuotaExceededError');return write.call(this,k,v)}});
   await p.locator('.tab[data-tab="mock"]').click();await p.locator('#ticket-code-disclosure').evaluate(n=>{n.open=true});await p.locator('#ticket-code').fill('1');await p.locator('#ticket-code').press('Enter');
   const fields=p.locator('#mcard-1 .fields input');await fields.first().waitFor();await fields.nth(0).fill('8.5');await fields.nth(0).press('Tab');await fields.nth(1).fill('2');await fields.nth(1).press('Tab');
+  await p.locator('#mcard-1 [data-assessment-grade="1"]').click();assert.match(await p.locator('#mcard-1 .mfeedback').innerText(),/Не удалось сохранить/);
   assert.equal(await fields.nth(0).inputValue(),'8.5');await p.evaluate(()=>{window.full=false});await fields.nth(2).fill('3');await fields.nth(2).press('Tab');
   assert.deepEqual(await p.evaluate(()=>TrainerVariants.create({slug:'electrical',resolveEntry:()=>true,codeFor:es=>es.map(e=>e.id).join('-')}).state.active.inputs['1'].slice(0,3)),['8.5','2','3']);await t.close();
  }
@@ -194,7 +198,7 @@ const REFUSED=/Не удалось сохранить/,DAMAGED=/Сохранён
    const owner='https://cdrlnohkndbhzfhkwikz.supabase.co:u1';localStorage.setItem(KEY,good);localStorage.setItem('trainers-cloud-browser-owner-v1',owner);localStorage.setItem('trainers-cloud-base-v1:'+owner,JSON.stringify({[KEY]:JSON.parse(good)}));
    window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:{user:{id:'u1'},access_token:'t'}}})}})};
   },{KEY,good});
-  await p.goto(origin+'matan/',{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>/Не удалось прочитать.*Математический анализ/.test(document.querySelector('.trainer-sync-status')?.innerText));
+  await p.goto(origin+'matan/',{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>/Не удалось прочитать.*Математический анализ.*в облаке/.test(document.querySelector('.trainer-sync-status')?.innerText));
   assert.equal(await p.evaluate(k=>localStorage.getItem(k),KEY),good);await context.close();
  }
  console.log('Refused saves and damaged records: matan, diffeq, java, electrical, sync');

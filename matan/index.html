@@ -252,6 +252,7 @@ function updateTheoryAssessment(k){
  const status=panel.querySelector('[data-theory-result]');
  status.hidden=false;
  status.textContent=theoryAttemptText(a);
+ const note=$('thcard').querySelector('.trainer-journal .voice-status');if(note&&!unsavedDrafts.size)note.textContent=''; // a draft refused earlier went with this grade
  if(!panel.querySelector('[data-undo-grade]'))panel.querySelector('.controls').insertAdjacentHTML('beforeend',undoGradeHTML('th',tn));
 }
 let matanProblemReturn=null,practiceReturnState=null;

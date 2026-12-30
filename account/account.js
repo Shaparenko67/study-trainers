@@ -6,7 +6,7 @@ const CONFIG="trainers-cloud-config-v1", SESSION="trainers-cloud-session-v1";
 const GOOGLE_CALLBACK = "google_callback"; // Both account routes are explicitly allowlisted in Supabase.
 const PROVIDER = "trainers-cloud-provider-v1", LINK_USER = "trainers-cloud-link-user-v1";
 const PROVIDER_NAMES = { google: "Google", github: "GitHub", link: "GitHub" };
-const { config: googleConfig, labels, cleanSnapshot, snapshot, apply, merge, synchronize, loadGoogleAuth } = window.TrainerSync;
+const { config: googleConfig, labels, cleanSnapshot, undamaged, snapshot, apply, merge, synchronize, loadGoogleAuth } = window.TrainerSync;
 const googleEnabled = Boolean(googleConfig.url && googleConfig.key);
 let googleAuth;
 
@@ -186,7 +186,7 @@ $("logout").onclick = () => run(async () => {
  status("Вы вышли. Локальный прогресс сохранён.");
 });
 $("backup").onclick=()=>{try{download({version:1,progress:snapshot()},"all-trainers-progress.json");status("Резервная копия подготовлена.")}catch(e){status(e.message)}};
-$("import").onchange=async e=>{try{const f=e.target.files[0];if(!f)return;const j=JSON.parse(await f.text());if(j.version!==1)throw Error("Неверная версия файла");const remote=cleanSnapshot(j.progress),local=snapshot();const combined=merge({},local,remote,[],(p,l,r)=>{const a=prompt("Конфликт "+(labels[p[0]]||p[0])+" / "+p.slice(1).join(" → ")+"\n1 — локальные данные, 2 — файл, отмена — прервать","");if(a==="1")return l;if(a==="2")return r;throw Error("Импорт отменён")});apply(cleanSnapshot(combined));status("Прогресс объединён. Откройте тренажёры заново.");render()}catch(err){status(err.message)}finally{e.target.value=""}};
+$("import").onchange=async e=>{try{const f=e.target.files[0];if(!f)return;const j=JSON.parse(await f.text());if(j.version!==1)throw Error("Неверная версия файла");const remote=undamaged(cleanSnapshot(j.progress)," в файле."),local=snapshot();const combined=merge({},local,remote,[],(p,l,r)=>{const a=prompt("Конфликт "+(labels[p[0]]||p[0])+" / "+p.slice(1).join(" → ")+"\n1 — локальные данные, 2 — файл, отмена — прервать","");if(a==="1")return l;if(a==="2")return r;throw Error("Импорт отменён")});apply(cleanSnapshot(combined));status("Прогресс объединён. Откройте тренажёры заново.");render()}catch(err){status(err.message)}finally{e.target.value=""}};
 $("url").oninput = $("key").oninput = render;
 if (googleEnabled) {
  status("Подключаем вход…");
