@@ -41,7 +41,7 @@ def run(page):
         assert page.locator('#'+id).get_attribute('aria-labelledby')==tab.get_attribute('id')
     labels=['Повторить','С подсказкой','Самостоятельно']
     tabs=page.locator('#matan-tabs [data-tab]').all_inner_texts()
-    assert [t.split('\n')[0] for t in tabs]==['Теория','Задачи','Варианты','Повторение','Источники'],tabs
+    assert [t.split('\n')[0] for t in tabs]==['Теория','Задачи','Варианты','Прогресс','Источники'],tabs
     def assert_grades(host):
         assert host.locator('[data-assessment-grade]').all_inner_texts()==labels
     def read_copy(button, math_expected=True):
@@ -220,8 +220,8 @@ def run(page):
     assert 'I9' not in stored(PROGRESS)['p']
     page.locator('[data-tab="review"]').click()
     assert 'ticket' not in parse_qs(urlparse(page.url).query)
-    assert 'Повторить сейчас: 0' in page.locator('#reviewcard').inner_text()
-    assert 'Новые (без интервальной попытки): 100' in page.locator('#reviewcard').inner_text()
+    assert 'Повторить: 0' in page.locator('#reviewcard').inner_text()
+    assert 'Не проверено: 100' in page.locator('#reviewcard').inner_text()
     # Refresh a non-ticket tab must not unexpectedly return to the ticket.
     page.reload(wait_until='domcontentloaded')
     page.wait_for_function('()=>window.TrainerView?.ready',timeout=120000)
