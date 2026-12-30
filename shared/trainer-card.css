@@ -16,7 +16,6 @@ details.trainer-fold:not([open])>.trainer-fold-body{display:none!important}
 details.trainer-fold>.trainer-fold-body>:first-child{margin-block-start:0}
 details.trainer-fold>.trainer-fold-body>:last-child{margin-block-end:0}
 details.trainer-fold .trainer-fold{margin-block:8px}
-details.trainer-fold[data-trainer-fold="hint"]{background:var(--panel)}
 @media(max-width:520px){
   details.trainer-fold>summary{padding-inline:10px}
   details.trainer-fold>.trainer-fold-body{padding-inline:10px}
