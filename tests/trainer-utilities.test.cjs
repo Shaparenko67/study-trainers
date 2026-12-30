@@ -19,6 +19,30 @@ test('общее хранилище сохраняет ошибки адапте
   assert.throws(()=>storage.writeJSON(broken,'canonical',{}),/quota/);
   assert.equal(storage.position('position',{localStorage:broken}).save('tab','x'),false);
 });
+test('повреждённая запись не затирается обычным сохранением и уходит в копию при замене',()=>{
+  const localStorage=makeStorage(),env={localStorage},store=storage.guarded('progress',{env,now:()=>7});
+  assert.deepEqual(store.read({fresh:1}),{fresh:1});assert.equal(store.damaged(),false);
+  store.write({a:1});assert.deepEqual(store.read({}),{a:1});store.replace({a:2});assert.equal(localStorage.getItem('progress:damaged:7'),null);
+  for(const raw of ['{"a":','[]','5','"text"']){
+    localStorage.setItem('progress',raw);localStorage.removeItem('progress:damaged:7');
+    assert.equal(store.damaged(),true,raw);assert.deepEqual(store.read({fresh:1}),{fresh:1});
+    assert.throws(()=>store.write({a:3}));assert.equal(localStorage.getItem('progress'),raw,'обычная запись не трогает данные');
+    store.replace({a:3});assert.deepEqual(store.read({}),{a:3});assert.equal(localStorage.getItem('progress:damaged:7'),raw,'прежний текст сохранён в копии');
+  }
+  for(const raw of ['','null']){localStorage.setItem('progress',raw);assert.equal(store.damaged(),false);store.write({a:4});assert.deepEqual(store.read({}),{a:4})}
+  const strict=storage.guarded('progress',{env,valid:v=>Array.isArray(v.events)});assert.equal(strict.damaged(),true);
+});
+test('неудачная запись видна вызывающему коду, замена без места не теряет старый текст',()=>{
+  const localStorage=makeStorage(),TrainerSync=makeStorage(),write=localStorage.setItem;
+  // TrainerSync keeps the same browser record as localStorage; only its writes may be refused.
+  TrainerSync.getItem=localStorage.getItem;TrainerSync.setItem=()=>{throw Error('quota')};
+  const env={localStorage,TrainerSync},store=storage.guarded('progress',{env,now:()=>7});
+  assert.throws(()=>store.write({a:1}),/quota/);assert.throws(()=>store.replace({a:1}),/quota/);
+  write('progress','{broken');assert.throws(()=>store.replace({a:1}),/quota/);
+  assert.equal(localStorage.getItem('progress'),'{broken');assert.equal(localStorage.getItem('progress:damaged:7'),null,'лишняя копия убрана');
+  localStorage.setItem=()=>{throw Error('no room for the copy')};TrainerSync.setItem=write;
+  assert.throws(()=>store.replace({a:1}),/no room/);assert.equal(localStorage.getItem('progress'),'{broken','без копии замены нет');
+});
 test('DOM-утилиты различают id и селектор и принимают готовые элементы',()=>{
   const e={},doc={getElementById:id=>id==='a'?e:null,querySelector:q=>q==='#a'?e:null};
   assert.equal(dom.byId('a',doc),e);assert.equal(dom.resolveId('a',doc),e);

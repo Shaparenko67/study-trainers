@@ -1,0 +1,112 @@
+// CHROMIUM=... KATEX_DIST=... node tests/trainer-storage-browser.test.cjs
+// A save that the browser refuses, or a saved record that cannot be read, must never look like success.
+const assert=require('node:assert/strict'),http=require('node:http'),path=require('node:path'),fs=require('node:fs'),{chromium}=require('playwright');
+const root=path.resolve(__dirname,'..'),vendor=process.env.KATEX_DIST;
+assert.ok(vendor&&fs.existsSync(path.join(vendor,'katex.min.js')),'Provide pinned KATEX_DIST');
+const MIME={'.html':'text/html; charset=utf-8','.js':'application/javascript','.css':'text/css','.json':'application/json','.woff2':'font/woff2','.woff':'font/woff','.ttf':'font/ttf','.svg':'image/svg+xml'};
+const server=http.createServer((req,res)=>{
+ const rel=decodeURIComponent(new URL(req.url,'http://127.0.0.1').pathname).slice(1),prefix='shared/vendor/katex-0.16.9/';
+ const file=rel.startsWith(prefix)?path.join(vendor,rel.slice(prefix.length)):path.join(root,rel.endsWith('/')?rel+'index.html':rel);
+ if(!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404);res.end();return}
+ res.setHeader('content-type',MIME[path.extname(file)]||'application/octet-stream');fs.createReadStream(file).pipe(res);
+});
+const REFUSED=/Не удалось сохранить/,DAMAGED=/Сохранённый прогресс повреждён/;
+(async()=>{let b;try{
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));
+ b=await chromium.launch({executablePath:process.env.CHROMIUM||undefined,headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
+ const origin='http://127.0.0.1:'+server.address().port+'/';
+ const open=async(rel,saved={})=>{
+  const context=await b.newContext({viewport:{width:1000,height:900}}),p=await context.newPage(),errors=[],dialogs=[];
+  p.on('pageerror',e=>errors.push(e.message));p.on('dialog',d=>{dialogs.push(d.message());d.accept()});
+  await p.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+  // The saved record is put in place once, before the page's own scripts; refused keys are chosen by the test.
+  await p.addInitScript(saved=>{
+   if(!sessionStorage.getItem('seeded')){sessionStorage.setItem('seeded','1');for(const [k,v] of Object.entries(saved))localStorage.setItem(k,v)}
+   window.refusedKeys=[];const write=Storage.prototype.setItem;
+   Storage.prototype.setItem=function(k,v){if(window.refusedKeys.includes(k))throw new DOMException('full','QuotaExceededError');return write.call(this,k,v)};
+  },saved);
+  await p.goto(origin+rel,{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>window.TrainerView?.ready===true);
+  return {
+   p,
+   said:async pattern=>{for(let i=0;i<60&&!pattern.test(dialogs.at(-1)||'');i++)await p.waitForTimeout(50);assert.match(dialogs.at(-1)||'',pattern)},
+   refuse:(...keys)=>p.evaluate(keys=>{window.refusedKeys=keys},keys),
+   raw:key=>p.evaluate(key=>localStorage.getItem(key),key),
+   copies:key=>p.evaluate(key=>Object.keys(localStorage).filter(k=>k.startsWith(key+':damaged:')).map(k=>localStorage.getItem(k)),key),
+   close:async()=>{assert.deepEqual(errors,[]);await context.close()}
+  };
+ };
+ const file=value=>({name:'progress.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(value))});
+
+ { // Матан: заметка, сброс и импорт при отказе записи; журнал не раскрывается сам.
+  const KEY='matan-exam-trainer-2027-v1',t=await open('matan/'),p=t.p,journal=p.locator('#pcard .compact-journal'),field=journal.locator('textarea');
+  const saved=async()=>Object.values(Object.values(JSON.parse(await t.raw(KEY))).find(v=>v?.notes)?.notes||{}).filter(n=>!n.deleted).map(n=>n.text);
+  await p.locator('[data-tab="practice"]').click();await p.locator('[data-p="A1"]').click();
+  await p.locator('#pcard [data-grade="p:A1:problem:2"]').click();await p.locator('#pcard').getByRole('button',{name:'Отменить оценку'}).click();
+  assert.equal(await journal.evaluate(n=>n.open),false,'отмена оценки не раскрывает журнал');
+  await journal.locator('summary').click();await field.fill('первая');await journal.locator('[data-note-save]').click();
+  assert.deepEqual(await saved(),['первая']);assert.equal(await journal.evaluate(n=>n.open),true);assert.equal(await field.inputValue(),'');
+  await t.refuse(KEY);await field.fill('вторая');await journal.locator('[data-note-save]').click();
+  assert.equal(await field.inputValue(),'вторая');assert.match(await journal.locator('.voice-status').innerText(),REFUSED);
+  assert.doesNotMatch(await journal.innerText(),/вторая/);assert.deepEqual(await saved(),['первая']);
+  await journal.locator('[data-note-delete]').click();assert.match(await journal.innerText(),/первая/);assert.deepEqual(await saved(),['первая']);
+  await p.locator('[data-tab="ref"]').click();await p.locator('#reset').click();await t.said(/Прогресс не сброшен/);
+  await p.locator('#import').setInputFiles(file({th:{},p:{A2:'ok'},mode:{}}));await t.said(/Прежний прогресс не изменён/);assert.deepEqual(await saved(),['первая']);
+  await t.refuse();await p.locator('[data-tab="practice"]').click();if(!await journal.evaluate(n=>n.open))await journal.locator('summary').click();
+  assert.equal(await field.inputValue(),'вторая');await journal.locator('[data-note-save]').click();
+  assert.deepEqual(await saved(),['первая','вторая']);await t.close();
+ }
+ { // Матан: повреждённая запись.
+  const KEY='matan-exam-trainer-2027-v1',broken='{"p":{"A1":"ok"',t=await open('matan/',{[KEY]:broken}),p=t.p;
+  assert.match(await p.locator('#storage-warning').innerText(),DAMAGED);
+  await p.locator('[data-tab="practice"]').click();await p.locator('[data-p="A1"]').click();await p.locator('#pcard [data-grade="p:A1:problem:2"]').click();
+  await p.locator('#pcard .compact-journal summary').click();await p.locator('#pcard .compact-journal textarea').fill('текст');await p.locator('#pcard [data-note-save]').click();
+  assert.equal(await t.raw(KEY),broken);assert.equal(await p.locator('#pcard .compact-journal textarea').inputValue(),'текст');
+  await p.locator('[data-tab="ref"]').click();await p.locator('#import').setInputFiles(file({th:{},p:{A2:'ok'},mode:{}}));await p.waitForFunction(()=>document.getElementById('storage-warning').hidden);
+  assert.deepEqual(JSON.parse(await t.raw(KEY)).p,{A2:'ok'});assert.deepEqual(await t.copies(KEY),[broken]);await t.close();
+ }
+ { // ДУ: заметка и импорт при отказе записи.
+  const EKEY='du-learning-v3',KEY='du-exam-trainer-v1',t=await open('diffeq/'),p=t.p,notes=p.locator('#broadCard .u-notes'),field=notes.locator('textarea');
+  const saved=async()=>Object.values(JSON.parse(await t.raw(EKEY)).events).map(e=>e.kind+':'+(e.text||''));
+  await p.locator('#du-theory-tab').click();await p.locator('#t5').click();
+  await notes.evaluate(n=>{for(let d=n;d;d=d.parentElement)if(d.tagName==='DETAILS')d.open=true});
+  await field.fill('первая');await notes.locator('[data-act="note-save"]').click();assert.deepEqual(await saved(),['note:первая']);assert.equal(await field.inputValue(),'');
+  await t.refuse(EKEY,KEY);await field.fill('вторая');await notes.locator('[data-act="note-save"]').click();
+  assert.equal(await field.inputValue(),'вторая');assert.match(await notes.locator('.u-voice-status').innerText(),REFUSED);
+  assert.doesNotMatch(await notes.innerText(),/вторая/);assert.deepEqual(await saved(),['note:первая']);
+  const backup=file({version:3,events:{z:{key:'z',id:'Q1',kind:'note',time:1,text:'из файла'}},legacy:{A1:'know'},theoryLegacy:{},settings:{date:'2027-01-20',minutes:30}}),status=p.locator('#storeStatus');
+  await p.locator('#importProgress').setInputFiles(backup);await p.waitForFunction(()=>/Не удалось/.test(document.getElementById('storeStatus').textContent));
+  assert.doesNotMatch(await status.textContent(),/объединён/);assert.deepEqual(await saved(),['note:первая']);
+  await t.refuse();await p.locator('#importProgress').setInputFiles(backup);await p.waitForFunction(()=>/объединён/.test(document.getElementById('storeStatus').textContent));
+  assert.deepEqual((await saved()).sort(),['note:из файла','note:первая'].sort());assert.equal(JSON.parse(await t.raw(KEY)).A1,'know');await t.close();
+ }
+ { // ДУ: повреждённые записи не переписываются ни загрузкой, ни заметкой; «Начать заново» оставляет копии.
+  const EKEY='du-learning-v3',KEY='du-exam-trainer-v1',events='{"events":{"a"',marks='{"A1":"kn',t=await open('diffeq/',{[EKEY]:events,[KEY]:marks}),p=t.p;
+  const intact=async()=>assert.deepEqual([await t.raw(EKEY),await t.raw(KEY)],[events,marks]);
+  assert.match(await p.locator('#storage-warning').innerText(),DAMAGED);await intact();
+  await p.locator('#du-theory-tab').click();await p.locator('#t5').click();const notes=p.locator('#broadCard .u-notes');
+  await notes.evaluate(n=>{for(let d=n;d;d=d.parentElement)if(d.tagName==='DETAILS')d.open=true});
+  await notes.locator('textarea').fill('текст');await notes.locator('[data-act="note-save"]').click();await intact();
+  await Promise.all([p.waitForNavigation({waitUntil:'domcontentloaded'}),p.locator('#storage-restart').click()]);await p.waitForFunction(()=>window.TrainerView?.ready===true);
+  assert.equal(await p.locator('#storage-warning').isHidden(),true);assert.deepEqual([await t.copies(EKEY),await t.copies(KEY)],[[events],[marks]]);await t.close();
+ }
+ { // Java: повреждённая запись квиза переживает ответ и уходит в копию при сбросе.
+  const KEY='asds-credit-2026-quiz-v2',broken='{"0":{"n"',t=await open('java/',{[KEY]:broken}),p=t.p;
+  assert.match(await p.locator('#storage').innerText(),DAMAGED);
+  await p.locator('#quizMode').click();await p.locator('#qOptions button').first().click();assert.equal(await t.raw(KEY),broken);
+  await p.locator('#reset').click();assert.equal(await t.raw(KEY),'{}');assert.deepEqual(await t.copies(KEY),[broken]);assert.equal(await p.locator('#storage').innerText(),'');await t.close();
+ }
+ { // Электротехника: одна запись на заполненное поле, а не на каждую клавишу; ничего не теряется.
+  const t=await open('electrical/?ticket=1-59'),p=t.p,first=p.locator('#mcard-1 .fields input');await first.first().waitFor();
+  const operations=()=>p.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('trainer-ticket-history-v1:electrical:op:')).length);
+  const inputs=()=>p.evaluate(()=>TrainerVariants.create({slug:'electrical',resolveEntry:()=>true,codeFor:es=>es.map(e=>e.id).join('-')}).state.active.inputs);
+  const before=await operations();await first.nth(0).pressSequentially('8.500');assert.equal(await operations(),before);
+  await first.nth(0).press('Tab');assert.equal(await operations(),before+1);assert.equal((await inputs())['1'][0],'8.500');
+  // The answer typed last is stored even when its button is pressed without leaving the field first.
+  await first.nth(1).pressSequentially('-2.1666666667');await first.nth(1).press('Tab');await first.nth(2).pressSequentially('0.75');await first.nth(2).press('Tab');
+  await first.nth(3).evaluate(n=>{n.value='1.4166666667';n.dispatchEvent(new Event('input',{bubbles:true}));document.querySelector('#mcard-1 [data-ticket-check]').click()});
+  assert.deepEqual((await inputs())['1'],['8.500','-2.1666666667','0.75','1.4166666667']);
+  await p.locator('#mcard-59 .fields input').first().pressSequentially('1.2');await p.reload();await p.locator('#mcard-59 .fields input').first().waitFor();
+  assert.equal(await p.locator('#mcard-59 .fields input').first().inputValue(),'1.2');assert.equal(await first.nth(3).inputValue(),'1.4166666667');await t.close();
+ }
+ console.log('Refused saves and damaged records: matan, diffeq, java, electrical');
+}finally{await b?.close();server.close()}})().catch(e=>{console.error(e);process.exitCode=1});
