@@ -129,7 +129,9 @@ const server=http.createServer((req,res)=>{
       return r.abort();
     });
     const go=async(url)=>{await p.goto(origin+url,{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>window.TrainerView?.ready===true);};
-    legacy=true;await go('session/matan/?ticket=I9-E8');
+    legacy=true;
+    for(const s of subjects.filter(s=>s!=='matan')){await go('session/'+s+'/');assert.ok(await p.evaluate(()=>!!document.body.innerText.trim()),'legacy '+s+' loads');}
+    await go('session/matan/?ticket=I9-E8');
     const card=p.locator('#tickets [data-ticket-card]').first();await card.waitFor();await card.locator('[data-assessment-grade="2"]').click();
     assert.match(await p.locator('#ticket-status').innerText(),/Оценено 1 из 2/);
     const oldState=await p.evaluate(()=>({mark:JSON.parse(localStorage.getItem('matan-exam-trainer-2027-v1')).p.I9,id:history.state.matanTicketAttemptId}));
