@@ -1,0 +1,62 @@
+// CHROMIUM=... KATEX_DIST=... node tests/diffeq-audit-browser.test.cjs
+// Test isolated guest profile, locally served checkout under actual Pages URL prefix.
+const assert=require('node:assert/strict'),http=require('node:http'),path=require('node:path'),fs=require('node:fs'),{chromium}=require('playwright');
+const repo=path.resolve(__dirname,'..'),vendor=process.env.KATEX_DIST;
+const server=http.createServer((req,res)=>{
+ const url=new URL(req.url,'http://127.0.0.1');
+ let rel=decodeURIComponent(url.pathname).replace(/^\/study-trainers\/session\//,'');
+ if(rel.endsWith('/')||!rel)rel+='index.html';
+ const file=rel.startsWith('shared/vendor/katex-0.16.9/')&&vendor?path.join(vendor,rel.slice('shared/vendor/katex-0.16.9/'.length)):path.join(repo,rel);
+ if(!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404);res.end();return}
+ res.setHeader('content-type',({'.js':'application/javascript','.html':'text/html','.css':'text/css','.pdf':'application/pdf','.woff2':'font/woff2'}[path.extname(file)]||'application/octet-stream'));fs.createReadStream(file).pipe(res);
+});
+(async()=>{let b;try{
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));
+ b=await chromium.launch({executablePath:process.env.CHROMIUM||undefined,headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
+ const p=await b.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true}),errors=[];
+ p.on('pageerror',e=>errors.push(e.message));p.on('dialog',d=>d.accept());
+ await p.goto('http://127.0.0.1:'+server.address().port+'/study-trainers/session/');
+ await p.getByText('Дифференциальные уравнения',{exact:true}).click();
+ await p.locator('#prob1 .problem-solution summary').waitFor();
+ assert.equal(await p.locator('#prob1 .problem-solution').getAttribute('open'),null);
+ assert.equal(await p.locator('#prob1 .steps').isVisible(),false);
+ await p.locator('#t2').click();
+ assert.equal(await p.locator('#prob2 .steps').isVisible(),false);
+ await p.locator('#prob2 .problem-solution summary').click();await p.locator('#prob2 .reveal.all').click();
+ assert.match(await p.locator('#prob2').innerText(),/Проверка в исходной системе из трёх строк/);
+ assert.equal(await p.locator('#prob2 .katex-error').count(),0);
+ await p.locator('#t5').click();
+ assert.ok((await p.locator('#broadSelect option').allTextContents()).every(x=>!x.includes('$')));
+ await p.locator('#t3').click();
+ await p.locator('#prob3 a[data-scan-pdf-pages]').first().click();
+ await p.locator('.fv-dialog[open] iframe').waitFor();assert.match(await p.locator('.fv-dialog iframe').getAttribute('src'),/filippov-2007\.pdf#page=19/);
+ await p.locator('.fv-dialog a[title="PDF, страница 20"]').click();assert.match(await p.locator('.fv-dialog iframe').getAttribute('src'),/#page=20/);
+ await p.locator('.fv-dialog .fv-close').click();
+ await p.locator('#t4').click();await p.locator('#ticket-code-summary').click();await p.locator('#ticket-code').fill('E3-F5-T:K7');await p.locator('#ticket-code-submit').click();
+ assert.match(p.url(),/ticket=/);
+ const tasks=p.locator('#tickets [data-ticket-entry]');assert.equal(await tasks.count(),3);
+ assert.equal(await tasks.nth(0).locator('.steps').isVisible(),false);
+ await tasks.nth(0).locator('.problem-solution summary').click();await tasks.nth(0).locator('.reveal.all').click();
+ assert.match(await tasks.nth(0).innerText(),/тоже решение и даёт постоянное/);
+ assert.match(await tasks.nth(1).innerText(),/по первому приближению/);
+ await tasks.nth(1).locator('.problem-solution summary').click();await tasks.nth(1).locator('.reveal.all').click();
+ assert.match(await tasks.nth(1).innerText(),/Для окончательного ответа нужен другой метод/);
+ await p.locator('#t3').click();assert.ok(!p.url().includes('ticket='));
+ await p.locator('#t4').click();assert.ok(p.url().includes('ticket='));
+ // Inject one isolated history write failure. No real user progress or account accessed.
+ await p.evaluate(()=>{const original=Storage.prototype.setItem;let fail=true;Storage.prototype.setItem=function(k,v){if(fail&&k==='trainer-ticket-history-v1:diffeq'){fail=false;throw new Error('test quota failure')}return original.call(this,k,v)}});
+ await tasks.nth(0).locator('[data-act=ticket-grade][data-grade="2"]').click();
+ assert.equal(await p.locator('#ticket-storage-error').isVisible(),true);
+ assert.match(await p.locator('#ticket-storage-error').innerText(),/Не удалось/);
+ const progress=await p.evaluate(()=>({history:JSON.parse(localStorage.getItem('trainer-ticket-history-v1:diffeq')),events:JSON.parse(localStorage.getItem('du-learning-v3')),legacy:JSON.parse(localStorage.getItem('du-exam-trainer-v1'))}));
+ assert.equal(Object.keys(progress.history.active.results).length,0);
+ assert.equal(Object.values(progress.events?.events||{}).filter(e=>e.id==='E3'&&e.kind==='attempt').length,0);
+ assert.equal(progress.legacy?.E3,undefined);
+ await tasks.nth(0).locator('[data-act=ticket-grade][data-grade="2"]').click();
+ assert.match(await tasks.nth(0).innerText(),/Сохранено: Самостоятельно/);
+ await tasks.nth(0).locator('[data-act=ticket-undo]').click();
+ assert.equal(await tasks.nth(0).locator('[data-act=ticket-grade][data-grade="2"]').isEnabled(),true);
+ assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),true);
+ assert.deepEqual(errors,[]);
+ console.log('ДУ audit: source, compact solution, formula, ticket URL, grade rollback and undo passed');
+}finally{await b?.close();server.close()}})().catch(e=>{console.error(e);process.exitCode=1});
