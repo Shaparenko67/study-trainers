@@ -23,6 +23,15 @@ for(const subject of Object.keys(cards.banks)){
 }
 assert.ok(prove('matan',f=>f.markers?.length).markers.length);
 assert.equal(prove('diffeq',f=>f.kind==='html').format,'html');
+// The note in K19's statement must not overlap a second editable field.
+{
+ const {parsed,field}=fixture('diffeq',f=>f.label==='Формулировка · HTML'&&f.value.includes('Равносильное условие'));
+ const card=parsed.find(c=>c.fields.includes(field));
+ assert.equal(card.fields.filter(f=>f.label==='Сноски · HTML').length,1);
+ assert.ok(card.fields.find(f=>f.label==='Сноски · HTML').value.includes('Теорема 16'));
+ assert.equal(prove('diffeq',f=>f.label==='Формулировка · HTML'&&f.value.includes('Равносильное условие')).format,'html');
+}
+
 assert.equal(prove('diffeq',f=>f.value.includes('${')).format,'raw');
 {
  const {source,base,field}=fixture('matan',f=>f.label==='Название');
