@@ -1,6 +1,6 @@
-// Run: CHROMIUM=/path/to/chromium node tests/scilab-variant-browser.test.cjs
+// Run: CHROMIUM=/path/to/chromium KATEX_DIST=/path/to/katex-0.16.9/dist node tests/scilab-variant-browser.test.cjs
 // Exercises the actual /study-trainers/session/ projection of this revision, in isolated browser contexts.
-const assert=require("node:assert/strict"),http=require("node:http"),path=require("node:path"),fs=require("node:fs"),os=require("node:os"),cp=require("node:child_process"),{chromium}=require("playwright");
+const assert=require("node:assert/strict"),http=require("node:http"),path=require("node:path"),fs=require("node:fs"),os=require("node:os"),cp=require("node:child_process"),crypto=require("node:crypto"),{chromium}=require("playwright");
 const repo=path.resolve(__dirname,".."),temp=fs.mkdtempSync(path.join(os.tmpdir(),"scilab-preview-"));
 const site=path.join(temp,"site"),session=path.join(site,"study-trainers","session");
 fs.mkdirSync(session,{recursive:true});
@@ -17,12 +17,26 @@ if(process.env.SCILAB_CORE_REVISION){
 // Overlay our working files as well, so it can also prove a patch before committing it.
 for(const name of ["index.html","scilab/index.html"])fs.copyFileSync(path.join(repo,name),path.join(session,name));
 cp.execFileSync("node",["tools/build-live-trainers.cjs",session,revision],{cwd:repo,stdio:"inherit"});
+// Serve the same pinned local KaTeX dist supplied by Pages/local-preview.
+const vendor=path.join(session,"shared/vendor/katex-0.16.9");
+if(!fs.existsSync(path.join(vendor,"katex.min.js"))){
+  let dist=process.env.KATEX_DIST;
+  if(!dist){
+    const cached=path.join(process.env.XDG_CACHE_HOME||path.join(os.homedir(),".cache"),"study-trainers-local/vendor/katex-0.16.9.tgz");
+    if(fs.existsSync(cached)&&crypto.createHash("sha256").update(fs.readFileSync(cached)).digest("hex")==="a0ccc017a6bff9e9dbc014b324e5203c52df16aeff105d971e916ce65b552733"){
+      cp.execFileSync("tar",["-xzf",cached,"-C",temp,"package/dist"]);dist=path.join(temp,"package/dist");
+    }
+  }
+  assert.ok(dist&&fs.existsSync(path.join(dist,"contrib/auto-render.min.js")),"Pinned KaTeX 0.16.9 missing; set KATEX_DIST");
+  fs.mkdirSync(path.dirname(vendor),{recursive:true});fs.cpSync(dist,vendor,{recursive:true});
+}
+assert.ok(fs.existsSync(path.join(vendor,"fonts/KaTeX_Main-Regular.woff2")),"Pinned KaTeX fonts missing");
 const server=http.createServer((req,res)=>{
  try{
   let file=path.resolve(site,decodeURIComponent(new URL(req.url,"http://127.0.0.1").pathname).replace(/^\//,""));
   if(!file.startsWith(site+"/")||!fs.existsSync(file)){res.writeHead(404);res.end();return}
   if(fs.statSync(file).isDirectory())file=path.join(file,"index.html");
-  res.setHeader("content-type",({".js":"application/javascript",".html":"text/html",".css":"text/css",".json":"application/json"}[path.extname(file)]||"application/octet-stream"));res.end(fs.readFileSync(file));
+  res.setHeader("content-type",({".js":"application/javascript",".html":"text/html",".css":"text/css",".json":"application/json",".woff2":"font/woff2",".woff":"font/woff"}[path.extname(file)]||"application/octet-stream"));res.end(fs.readFileSync(file));
  }catch{res.writeHead(404);res.end()}
 });
 (async()=>{
@@ -31,14 +45,14 @@ const server=http.createServer((req,res)=>{
   await new Promise(r=>server.listen(0,"127.0.0.1",r));
   const root="http://127.0.0.1:"+server.address().port+"/study-trainers/session/";
   browser=await chromium.launch({executablePath:process.env.CHROMIUM||undefined,headless:true,args:["--no-sandbox","--disable-dev-shm-usage"]});
-  const errors=[],context=await browser.newContext({viewport:{width:1280,height:800}}),p=await context.newPage();
+  const errors=[],mathRequests=[],context=await browser.newContext({viewport:{width:1280,height:800}}),p=await context.newPage();
   const KEY="scilab-exam-trainer-v1",JOURNAL="trainers-journal-v1";
   await context.addInitScript(({key,journal})=>{
     if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({th:{"В1":"ok","В2":"bad"},tk:{G2:"bad"},legacyMetadata:{version:"keep",unknown:[1,2,3]}}));
     if(!localStorage.getItem(journal))localStorage.setItem(journal,JSON.stringify({notes:{old:{scope:"scilab:task:G2",text:"Старая ошибка",time:1700000000000,closed:false}},drafts:{"scilab:task:G2":"Старый черновик"}}));
   },{key:KEY,journal:JOURNAL});
   await context.grantPermissions(["clipboard-read","clipboard-write"]);
-  p.on("pageerror",e=>errors.push(e.message));p.on("dialog",d=>d.accept());
+  p.on("pageerror",e=>errors.push(e.message));p.on("dialog",d=>d.accept());p.on("request",r=>{if(/katex/i.test(r.url()))mathRequests.push(r.url())});
   const ready=async page=>page.waitForFunction(()=>window.TrainerView?.ready===true);
   const settle=()=>p.waitForTimeout(100);
   const headings=()=>p.locator("#ticket .card h3").allTextContents();
@@ -51,6 +65,10 @@ const server=http.createServer((req,res)=>{
   const selected=()=>p.locator("[role=tab][aria-selected=true]").getAttribute("id");
   await p.goto(root,{waitUntil:"domcontentloaded"});assert.match(await p.getByRole("link",{name:/МОТС/}).innerText(),/53 задачи/);
   await p.getByRole("link",{name:/Scilab и Xcos/}).click();await ready(p);
+  assert.equal(await p.evaluate(()=>window.katex?.version),"0.16.9");
+  assert.ok(mathRequests.some(url=>url.includes("/shared/vendor/katex-0.16.9/katex.min.js")));assert.ok(mathRequests.every(url=>url.startsWith(root+"shared/vendor/katex-0.16.9/")));
+  assert.deepEqual(await p.locator("#scilab-tabs [role=tab]").evaluateAll(es=>es.map(e=>[e.id,e.dataset.trainerTab,e.getAttribute("aria-controls")])),[["t1","theory","p1"],["t2","practice","p2"],["t4","variants","p4"],["t3","reference","p3"]]);
+  await p.locator("#t1").focus();await p.keyboard.press("ArrowRight");assert.equal(await selected(),"t2");assert.equal(await p.locator("#t2").getAttribute("tabindex"),"0");await p.keyboard.press("ArrowLeft");assert.equal(await selected(),"t1");
   // Legacy binary marks keep their meaning and metadata; opening never rewrites them.
   const th=p.locator("#thcard"),tk=p.locator("#tkcard");
   assert.equal(await grade(th,"ok"),"true");assert.equal(await grade(th,"bad"),"false");
@@ -61,7 +79,7 @@ const server=http.createServer((req,res)=>{
   await p.reload({waitUntil:"domcontentloaded"});await ready(p);assert.equal(await grade(th,"help"),"true");
   await th.locator("[data-undo-grade]").click();assert.equal(await grade(th,"ok"),"true");assert.equal((await canonical(p)).th["В2"],"bad");
   await th.locator("[data-r=help]").click();
-  await p.locator("#t2").click();await p.getByRole("button",{name:/^G2 ·/}).click();assert.equal(await grade(tk,"bad"),"true");
+  await p.locator("#t2").click();await p.getByRole("button",{name:/^G2 ·/}).click();assert.equal(await grade(tk,"bad"),"true");assert.ok(await tk.locator(".katex").count()>0);
   assert.equal(await tk.locator("textarea").isVisible(),false);await tk.getByText(/^Журнал ошибок/).first().click();assert.equal(await tk.locator("textarea").inputValue(),"Старый черновик");assert.match(await tk.innerText(),/Старая ошибка/);
   await tk.locator("textarea").fill("Новый черновик");await tk.getByText(/^Журнал ошибок/).first().click();assert.equal(await tk.locator("textarea").isVisible(),false);
   await tk.locator("[data-copy-section=condition] .theorem-copy").click();await tk.locator("[data-copy-section=condition] [data-copy-state=ok]").waitFor();assert.equal(await grade(tk,"bad"),"true");
@@ -102,6 +120,12 @@ const server=http.createServer((req,res)=>{
   const later=(await canonical(p)).assessmentRevisionV1["th:В1"];assert.notEqual(later,before);
   await p.locator("#t4").click();await p.locator("#tq [data-undo-grade]").click();assert.equal(await grade(p.locator("#tq"),"help"),"false");assert.equal((await canonical(p)).th["В1"],"help");assert.equal((await canonical(p)).assessmentRevisionV1["th:В1"],later);
   assert.deepEqual((await canonical(p)).legacyMetadata,{version:"keep",unknown:[1,2,3]});
+  // Another real tab writes the same grade. Undo from the stale ordinary card must not remove it.
+  await p.locator("#t1").click();await p.getByRole("button",{name:/^В1 ·/}).click();await th.locator("[data-r=help]").click();
+  const stale=(await canonical(p)).assessmentRevisionV1["th:В1"];
+  const q=await context.newPage();q.on("pageerror",e=>errors.push(e.message));await q.goto(root+"scilab/",{waitUntil:"domcontentloaded"});await ready(q);await q.locator("#t1").click();await q.getByRole("button",{name:/^В1 ·/}).click();await q.locator("#thcard [data-r=help]").click();
+  const latest=(await canonical(q)).assessmentRevisionV1["th:В1"];assert.notEqual(stale,latest);
+  await th.locator("[data-undo-grade]").click();assert.equal((await canonical(p)).assessmentRevisionV1["th:В1"],latest);assert.equal((await canonical(p)).th["В1"],"help");await q.close();
   await p.goto(root+"scilab/?ticket=INVALID",{waitUntil:"domcontentloaded"});await ready(p);assert.equal(await p.locator("#ticket-code-error").isVisible(),true);assert.deepEqual(await headings(),[]);
   assert.deepEqual(errors,[]);console.log("Scilab ticket lifecycle: desktop+390px mobile, refresh, link, grading, reveal, validation, history and back/forward passed");
  }finally{await browser?.close();server.close();fs.rmSync(temp,{recursive:true,force:true})}
