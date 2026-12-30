@@ -21,5 +21,15 @@ for(const id of [1,7,13,20,25,30,36,41,47,52,59,61,62,69,75,76,83,84,85,89,94,95
  assert.match(payload['text/plain'],/Схема \(ветви и узлы/,String(id));assert.match(payload['text/html'],/data:image\/png;base64,/,String(id));
 }
 await page.goto(base+'?ticket=N9');const variant=page.locator('#mcard-78');await variant.waitFor();const vc=await copy(variant,'condition');assert.equal(vc['text/plain'],condition['text/plain']);await copy(variant,'answer');await copy(variant,'solution');assert.equal(await variant.locator('[data-trainer-fold=answer]').evaluate(n=>n.open),false);assert.equal(await variant.locator('[data-trainer-fold=solution]').evaluate(n=>n.open),false);assert.equal(await page.evaluate(()=>localStorage.getItem('ee-exam-trainer-v1')),before);
+assert.equal(await variant.locator('.trainer-clipboard-button').count(),4);
+assert.equal(await variant.locator('details[data-trainer-journal]').evaluate(n=>n.open),false);
+assert.deepEqual(await variant.locator('[data-assessment-grade]').allTextContents(),['Повторить','С подсказкой','Самостоятельно']);
+if(process.env.EE_SCREENSHOT_DIR){await page.locator('#ee-variant-header').screenshot({path:process.env.EE_SCREENSHOT_DIR+'/ee-template-variant-mobile.png'});await variant.screenshot({path:process.env.EE_SCREENSHOT_DIR+'/ee-template-card-mobile.png'})}
+await variant.locator('.fields input').fill('5.000');await variant.locator('[data-ticket-check]').click();
+assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('ee-exam-trainer-v1'))['78']),'guided');
+await variant.locator('[data-ticket-undo]').click();
+assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('ee-exam-trainer-v1')||'{}')['78']),undefined);
+await page.setViewportSize({width:1250,height:850});
+if(process.env.EE_SCREENSHOT_DIR){await page.locator('#ee-variant-header').screenshot({path:process.env.EE_SCREENSHOT_DIR+'/ee-template-variant-desktop.png'});await variant.screenshot({path:process.env.EE_SCREENSHOT_DIR+'/ee-template-card-desktop.png'})}
 assert.deepEqual(errors,[]);console.log('Electrical clipboard: actual text/plain, HTML with PNG, standalone PNG, symbolic SVG fallback, both card modes, closed panels and unchanged canonical grades.');
 }finally{await b?.close();server.close()}})().catch(e=>{console.error(e);process.exit(1)});
