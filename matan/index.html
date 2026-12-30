@@ -142,7 +142,9 @@ const dl={statement:"Формулировка",idea:"Идея доказател
 function required(t){return mode(t.n)==="proof"&&t.p?["proof"]:["statement"]}
 function stats(k,now=Date.now(),records=study().attempts){let streak=0,level=0,due=0,last=null;for(const a of Object.values(records).filter(a=>a&&a.key===k&&Number.isFinite(a.time)&&[0,1,2].includes(a.grade)).sort((a,b)=>a.time-b.time)){last=a;if(a.grade<2){streak=0;level=a.grade;due=a.time+INTERVALS[0]}else{const spaced=streak===0||a.time>=due;if(spaced){streak++;due=a.time+INTERVALS[Math.min(streak,5)]}level=Math.min(5,streak+1)}}return {level,due,last,ready:!last||due<=now}}
 let lastGradeUndo=null;
-const undoGradeHTML=(kind,id)=>lastGradeUndo?.meta?.kind===kind&&String(lastGradeUndo.meta.id)===String(id)?'<button type="button" class="btn" data-undo-grade>'+TrainerAssessment.undoLabel+'</button>':'';
+// A grade given in a variant is undone there: its result stands next to it.
+const cardUndo=()=>Object.values(ticketStore.view?.results||{}).some(r=>r.attemptId===lastGradeUndo?.meta.attemptId)?null:lastGradeUndo;
+const undoGradeHTML=(kind,id)=>cardUndo()?.meta.kind===kind&&String(lastGradeUndo.meta.id)===String(id)?'<button type="button" class="btn" data-undo-grade>'+TrainerAssessment.undoLabel+'</button>':'';
 function loadCanonical(){
  try{if(progressStore.damaged())return false;const next=progressStore.read(fresh());if(!next.th||!next.p||!next.mode)return false;if(next.revision!==6){next.mode={...fresh().mode,...next.mode,...{"4":"statement","11":"statement","15":"statement","16":"statement","23":"statement","24":"statement","25":"statement","29":"statement","32":"statement","33":"statement"}};next.revision=6}else next.mode={...fresh().mode,...next.mode};S=next;Object.assign(study().drafts,Object.fromEntries(unsavedDrafts));return true}catch{return false}
 }
@@ -160,29 +162,28 @@ const gradeStore=TrainerGradeStore.create({
   setGradeSlice(scope,value);if(!writeCanonical()){setGradeSlice(scope,before);return false}unsavedDrafts.clear();return true;
  }
 });
-function record(kind,id,d,g,used){
+// `old` is the receipt of the attempt this one replaces, in the same single write; undo then returns to the state before both.
+function record(kind,id,d,g,used,old){
  const scope=kind+':'+id;
- let before;try{before=gradeStore.snapshot(scope)}catch{return false}
- used=TrainerAssessment.manualHints(g,used);
+ let expected;try{expected=old?.after??gradeStore.snapshot(scope)}catch{return false}
+ const before=old?.before??expected;used=TrainerAssessment.manualHints(g,used);
  const attemptId=uid(),entry={key:kf(kind,id,d),time:Date.now(),grade:g,hints:used},attempts={...before.attempts,[attemptId]:entry};
  const ds=kind==='p'?['problem']:required(T.find(t=>t.n===+id)),mark=ds.every(dim=>stats(kf(kind,id,dim),entry.time,attempts).last?.grade===2)?'ok':'bad';
- const previousUndo=lastGradeUndo?{...lastGradeUndo,meta:{...lastGradeUndo.meta,previousUndo:null}}:null;
- const receipt=gradeStore.commit(scope,{mark,attempts},{expected:before,meta:{kind,id,d,attemptId,entry,grade:g,previousUndo}});
+ const previousUndo=old?old.meta.previousUndo:lastGradeUndo?{...lastGradeUndo,meta:{...lastGradeUndo.meta,previousUndo:null}}:null;
+ const receipt=gradeStore.commit(scope,{mark,attempts},{expected,meta:{kind,id,d,attemptId,entry,grade:g,previousUndo}});
  if(!receipt)return false;
- lastGradeUndo=receipt;progress();return receipt;
+ lastGradeUndo={...receipt,before};progress();return lastGradeUndo;
 }
 function removeCanonicalGrade(receipt=lastGradeUndo){if(!receipt||!gradeStore.undo(receipt))return false;lastGradeUndo=null;progress();return receipt}
 function rollbackCanonicalGrade(receipt){if(!gradeStore.rollback(receipt))return false;lastGradeUndo=receipt.meta.previousUndo||null;progress();return true}
 function rollbackCanonicalUndo(receipt){if(!receipt||!gradeStore.commit(receipt.key,receipt.after,{expected:receipt.before,meta:receipt.meta}))return false;lastGradeUndo=receipt;progress();return true}
-function undoMatanGrade(){const receipt=removeCanonicalGrade();if(!receipt)return false;const {kind,id,d}=receipt.meta,k=kf(kind,id,d);graded.delete(k);openReceipts.delete(k);renderThMap();renderPMap();redrawKeepingJournal();return true}
+function undoMatanGrade(){const receipt=cardUndo()&&removeCanonicalGrade();if(!receipt)return false;const {kind,id,d}=receipt.meta,k=kf(kind,id,d);graded.delete(k);openReceipts.delete(k);renderThMap();renderPMap();redrawKeepingJournal();return true}
 // While a card stays open, another grade replaces the one given since it was opened; a new attempt needs a new opening.
 const openReceipts=new Map(),openGrade=k=>graded.has(k)?openReceipts.get(k):undefined;
 const gradeError=k=>openGrade(k)?"Не удалось изменить оценку: состояние изменилось или хранилище недоступно. Открой задание заново.":"Не удалось сохранить оценку. Повтори попытку.";
 function rateCard(kind,id,d,g,used){
- const k=kf(kind,id,d),old=openGrade(k);
- if(old&&!removeCanonicalGrade(old))return false;
- const receipt=record(kind,id,d,g,used);
- if(!receipt){if(old)rollbackCanonicalUndo(old);return false}
+ const k=kf(kind,id,d),receipt=record(kind,id,d,g,used,openGrade(k));
+ if(!receipt)return false;
  graded.add(k);openReceipts.set(k,receipt);return true;
 }
 

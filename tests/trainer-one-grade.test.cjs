@@ -1,7 +1,7 @@
 // Ordinary cards: one attempt per opening, and undo returns the previous grade.
 // Runs the grade functions cut from the real pages on a fake storage and clock, without a browser.
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const TrainerGradeStore=require('../shared/trainer-grade-store.js'),TrainerAssessment=require('../shared/trainer-assessment.js'),TrainerShared=require('../shared/study.js');
+const TrainerGradeStore=require('../shared/trainer-grade-store.js'),TrainerAssessment=require('../shared/trainer-assessment.js'),TrainerShared=require('../shared/study.js'),TrainerStorage=require('../shared/storage.js');
 const TrainerDiffeqStorage=require('../diffeq/grade-storage.js');
 const DAY=86400000;
 const page=name=>fs.readFileSync(path.join(__dirname,'..',name,'index.html'),'utf8').replace(/\r\n/g,'\n');
@@ -14,30 +14,31 @@ function environment(){
 }
 function matan(env){
  const {trainerStorage,Date}=env;
- return run({TrainerGradeStore,TrainerAssessment,TrainerShared,trainerStorage,Date},`
+ const ticketStore={view:null},progressStore=TrainerStorage.guarded('matan',{env:{localStorage:trainerStorage}});
+ return run({TrainerGradeStore,TrainerAssessment,TrainerShared,trainerStorage,progressStore,ticketStore,Date},`
   const KEY='matan',T=[],mode=()=>'proof',fresh=()=>({revision:6,th:{},p:{},mode:{}}),progress=()=>{},renderThMap=progress,renderPMap=progress,redrawKeepingJournal=progress;
   let S=fresh(),graded=new Set();${cut(page('matan'),'const INTERVALS=TrainerShared.intervals;','function chunks(')}
   const key='p:A1:problem';
   return {open(){graded=new Set()},grade:(g,hints=0)=>Boolean(rateCard('p','A1','problem',g,hints)),undo:undoMatanGrade,
    attempts:()=>Object.values(study().attempts).filter(a=>a.key===key).map(a=>[a.grade,a.hints]),
+   inVariant(){ticketStore.view={results:{x:{attemptId:lastGradeUndo.meta.attemptId}}}},offersUndo:()=>undoGradeHTML('p','A1')!=='',
    plan(){const {level,due,last}=stats(key);return {level,due,last:last&&[last.grade,last.time],mark:S.p.A1}},
    otherTab(){const next=JSON.parse(trainerStorage.getItem(KEY));next.study.attempts.other={key,time:Date.now()+1,grade:0,hints:0};next.p.A1='bad';trainerStorage.setItem(KEY,JSON.stringify(next))}};`);
 }
 function diffeq(env){
  const {trainerStorage,Date}=env,source=page('diffeq'),data={events:{}},markers={};let n=0;
  const gradeStore=TrainerGradeStore.create(TrainerDiffeqStorage.create({storage:trainerStorage,eventKey:'events',markerKey:'marks',data,markers,same:TrainerGradeStore.same}));
- return run({TrainerAssessment,TrainerShared,gradeStore,trainerStorage,Date,data,markers,uid:()=>'e'+(++n)},`
+ return run({TrainerAssessment,TrainerShared,TrainerStorage,gradeStore,trainerStorage,Date,data,markers,uid:()=>'e'+(++n)},`
   const grid=()=>{},refreshDashboard=grid;let given=null;
-  ${cut(source,'let lastGradeUndo=null;','const dimensions=')}${cut(source,'const intervals=TrainerShared.intervals','function theoremDim(')}
+  ${cut(source,'let lastGradeUndo=null;','function theoremDim(')}
   const all=()=>history('B1','attempt');
   return {open(){given=null},undo(){const ok=undoDUGrade('B1');if(ok)given=null;return ok},
-   grade(g,hints=0){const receipt=rateCard(given,'B1',{dim:'problem',grade:g,hints:TrainerAssessment.manualHints(g,hints),mode:'practice'},{after:['err','help','clean'][g]});if(receipt)given=receipt;return Boolean(receipt)},
+   grade(g,hints=0){const receipt=rememberGrade('B1',{dim:'problem',grade:g,hints:TrainerAssessment.manualHints(g,hints),mode:'practice'},{after:['err','help','clean'][g]},given);if(receipt)given=receipt;return Boolean(receipt)},
    attempts:()=>all().map(a=>[a.grade,a.hints]),
    plan(){const {stage,due,streak,delayed,last}=stats('B1','problem');return {stage,due,streak,delayed,last:last&&[last.grade,last.time],mark:markers.B1}},
    otherTab(){const next=JSON.parse(trainerStorage.getItem('events'));next.events.other={key:'other',kind:'attempt',id:'B1',time:Date.now()+1,dim:'problem',grade:0,hints:0,mode:'practice'};trainerStorage.setItem('events',JSON.stringify(next))}};`);
 }
-// The write that fails is the first one after the replaced attempt has been taken back.
-for(const [name,create,failAt] of [['matan',matan,2],['diffeq',diffeq,3]]){
+for(const [name,create,writes] of [['matan',matan,1],['diffeq',diffeq,2]]){
  test(name+': only the last grade of an opening counts for repetition',()=>{
   const env=environment(),card=create(env),plain=environment(),reference=create(plain);
   for(const [day,grades] of [[1,[0,1,2]],[3,[2,0,2]],[8,[1,2]],[20,[2,1]],[21,[0,2]]]){
@@ -67,16 +68,22 @@ for(const [name,create,failAt] of [['matan',matan,2],['diffeq',diffeq,3]]){
   const env=environment(),card=create(env);env.time=DAY;
   assert.equal(card.grade(1),true);card.open();env.time=2*DAY;const first=env.saved();
   assert.equal(card.grade(2),true);const saved=env.saved();
-  env.failAt=failAt;assert.equal(card.grade(0),false);assert.equal(env.failAt,0);assert.deepEqual(env.saved(),saved);
+  for(let n=1;n<=writes;n++){env.failAt=n;assert.equal(card.grade(0),false);assert.equal(env.failAt,0);assert.deepEqual(env.saved(),saved)}
   assert.equal(card.grade(0),true);assert.deepEqual(card.attempts().map(a=>a[0]),[1,0]);
-  env.failAt=failAt;assert.equal(card.grade(2),false);assert.equal(card.undo(),true);assert.deepEqual(env.saved(),first);
+  env.failAt=writes;assert.equal(card.grade(2),false);assert.equal(card.undo(),true);assert.deepEqual(env.saved(),first);
  });
 }
+test('matan: a grade given in a variant is not undone from the ordinary card',()=>{
+ const env=environment(),card=matan(env);
+ card.grade(2);assert.equal(card.offersUndo(),true);card.inVariant();const saved=env.saved();
+ assert.equal(card.offersUndo(),false);assert.equal(card.undo(),false);assert.deepEqual(env.saved(),saved);
+});
 function electrical(env){
  const source=page('electrical');
- return run({TrainerGradeStore,TrainerShared,trainerStorage:env.trainerStorage},`
+ const eventsKey='__gradeEvents',progressStore=TrainerStorage.guarded('ee',{valid:TrainerStorage.shape(eventsKey),env:{localStorage:env.trainerStorage}});
+ return run({TrainerGradeStore,TrainerShared,eventsKey,progressStore},`
   const key='ee',t={id:19},stats=()=>{},tiles=stats;let progress={},storage=true;
-  ${cut(source,"const eventsKey='__gradeEvents';",'function stats(){')}${cut(source,'let refreshPracticeGrade=()=>{};','function resetFieldMarks(')}
+  ${cut(source,'function readProgress(){','function stats(){')}${cut(source,'let refreshPracticeGrade=()=>{};','function resetFieldMarks(')}
   readProgress();refreshGrades();
   return {grade:(status,explicit=true)=>Boolean(markPractice(t,status,explicit)),canUndo:()=>canUndoPractice(t),
    undo(){const ok=canUndoPractice(t)&&rollbackGrade(practiceUndo);if(ok)practiceUndo=null;return ok}};`);
