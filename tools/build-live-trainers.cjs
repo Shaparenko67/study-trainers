@@ -45,6 +45,8 @@ for(const subject of Object.keys(sandbox.window.StudyCards.banks)){
   if(/<\/script\b/i.test(bank))throw Error(subject+': escape closing script tags inside bank literals before embedding');
   const tags=[...publishedIndex.matchAll(/<script\b[^>]*>\s*<\/script\s*>/gi)].filter(m=>/\bsrc\s*=\s*["'](?:\.\/)?bank\.js(?:\?[^"']*)?["']/i.test(m[0]));
   if(tags.length!==1||/\b(?:async|defer|type)\s*(?:=|\s|>)/i.test(tags[0][0]))throw Error(subject+': expected one classic bank.js script');
+  const adapterTags=[...publishedIndex.matchAll(/<script\b([^>]*)>[\s\S]*?<\/script\s*>/gi)].filter(m=>/\bdata-trainer-adapter(?:\s|=|$)/i.test(m[1]));
+  if(adapterTags.length!==1||tags[0].index>=adapterTags[0].index)throw Error(subject+': bank.js must precede data-trainer-adapter');
   result=publishedIndex.slice(0,tags[0].index)+publishedIndex.slice(tags[0].index+tags[0][0].length);
  }
  const fallback='window.TrainerLive ||= {prepare:async()=>{},value:(_,v)=>v,marker:(_,__,v)=>v,raw:()=>String.raw};';

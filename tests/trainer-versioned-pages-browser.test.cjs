@@ -102,8 +102,10 @@ const server=http.createServer((req,res)=>{
   assert.deepEqual(fs.readFileSync(path.join(session,'shared',themeName)),oldTheme,'historical 12-digit theme retained');
   console.log('Verified '+staticCount+' fingerprinted references and '+rawCount+' exact historical raw assets');
   // Simulate compatible data-only change without committing or contacting remote service.
-  const raw=git('show',revision+':matan/index.html').toString('utf8'),sandbox={window:{},console};
+  const sandbox={window:{},console};
   vm.runInNewContext(fs.readFileSync(path.join(repo,'shared/cards.js'),'utf8'),sandbox);
+  const sourcePaths=Object.fromEntries(subjects.map(subject=>[subject,sandbox.window.StudyCards.sourcePath(subject,git('show',revision+':'+subject+'/index.html').toString('utf8'))]));
+  const raw=git('show',revision+':'+sourcePaths.matan).toString('utf8');
   const cards=sandbox.window.StudyCards.scan(raw,'matan'),field=cards.find(c=>c.key==='A1').fields.find(f=>f.label==='Название');
   const changedTitle=field.value+' — контроль манифеста';
   const edited=sandbox.window.StudyCards.patch(raw,'matan',cards,new Map([[field,changedTitle]]));
@@ -120,9 +122,9 @@ const server=http.createServer((req,res)=>{
         if(corruptManifest&&u.pathname.endsWith('trainer-live.'+revision+'.json'))return r.fulfill({contentType:'application/json',body:'{"subject":"matan","revision":"wrong"}'});
         return r.continue();
       }
-      if(u.hostname==='raw.githubusercontent.com'&&u.pathname.endsWith('/matan/index.html'))return r.fulfill({body:edited,contentType:'text/plain',headers:{'access-control-allow-origin':'*'}});
-      if(u.hostname==='raw.githubusercontent.com'&&subjects.some(s=>u.pathname.endsWith('/'+s+'/index.html'))){
-        const subject=subjects.find(s=>u.pathname.endsWith('/'+s+'/index.html'));return r.fulfill({body:git('show',revision+':'+subject+'/index.html').toString(),contentType:'text/plain',headers:{'access-control-allow-origin':'*'}});
+      if(u.hostname==='raw.githubusercontent.com'&&u.pathname.endsWith('/'+sourcePaths.matan))return r.fulfill({body:edited,contentType:'text/plain',headers:{'access-control-allow-origin':'*'}});
+      if(u.hostname==='raw.githubusercontent.com'&&subjects.some(s=>u.pathname.endsWith('/'+s+'/index.html')||u.pathname.endsWith('/'+sourcePaths[s]))){
+        const subject=subjects.find(s=>u.pathname.endsWith('/'+s+'/index.html')||u.pathname.endsWith('/'+sourcePaths[s]));const requested=u.pathname.endsWith('/'+sourcePaths[subject])?sourcePaths[subject]:subject+'/index.html';return r.fulfill({body:git('show',revision+':'+requested).toString(),contentType:'text/plain',headers:{'access-control-allow-origin':'*'}});
       }
       const k=u.pathname.includes('/katex@0.16.9/dist/')?u.pathname.split('/katex@0.16.9/dist/')[1]:u.pathname.includes('/ajax/libs/KaTeX/0.16.9/')?u.pathname.split('/ajax/libs/KaTeX/0.16.9/')[1]:null;
       if(k){const f=path.join(vendor,k);if(fs.existsSync(f)&&fs.statSync(f).isFile())return r.fulfill({path:f,contentType:MIME[path.extname(f)]||'application/octet-stream'});}

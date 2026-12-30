@@ -12,10 +12,20 @@ function manifest(source,subject){
  const list=TrainerLiveData.inspect(source,subject).list;
  return list.map(f=>[f.key,f.label,f.kind,f.format,f.value,f.val,f.markers?.map(m=>[m.marker,m.value]),f.attr?.value]);
 }
+function bankRecords(source,subject){
+ const records=[];
+ StudyCards.scan(source,subject,{onBankItem:({bank,start,end})=>records.push([bank,source.slice(start,end)])});
+ return records;
+}
 function verifyMigration(subject,oldSource,newSource){
  const before=manifest(oldSource,subject),after=manifest(newSource,subject);
  assert.ok(before.length,subject+': previous bank is empty');
  assert.equal(JSON.stringify(after),JSON.stringify(before),subject+': migration changes card fields or drops content; split the migration from content changes');
+ // Editable fields omit IDs, booleans, numeric results, images, routing and
+ // eligibility flags. Compare the complete literal records (including those
+ // metadata atoms) byte-for-byte, allowing only outer formatting/separators.
+ assert.equal(JSON.stringify(bankRecords(newSource,subject)),JSON.stringify(bankRecords(oldSource,subject)),
+  subject+': migration changes bank literal records or metadata; copy records exactly');
 }
 function gitSource(rev,file){
  return cp.execFileSync('git',['show',rev+':'+file],{cwd:root,encoding:'utf8',maxBuffer:5e6});
@@ -31,4 +41,4 @@ function check(base,head){
  }
 }
 if(require.main===module)check(...process.argv.slice(2));
-module.exports=Object.freeze({manifest,verifyMigration,check});
+module.exports=Object.freeze({manifest,bankRecords,verifyMigration,check});
