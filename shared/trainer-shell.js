@@ -38,7 +38,7 @@
         const selected=active?.[0]===b;
         set(b,'aria-selected',String(selected));if(b.tabIndex!==(selected?0:-1))b.tabIndex=selected?0:-1;
         const panel=container.ownerDocument.getElementById(b.getAttribute('aria-controls')||'');
-        if(panel){set(panel,'role','tabpanel');if(selected&&!panel.hasAttribute('aria-labelledby'))panel.setAttribute('aria-labelledby',b.id);}
+        if(panel){set(panel,'role','tabpanel');const shared=buttons.filter(([tab])=>tab.getAttribute('aria-controls')===panel.id).length>1;if(selected&&(shared||!panel.hasAttribute('aria-labelledby')))set(panel,'aria-labelledby',b.id);}
       }
       if(toggle&&active){const role=active[1].role,visible=typeof hasPicker==='function'?hasPicker(role,active[1]):hasPicker.includes(role);toggle.hidden=!visible;
         // The entire toolbar may also be empty off picker tabs.
