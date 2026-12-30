@@ -26,7 +26,7 @@ class Tests(unittest.TestCase):
   def graphql(url,body=None,method=None):
    self.assertEqual(url,cards.API+"/graphql");self.assertEqual(method,"POST")
    inp=body["variables"]["input"];self.assertEqual(inp["expectedHeadOid"],COMMIT)
-   self.assertEqual(inp["branch"],{"repositoryNameWithOwner":cards.REPO,"refName":"refs/heads/"+cards.BRANCH.removeprefix("refs/heads/")})
+   self.assertEqual(inp["branch"],{"repositoryNameWithOwner":cards.REPO,"branchName":cards.BRANCH.removeprefix("refs/heads/")})
    additions=inp["fileChanges"]["additions"];self.assertEqual(len(additions),1)
    self.assertEqual(additions[0]["path"],"matan/bank.js");writes.append(base64.b64decode(additions[0]["contents"]).decode())
    return {"data":{"createCommitOnBranch":{"commit":{"oid":COMMIT}}}}

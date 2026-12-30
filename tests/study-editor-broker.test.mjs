@@ -45,7 +45,7 @@ function fixture(opt={}){
    assert.equal(params.headers.Authorization,"Bearer "+appBearer);assert.equal(params.method,"POST");
    const body=JSON.parse(params.body),input=body.variables.input;
    assert.match(body.query,/createCommitOnBranch/);assert.equal(input.expectedHeadOid,bankCommitSha);
-   assert.deepEqual(input.branch,{repositoryNameWithOwner:"shafed/study-trainers",refName:"refs/heads/main"});
+   assert.deepEqual(input.branch,{repositoryNameWithOwner:"shafed/study-trainers",branchName:"main"});
    assert.equal(input.fileChanges.additions.length,1);assert.equal(input.fileChanges.additions[0].path,"matan/bank.js");
    if(opt.rollback)return response({errors:[{type:"STALE_DATA",message:"expected head changed"}]});
    writes.push({content:input.fileChanges.additions[0].contents});

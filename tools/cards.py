@@ -508,7 +508,7 @@ def commit_bank(subject, source_path, revision, content, message):
         raise Conflict("Неверная ревизия источника карточек.")
     request_body={
         "query": "mutation CommitBank($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { oid } } }",
-        "variables":{"input":{"branch":{"repositoryNameWithOwner":REPO,"refName":"refs/heads/"+BRANCH.removeprefix("refs/heads/")},
+        "variables":{"input":{"branch":{"repositoryNameWithOwner":REPO,"branchName":BRANCH.removeprefix("refs/heads/")},
                               "expectedHeadOid":revision,"message":{"headline":message},
                               "fileChanges":{"additions":[{"path":source_path,"contents":base64.b64encode(content.encode("utf-8")).decode()}]}}}}
     result=github_request(API+"/graphql",request_body,method="POST")

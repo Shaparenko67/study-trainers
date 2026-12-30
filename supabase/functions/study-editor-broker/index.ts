@@ -141,7 +141,7 @@ function createBroker({fetcher,config,cardParser,signInstallJWT,loadPrivateKey,c
  async function commitBank(current,next,message,a){
   if(!SHA.test(current.revision||"")||!current.path.endsWith("/bank.js"))fail(409,"Неверная ревизия источника.");
   const token=await installationToken(),bytes=utf8.encode(next);
-  const input={branch:{repositoryNameWithOwner:"shafed/study-trainers",refName:"refs/heads/main"},
+  const input={branch:{repositoryNameWithOwner:"shafed/study-trainers",branchName:"main"},
    expectedHeadOid:current.revision,message:{headline:message},fileChanges:{additions:[{path:current.path,contents:encode64(bytes)}]}};
   // This is the only write; verify the live editor session just beforehand.
   await requireGrant(a);
