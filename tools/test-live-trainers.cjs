@@ -39,6 +39,9 @@ assert.equal(prove('diffeq',f=>f.value.includes('${')).format,'raw');
   const next=source.slice(0,field.start)+JSON.stringify(field.value+bad)+source.slice(field.end);
   assert.throws(()=>live.mapChanges(live.safeManifest(base.list),live.inspect(next,'matan').list));
  }
- assert.notEqual(live.inspect(source.replace('const trainerStorage =','alert(1);const trainerStorage ='),'matan').shape,base.shape);
+ // Test a real non-editable code change in both inline and external layouts.
+ const altered=source.replace(/\bconst\s+T\s*=/,'alert(1);$&');
+ assert.notEqual(altered,source,'fixture must actually mutate the source');
+ assert.notEqual(live.inspect(altered,'matan').shape,base.shape);
 }
 console.log('Live trainer projection: seven banks, proof notes, HTML, raw templates, incompatible code and unsafe markup verified.');

@@ -27,6 +27,7 @@ node tools/audit-trainers.cjs
 node tools/format-trainer-banks.cjs --check
 
 node tools/build-study-editor-broker.mjs --check
+node tools/test-live-trainers.cjs
 PYTHONDONTWRITEBYTECODE=1 python3 tests/card-bank-source.test.py
 
 if [[ "${BANK_MIGRATION_BASE:-}" =~ ^[0-9a-f]{40}$ && "$BANK_MIGRATION_BASE" != "0000000000000000000000000000000000000000" ]]; then
