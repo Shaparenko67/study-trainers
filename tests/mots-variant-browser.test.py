@@ -1,0 +1,202 @@
+#!/usr/bin/env python3
+"""Real browser regression for MOTS ticket codes; uses an isolated headless Chrome profile."""
+import contextlib
+import functools
+import http.server
+import json
+import os
+from pathlib import Path
+import shutil
+import socket
+import subprocess
+import tempfile
+import threading
+import time
+from urllib.request import Request, urlopen
+from urllib.error import URLError
+
+
+ROOT = Path(__file__).resolve().parents[1]
+CHROME = os.environ.get("CHROME_BINARY") or shutil.which("chromium") or shutil.which("google-chrome") or "/opt/helium-browser-bin/chrome"
+DRIVER = os.environ.get("CHROMEDRIVER") or shutil.which("chromedriver") or "/opt/helium-browser-bin/chromedriver"
+HISTORY = "trainer-ticket-history-v1:mots"
+JOURNAL = "trainers-journal-v1"
+
+
+class Handler(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *_):
+        pass
+
+
+def free_port():
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        return sock.getsockname()[1]
+
+
+def run(size):
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Handler, directory=ROOT))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    port = free_port()
+    base = f"http://127.0.0.1:{port}"
+    page = f"http://127.0.0.1:{server.server_port}/mots/"
+
+    def request(method, path, data=None):
+        body = json.dumps(data).encode() if data is not None else None
+        with urlopen(Request(base + path, data=body, method=method, headers={"Content-Type": "application/json"}), timeout=30) as resp:
+            return json.load(resp)["value"]
+
+    try:
+        with tempfile.TemporaryDirectory(prefix="mots-ticket-chrome-") as profile:
+            driver = subprocess.Popen([DRIVER, f"--port={port}", "--allowed-ips=127.0.0.1"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            session = None
+            try:
+                for _ in range(50):
+                    try:
+                        request("GET", "/status")
+                        break
+                    except URLError:
+                        time.sleep(.1)
+                width, height = size
+                result = request("POST", "/session", {"capabilities": {"alwaysMatch": {"browserName": "chrome", "goog:chromeOptions": {"binary": CHROME, "args": ["--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check", "--disable-background-networking", "--no-sandbox", f"--user-data-dir={profile}", f"--window-size={width},{height}"]}, "goog:loggingPrefs":{"browser":"ALL"}}}})
+                session = result["sessionId"]
+                endpoint = "/session/" + session
+                request("POST", endpoint + "/window/rect", {"width":width,"height":height})
+
+                def js(script, *args):
+                    return request("POST", endpoint+"/execute/sync", {"script":script, "args":args})
+
+                def wait(expr):
+                    for _ in range(100):
+                        value = js("return "+expr)
+                        if value:
+                            return value
+                        time.sleep(.1)
+                    raise AssertionError("waiting for "+expr)
+
+                def load(code):
+                    from urllib.parse import quote
+                    request("POST", endpoint+"/url", {"url":page+"?ticket="+quote(code)})
+                    wait("window.TrainerView?.ready && !document.getElementById('exam').hidden")
+
+                def history():
+                    return js("return JSON.parse(localStorage.getItem(arguments[0]))", HISTORY)
+
+                def journal():
+                    return js("return JSON.parse(localStorage.getItem(arguments[0])||'{}')", JOURNAL)
+
+                def code(value):
+                    js("document.querySelector('#ticket-code-disclosure').open=true;document.querySelector('#ticket-code').value=arguments[0];document.querySelector('#ticket-code-form button').click()",value)
+
+                def click(selector):
+                    js("document.querySelector(arguments[0]).click()", selector)
+
+                def entries():
+                    return js("return [...document.querySelectorAll('#paper article')].map(e=>e.dataset.ticketEntry)")
+
+                load("T:T38-T:D1-Z11-Z48")
+                assert entries() == ["statement:Т38","statement:Д1","p:З11","p:З48"]
+                assert js("return innerWidth") <= width+10
+                assert history()["active"]["results"] == {}
+                assert "motsRatings" not in journal()
+                assert js("return !document.querySelector('#ticket-code-disclosure').open && document.querySelector('#finish').disabled && !document.querySelector('#paper .answer[open]')")
+                assert js("return typeof katex==='object' && document.querySelector('#paper .katex')!==null")
+                assert not js("return Boolean(document.querySelector('#paper .katex-error'))")
+                assert js("return document.documentElement.scrollWidth <= innerWidth+1")
+                click("#paper article:nth-child(1) .answer summary")
+                assert js("return document.querySelector('#paper article:nth-child(1) .answer').open")
+                click("#paper article:nth-child(1) [data-score='3']")
+                assert journal()["motsRatings"]["Т38"]==3
+                assert history()["active"]["results"]["statement:Т38"]["grade"]==2
+                assert js("return document.querySelector('#finish').disabled")
+                click("#paper article:nth-child(1) [data-undo-grade]")
+                assert "Т38" not in journal()["motsRatings"]
+                assert history()["active"]["results"]=={}
+                click("#paper article:nth-child(1) [data-score='3']")
+                original_id=history()["active"]["id"]
+                click("#paper article:nth-child(3) .log summary")
+                wait("document.querySelector('#paper article:nth-child(3) .trainer-journal')")
+                js("const t=document.querySelector('#paper article:nth-child(3) textarea');t.value='Тест ошибки';t.dispatchEvent(new Event('input',{bubbles:true}));")
+                click("#paper article:nth-child(3) [data-act='note-save']")
+                assert len([n for n in journal()["notes"].values() if n["scope"]=="mots:З11" and n["text"]=="Тест ошибки"])==1
+
+                request("POST",endpoint+"/refresh",{})
+                wait("window.TrainerView?.ready")
+                assert history()["active"]["id"]==original_id
+                assert history()["active"]["results"]["statement:Т38"]["grade"]==2
+                assert js("return document.querySelector('#paper article:nth-child(1) [data-score=\"3\"]').getAttribute('aria-pressed')==='true'")
+                code("З11-11")
+                assert js("return !document.querySelector('#ticket-code-error').hidden")
+                assert history()["active"]["id"]==original_id
+                code("T:T99")
+                assert js("return !document.querySelector('#ticket-code-error').hidden")
+                assert history()["active"]["id"]==original_id
+
+                code("-".join([f"T:T{i}" for i in range(1,16)]+["Z19"]))
+                assert len(entries())==16 and entries()[-1]=="p:З19"
+                assert history()["active"]["results"]=={}
+                assert any(a["id"]==original_id for a in history()["paused"])
+                code("Т38 Д1, 11 З48")
+                assert history()["active"]["id"]==original_id
+                assert len(entries())==4
+                for i,n in [(2,1),(3,2),(4,3)]:
+                    click(f"#paper article:nth-child({i}) [data-score='{n}']")
+                assert not js("return document.querySelector('#finish').disabled")
+                click("#finish")
+                assert history()["active"] is None
+                assert history()["completed"][-1]["id"]==original_id
+                assert history()["completed"][-1]["finishedAt"]>=history()["completed"][-1]["startedAt"]
+                assert js("return !document.querySelector('#ticket-repeat').hidden")
+                assert js("return document.querySelector('#paper article:nth-child(3) [data-score=\"2\"]').disabled")
+                click("#ticket-repeat")
+                assert history()["active"]["id"]!=original_id
+                assert history()["active"]["results"]=={}
+                click("#paper article:nth-child(1) [data-score='3']")
+                assert history()["active"]["results"]["statement:Т38"]["grade"]==2
+                assert journal()["motsRatings"]["Т38"]==3
+                assert len([n for n in journal()["notes"].values() if n["scope"]=="mots:З11"])==1
+                click("#tabs button:nth-child(1)")
+                js("document.querySelector('#search').value='Т38';document.querySelector('#search').dispatchEvent(new Event('input',{bubbles:true}));")
+                assert js("return document.querySelector('#view [data-score=\"3\"]').getAttribute('aria-pressed')==='true'")
+                click("#tabs button:nth-child(4)")
+                click("#new")
+                assert len(entries())==5 and sum(x.startswith("p:") for x in entries())==3
+                assert history()["active"]["results"]=={} and history()["active"]["source"]=="random"
+                code("T:T37-T:T38-T:T39-T:T40-Z40-Z11-Z48")
+                assert len(entries())==7 and history()["active"]["results"]=={}
+                assert len(history()["completed"])==1
+                # Graph conditions, full inline solution, copying and source links are original cards.
+                code("Z3-T:T20-Z4")
+                assert len(entries())==3
+                assert js("return document.querySelectorAll('#paper article:nth-child(1) canvas').length>=1")
+                click("#paper article:nth-child(1) .answer summary")
+                assert js("return document.querySelector('#paper article:nth-child(1) .answer').open && document.querySelectorAll('#paper article:nth-child(1) .work').length>1 && document.querySelector('#paper article:nth-child(1) .work.result')")
+                assert js("return document.querySelectorAll('#paper article:nth-child(1) [data-copy-title]').length>=2 && document.querySelector('#paper article:nth-child(1) .meta a')")
+                # Browser back/forward resolve actual attempt IDs rather than copying progress.
+                previous_id=history()["active"]["id"]
+                time.sleep(.25)
+                code("T:D13")
+                next_id=history()["active"]["id"]
+                time.sleep(.25)
+                request("POST",endpoint+"/back",{})
+                wait("document.querySelectorAll('#paper article').length===3")
+                assert history()["active"]["id"]==previous_id
+                request("POST",endpoint+"/forward",{})
+                wait("document.querySelectorAll('#paper article').length===1")
+                assert history()["active"]["id"]==next_id
+                print(f"MOTS ticket codes and history verified at {width}×{height}")
+            finally:
+                if session:
+                    with contextlib.suppress(Exception):
+                        request("DELETE","/session/"+session)
+                driver.terminate()
+                with contextlib.suppress(subprocess.TimeoutExpired):
+                    driver.wait(timeout=5)
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+if __name__ == "__main__":
+    for viewport in [(1280,900),(390,844)]:
+        run(viewport)
