@@ -7,7 +7,7 @@ const banks={
  java:'Q JAVA_BASICS QUIZ COURSE_QUIZ',electrical:'BANK REF',scilab:'TH TK CHEAT CODE',glossary:'ITEMS'
 };
 const names={refs:'Источник',extra:'Дополнение',deps:'Что нужно знать',t:'Название',s:'Формулировка',p:'Доказательство',q:'Задание',cond:'Условие',steps:'Решение',title:'Название',source:'Источник',short:'Кратко',prompt:'Вопрос',options:'Ответы',body:'Пояснение',notes:'Сноски',plan:'План',a:'Ответ',desc:'Описание',hint:'Подсказка',answer:'Ответ',proof:'Доказательство',label:'Текст',ref:'Определение',ru:'Перевод'};
-function scan(source,subject){
+function scan(source,subject,{onBankItem}={}){
  const cards=new Map();
  function add(key,label,start,end,value,encode,kind='text'){
   if(!cards.has(key))cards.set(key,{key,fields:[]});
@@ -33,6 +33,7 @@ function scan(source,subject){
     const obj=ch==='{',close=obj?'}':']';pos++;skip();
     let idx=0;
     while(pos<source.length&&source[pos]!==close){
+     const memberStart=pos;
      let prop=idx++;
      if(obj){
       const m=/^(?:"([^"]+)"|'([^']+)'|([\w$]+))\s*:/.exec(source.slice(pos));
@@ -42,6 +43,7 @@ function scan(source,subject){
      let list=path.length?fields:[];
      read([...path,prop],list);
      if(!path.length){
+      onBankItem?.({bank,start:memberStart,end:pos});
       let id=list.find(f=>f.path.length===1&&['id','n'].includes(f.path[0]))?.value;
       if(bank==='rows')id=list[0]?.value;
       const key=bank==='T'?'№'+id:bank==='PROOF_IDEAS'||bank==='ANSWER_CHECKLIST'?'№'+prop:
