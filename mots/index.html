@@ -100,7 +100,7 @@ summary:has(>.theorem-copy){min-height:30px}
 .ticket-history-count{color:var(--soft);font-size:.9em}.ticket-current{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:12px 0}.ticket-current [hidden]{display:none}
 #ticket-code-error{color:var(--brick)}#ticket-progress{font-size:14px;color:var(--soft)}#finish{margin-bottom:10px}
 #paper .row button[aria-pressed=true]{color:var(--inv);background:var(--ink)}
-</style><link rel="stylesheet" href="../shared/proof-notes.css?v=9"><link rel="stylesheet" href="../shared/trainer-overview.css?v=1"><link rel="stylesheet" href="../shared/trainer-variants.css?v=2"><script src="../shared/trainer-view.js?v=3"></script><link rel="stylesheet" href="../shared/trainer-card.css?v=1"><script src="../shared/trainer-card.js?v=1"></script></head>
+</style><link rel="stylesheet" href="../shared/proof-notes.css?v=9"><link rel="stylesheet" href="../shared/trainer-overview.css?v=1"><link rel="stylesheet" href="../shared/trainer-variants.css?v=2"><script src="../shared/trainer-view.js?v=4"></script><link rel="stylesheet" href="../shared/trainer-card.css?v=1"><script src="../shared/trainer-card.js?v=1"></script></head>
 <body><nav class="trainer-nav" data-quiet-sync-success><a href="../">← Все тренажёры</a><a href="../account/">Аккаунт и синхронизация</a></nav>
 <main><h1>Математические основы теории систем</h1>
 <div id="stats" aria-live="polite"></div><progress max="109" value="0" aria-label="Самостоятельно"></progress>
@@ -913,15 +913,24 @@ document.addEventListener('keydown',e=>{
 });
 stats();
 const initialCode=new URLSearchParams(location.search).get('ticket'),savedView=history.state?.trainerViewV2?.view?.extra;
-const initialAttemptId=history.state?.[ticketStateKey];
+const initialAttemptId=history.state?.[ticketStateKey]||savedView?.attemptId;
+const priorAttempt=initialAttemptId&&ticketStore.find(initialAttemptId);
+let requestedCode=null;
+if(initialCode!==null)try{requestedCode=ticketStore.parse(initialCode,{resolveToken:resolveTicketToken}).code}catch{}
+// An explicit different code takes precedence over stale session/history view.
+// A known but deleted history ID is never recreated merely by restoring it.
+const changedCode=initialCode!==null&&Boolean(priorAttempt)&&requestedCode!==priorAttempt.code;
+const preferInitial=initialCode!==null&&(!savedView||savedView.mode!==3||changedCode);
 if(ticketStore.state.active&&!ticketStore.state.viewClosed){ticketStore.setView(ticketStore.state.active);$('ticket-code').value=ticketStore.view.code}
-if(initialCode!==null&&!savedView){
+if(preferInitial){
  mode=3;$('ticket-code').value=initialCode.slice(0,512);
- if(initialAttemptId){ticketStore.restore(initialAttemptId);showAttempt()}
+ if(initialAttemptId&&!changedCode){ticketStore.restore(initialAttemptId);showAttempt()}
  else if(!loadTicketCode(initialCode))ticketStore.setView(null);
  openMode(3);
 }else openMode(0);
 window.TrainerView?.mount({
+ preferInitial,
+ acceptSaved:v=>initialCode===null||(v?.mode===3&&v?.attemptId===initialAttemptId),
  capture:()=>({mode,group:$('group').value,search:$('search').value,
    current:current?.id, menu:$('browse').getAttribute('aria-expanded')==='true',
    opened:[...opened],attemptId:ticketStore.view?.id}),
