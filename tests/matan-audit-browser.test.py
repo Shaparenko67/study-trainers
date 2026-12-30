@@ -30,7 +30,20 @@ def run(page):
     def shot(name, width):
         if screenshots and page.viewport_size['width']==width:
             output=Path(screenshots);output.mkdir(parents=True,exist_ok=True);page.screenshot(path=output/name)
-    page.wait_for_function('()=>window.TrainerView?.ready && !!window.katex', timeout=120000)
+    page.wait_for_function('()=>window.TrainerView?.ready && !!window.katex && !!window.TrainerShell && !!window.TrainerJournal && !!window.TrainerClipboard', timeout=120000)
+    labels=['Повторить','С подсказкой','Самостоятельно']
+    tabs=page.locator('#matan-tabs [data-tab]').all_inner_texts()
+    assert [t.split('\n')[0] for t in tabs]==['Теория','Задачи','Варианты','Повторение','Источники'],tabs
+    def assert_grades(host):
+        assert host.locator('[data-assessment-grade]').all_inner_texts()==labels
+    def read_copy(button, math_expected=True):
+        button.click()
+        page.wait_for_function('()=>!!window.copiedMath')
+        text=page.evaluate('()=>{const t=window.copiedMath;window.copiedMath=null;return t}')
+        assert text and (not math_expected or '$' in text),text
+        return text
+    # Capture real writeText calls without requiring system clipboard permission in headless mode.
+    page.evaluate('()=>{Object.defineProperty(navigator,"clipboard",{configurable:true,value:{writeText:async text=>{window.copiedMath=text}}})}')
     page.locator('[data-th="31"]').click()
     proof = page.locator('#thcard details').filter(has=page.locator('summary', has_text='Доказательство')).first
     proof.locator('summary').click()
@@ -41,7 +54,7 @@ def run(page):
     plain = proof.evaluate("e=>{const c=e.cloneNode(true);c.querySelectorAll('.katex,.proof-note-bank').forEach(n=>n.remove());return c.textContent}")
     assert '$' not in plain and '\\int' not in plain and 'нулю' in plain and 'нул3ю' not in plain, plain[-800:]
     assert proof.get_by_role('button', name='Почему синус и косинус ортогональны при любых частотах').count() == 2
-    shot('matan-d31-sine-proof.png',1366)
+    assert_grades(page.locator('#thcard'));shot('matan-template-theory.png',1366)
     proof.get_by_role('button', name='Почему остаётся только частота m').last.click()
     assert page.get_by_role('dialog').is_visible()
     page.keyboard.press('Escape')
@@ -63,7 +76,33 @@ def run(page):
     assert page.locator('#pcard .problem-answer').get_attribute('open') is None
     assert page.locator('#pcard [data-problem-solution]').get_attribute('open') is None
     assert not page.locator('#pcard .step').first.is_visible()
-    page.locator('#pcard').scroll_into_view_if_needed();shot('matan-compact-practice.png',393)
+    assert_grades(page.locator('#pcard'))
+    assert page.locator('#pcard .compact-journal').get_attribute('open') is None
+    assert not page.locator('#pcard [data-reset-help]').is_visible()
+    condition=read_copy(page.locator('#pcard [data-copy-section] .theorem-copy'))
+    assert 'Исследовать' in condition and 'frac' in condition,condition
+    assert not page.locator('#pcard [data-reset-help]').is_visible()
+    answer=read_copy(page.locator('#pcard .problem-answer .theorem-copy'), math_expected=False)
+    assert 'расходится' in answer or 'сходится' in answer,answer
+    assert page.locator('#pcard [data-reset-help]').is_visible()
+    assert page.locator('#pcard .problem-answer').get_attribute('open') is None
+    assert page.evaluate('()=>!Object.keys(JSON.parse(localStorage.getItem("matan-exam-trainer-2027-v1")||"{}").study?.attempts||{}).length')
+    page.locator('#pcard [data-reset-help]').click()
+    solution=read_copy(page.locator('#pcard [data-problem-solution] .theorem-copy'))
+    assert 'Шаг 1' in solution and 'Шаг 4' in solution,solution
+    assert page.locator('#pcard [data-problem-solution]').get_attribute('open') is None
+    assert page.locator('#pcard [data-reset-help]').is_visible()
+    page.locator('#pcard [data-reset-help]').click()
+    page.locator('#pcard .compact-journal summary').click()
+    page.locator('#pcard .compact-journal textarea').fill('Тест ошибки шаблона')
+    page.locator('#pcard .compact-journal [data-note-save]').click()
+    assert 'Тест ошибки шаблона' in page.locator('#pcard .compact-journal').inner_text()
+    assert '1' in page.locator('#pcard .compact-journal summary').inner_text()
+    page.locator('#pcard .compact-journal [data-note-delete]').click()
+    assert 'Тест ошибки шаблона' not in page.locator('#pcard .compact-journal').inner_text()
+    if page.locator('#pcard .compact-journal').get_attribute('open') is not None:
+        page.locator('#pcard .compact-journal summary').click()
+    page.locator('#pcard').scroll_into_view_if_needed();shot('matan-template-practice.png',393)
     page.locator('#pcard [data-problem-solution] summary').click()
     assert page.locator('#pcard .step').first.is_visible()
     assert page.locator('#pcard .step').count() == 4
@@ -91,8 +130,14 @@ def run(page):
     assert page.locator('#ticket-history-count').inner_text() == '(0)'
     assert page.locator('#ticket-empty').is_visible()
     assert page.locator('#tickets article').count() == 0
+    assert not page.locator('#picker-view-toggle').is_visible()
     page.locator('#newticket').click()
     assert page.locator('#tickets article').count() == 9
+    assert page.locator('#finish-ticket').is_disabled()
+    assert page.get_by_role('button',name='Завершить вариант',exact=True).count()==1
+    assert page.locator('#ticket-finish-bottom').count()==0
+    assert '0' in page.locator('#ticket-status').inner_text() and '9' in page.locator('#ticket-status').inner_text()
+    page.locator('#ticket-header').scroll_into_view_if_needed();shot('matan-template-variant-header.png',1366)
     assert page.locator('#ticket-history-count').inner_text() == '(1)'
     def stored(key):
         return page.evaluate("key=>key.startsWith('trainer-ticket-history')?TrainerVariants.create({slug:'matan',resolveEntry:()=>true,codeFor:es=>es.map(e=>e.id).join('-')}).state:JSON.parse(localStorage.getItem(key))", key)
@@ -111,6 +156,22 @@ def run(page):
     assert page.locator('#tickets article').count() == 2
     assert page.locator('#tickets [data-ticket-solution][open]').count() == 0
     assert not page.locator('#tickets .step').first.is_visible()
+    first=page.locator('#tickets [data-ticket-card="0"]')
+    assert_grades(first)
+    assert first.locator('.compact-journal').get_attribute('open') is None
+    read_copy(first.locator('[data-copy-section] .theorem-copy'))
+    assert not first.locator('[data-reset-help]').is_visible()
+    read_copy(first.locator('details[data-trainer-fold="answer"] .theorem-copy'))
+    assert first.locator('[data-reset-help]').is_visible()
+    assert stored(HISTORY)['active']['results']=={}
+    first.locator('[data-reset-help]').click()
+    solution=read_copy(first.locator('[data-ticket-solution] .theorem-copy'))
+    assert 'Шаг 1' in solution and 'Шаг 5' in solution,solution
+    assert first.locator('[data-ticket-solution]').get_attribute('open') is None
+    assert first.locator('[data-reset-help]').is_visible()
+    assert stored(HISTORY)['active']['results']=={}
+    first.locator('[data-reset-help]').click()
+    first.scroll_into_view_if_needed();shot('matan-template-variant-card.png',393)
     page.locator('#tickets [data-ticket-solution] summary').first.click()
     page.locator('#tickets [data-matan-note-card="36"]').click()
     assert 'ticket' not in parse_qs(urlparse(page.url).query)
@@ -157,6 +218,7 @@ def run(page):
     page.reload(wait_until='domcontentloaded')
     page.wait_for_function('()=>window.TrainerView?.ready',timeout=120000)
     assert page.locator('#review').is_visible()
+    assert not page.locator('#picker-view-toggle').is_visible()
     page.locator('[data-tab="ticket"]').click()
     assert stored(HISTORY)['active']['id'] == fixed_id
     page.locator('#close-ticket').click()
@@ -164,6 +226,23 @@ def run(page):
     page.locator('#ticket-history-summary').click()
     page.locator('[data-ticket-delete]').last.click()
     assert page.locator('#ticket-history-count').inner_text() == '(1)'
+    # Completed variant has one repeat lifecycle action; repeat preserves history and resets cards.
+    page.locator('[data-ticket-resume]').click()
+    assert stored(HISTORY)['active']['id']==fixed_id
+    for i in [0,1]:
+        card = page.locator(f'#tickets [data-ticket-card="{i}"]')
+        if card.locator('[data-reset-help]').is_visible(): card.locator('[data-reset-help]').click()
+        card.locator('[data-ticket-grade="'+str(i)+':2"]').click()
+    assert page.locator('#finish-ticket').is_enabled()
+    page.locator('#finish-ticket').click()
+    assert stored(HISTORY)['completed'][-1]['id']==fixed_id
+    assert page.locator('#ticket-repeat').is_visible()
+    assert page.locator('#finish-ticket').is_hidden()
+    page.locator('#ticket-repeat').click()
+    active=stored(HISTORY)['active']
+    assert active['id']!=fixed_id and active['results']=={}
+    assert page.locator('#tickets [data-ticket-solution][open]').count()==0
+    assert page.locator('#finish-ticket').is_disabled()
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+2')
 
 def main():
@@ -175,6 +254,7 @@ def main():
         if core:=os.environ.get('MATAN_CORE_REF'):
             files=subprocess.check_output(['git','diff','--name-only',rev,core,'--','shared'],cwd=ROOT,text=True).splitlines()
             for path in files:
+                (session/path).parent.mkdir(parents=True,exist_ok=True)
                 (session/path).write_bytes(subprocess.check_output(['git','show',f'{core}:{path}'],cwd=ROOT))
         subprocess.run(['node','tools/build-live-trainers.cjs',str(session),rev],cwd=ROOT,check=True)
         server=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Handler,directory=root))
