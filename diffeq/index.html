@@ -175,7 +175,7 @@ html:not([data-compact-picker]) .compact-picker>summary{display:none}
  html:not([data-compact-picker]) body #tgrid:not(.th-results)> .trainer-topic:nth-child(3){grid-column:3}
  html:not([data-compact-picker]) body #tgrid:not(.th-results)> .trainer-topic:nth-child(4){grid-column:4}
 }
-</style><link rel="stylesheet" href="../shared/trainer-overview.css?v=3"><link rel="stylesheet" href="../shared/trainer-variants.css?v=2"><script src="../shared/trainer-view.js?v=4"></script><style>.trainer-ref-highlight{background-color:color-mix(in srgb,var(--ink) 10%,transparent);border-radius:3px}</style><link rel="stylesheet" href="../shared/trainer-card.css?v=1"><script src="../shared/trainer-card.js?v=1"></script></head>
+</style><link rel="stylesheet" href="../shared/trainer-overview.css?v=3"><link rel="stylesheet" href="../shared/trainer-variants.css?v=2"><script src="../shared/trainer-view.js?v=4"></script><style>.trainer-ref-highlight{background-color:color-mix(in srgb,var(--ink) 10%,transparent);border-radius:3px}</style><link rel="stylesheet" href="../shared/trainer-card.css?v=1"><script src="../shared/trainer-card.js?v=2"></script></head>
 <body><nav class="trainer-nav" data-quiet-sync-success data-close-to-title aria-label="Навигация по тренажёрам"><a href="../">← Все тренажёры</a><a href="../account/">Аккаунт и синхронизация</a></nav>
 <div class="wrap">
 <h1>ДУ: тренажёр к экзамену</h1>
@@ -1502,7 +1502,7 @@ $$y_2=y_1\int\frac{W}{y_1^2}\,dx=x^{k_1}\int x^{-a-2k_1}dx.$$
 <script src="../shared/vendor/katex-0.16.9/katex.min.js"></script>
 <script src="../shared/vendor/katex-0.16.9/contrib/auto-render.min.js"></script>
 <script src="../shared/sync.js?v=2"></script>
-<script src="../shared/study.js?v=5"></script><script src="../shared/theorem-search.js?v=1"></script><script src="../shared/trainer-variants.js?v=2"></script>
+<script src="../shared/study.js?v=5"></script><script src="../shared/theorem-search.js?v=1"></script><script src="../shared/trainer-variants.js?v=3"></script>
 <script>
 (async () => {
 const trainerStorage = window.TrainerSync ?? localStorage;
@@ -1856,14 +1856,13 @@ function problemAnswerMarkup(item){
  const answer=indices.map(i=>'<div class="stage"><h4>'+item.steps[i][0]+'</h4>'+readable(item.steps[i][1])+'</div>').join('');
  return TrainerCard.fold('answer',answer,{className:'ticket-answer problem-answer u-details',bodyClass:'answer'});
 }
-const problemSolutionMarkup=(p,from=0)=>TrainerCard.fold('solution',`<button type="button" class="reveal all" aria-expanded="${from===p.steps.length}">${from===p.steps.length?'Скрыть все шаги':'Показать все шаги'}</button>
-  <ol class="steps">${p.steps.map((s,i)=>`<li class="${i>=from?'hid':''}"><div class="sh"><span class="neutral-heading">${neutralHeading(p,i)}</span><span class="answer-heading">${s[0]}</span></div><button type="button" class="reveal" aria-expanded="${i<from}">${i>=from?'Подсказка':'Скрыть подсказку'}</button><div class="body"><div>${readable(s[1])}</div>${s[2]?'<p class="why">'+s[2]+'</p>':''}</div></li>`).join('')}</ol>`,{className:'u-details problem-solution'});
+const problemSolutionMarkup=p=>TrainerCard.fold('solution',`<ol class="steps">${p.steps.map(s=>`<li><div class="sh"><span class="answer-heading">${s[0]}</span></div><div class="body"><div>${readable(s[1])}</div>${s[2]?'<p class="why">'+s[2]+'</p>':''}</div></li>`).join('')}</ol>`,{className:'u-details problem-solution'});
 const show=n=>{
   const p=ALL.find(q=>q.id===cur[n]),from=0;
   const el=document.getElementById('prob'+n);
   TrainerCard.begin(el,p.id);el.innerHTML=`<div class="ph"><h3>Задача ${p.id}</h3><span>${KIND(p)}</span></div>
   <div class="cond">${p.cond}</div>${problemAnswerMarkup(p)}${problemSolutionMarkup(p,from)}
-  <div class="res"><b>Как получилось?</b><button class="btn" data-r="clean" aria-pressed="${st[p.id]==='clean'}">Без ошибок</button><button class="btn" data-r="err" aria-pressed="${st[p.id]==='err'}">Были ошибки</button></div>`;
+  <div class="res"><b>Как получилось?</b><button class="btn" data-r="clean" aria-pressed="${st[p.id]==='clean'}">${TrainerVariants.labels.grades[2]}</button><button class="btn" data-r="err" aria-pressed="${st[p.id]==='err'}">${TrainerVariants.labels.grades[0]}</button></div>`;
   TrainerCard.end(el);math(el);augmentProblem(el,p);
 };
 function selectSearchedDU(id){
@@ -2026,13 +2025,13 @@ function dictate(target,status,button){TrainerShared.dictate(target,button,statu
 function noteMarkup(id){return '<details class="compact-journal"><summary>Журнал ошибок</summary>'+TrainerShared.journalMarkup(notes(id),{mode:"diffeq"})+'</details>'}
 function noteList(id){return TrainerShared.journalEntries(notes(id),{mode:"diffeq"})}
 function wireNotes(box,id){const el=box.querySelector('.u-notes');if(!el)return;el.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const t=el.querySelector('textarea');if(b.dataset.act==='voice-note'){dictate(t,el.querySelector('.u-voice-status'),b);return}if(b.dataset.act==='note-save'){const text=t.value.trim();if(!text)return;event('note',id,{text});t.value='';}else if(b.dataset.act==='note-close'){if(!confirm('Вы самостоятельно исправили эту ошибку без подсказки?'))return;event('noteClose',id,{noteKey:b.dataset.key});}else if(b.dataset.act==='note-delete'){if(!confirm('Удалить запись?'))return;event('noteDelete',id,{noteKey:b.dataset.key});}else return;el.querySelector('.u-note-list').innerHTML=noteList(id);el.querySelector('h4').textContent=`Журнал ошибок · ${notes(id).filter(n=>!n.closed).length} открытых`;refreshDashboard();});}
-function grading(id){return `<div class="u-grade compact-assessment"><small>Самооценка</small><div class="u-row">${btn('Не получилось','grade','data-grade="0"')}${btn('Частично','grade','data-grade="1"')}${btn('Самостоятельно','grade','data-grade="2"')}${undoGradeHTML(id)}</div><label><input type="checkbox" class="u-confirm"> Я действительно воспроизвёл материал до просмотра эталона</label><p class="u-result" role="status"></p></div>`;}
+function grading(id){return `<div class="u-grade compact-assessment"><small>Самооценка</small><div class="u-row">${btn(TrainerVariants.labels.grades[0],'grade','data-grade="0"')}${btn(TrainerVariants.labels.grades[1],'grade','data-grade="1"')}${btn(TrainerVariants.labels.grades[2],'grade','data-grade="2"')}${undoGradeHTML(id)}</div><label><input type="checkbox" class="u-confirm"> Я действительно воспроизвёл материал до просмотра эталона</label><p class="u-result" role="status"></p></div>`;}
 let mode='learn';
 function showEnhancedT(){
  const t=TH.find(x=>x.id===curT)||TH[0],el=$('prob3');
  const d=theoremDim(t.id),hasProof=d==='proof',exam=mode==='exam';let done=false,unlocked=!exam;
  const reference=details(hasProof?'Доказательство':'Доказательство асимптотической устойчивости',t.proof);
- const assessment='<div class="u-grade compact-assessment trainer-theory-assessment"><b data-theory-level>Закрепление: '+level(t.id)+'/5</b><div class="u-row">'+[['0','Не получилось'],['1','С подсказкой'],['2','Самостоятельно']].map(([v,l])=>btn(l,'simple-grade','data-grade="'+v+'"')).join('')+(exam?'':btn('Новая попытка','simple-retry'))+undoGradeHTML(t.id)+'</div><p class="u-result" role="status">'+dlabel(t.id,d)+'</p></div>';
+ const assessment='<div class="u-grade compact-assessment trainer-theory-assessment"><b data-theory-level>Закрепление: '+level(t.id)+'/5</b><div class="u-row">'+TrainerVariants.labels.grades.map((l,v)=>btn(l,'simple-grade','data-grade="'+v+'"')).join('')+(exam?'':btn('Новая попытка','simple-retry'))+undoGradeHTML(t.id)+'</div><p class="u-result" role="status">'+dlabel(t.id,d)+'</p></div>';
  TrainerCard.begin(el,t.id);el.classList.add('trainer-theory-card');el.innerHTML='<div class="trainer-theory-tag">'+t.id+'</div><h3 class="trainer-theory-heading">'+esc(t.heading)+(t.cardReworked?'<small class="card-reworked" title="Карточка переработана относительно источника">Переработано</small>':'')+'</h3><div class="trainer-theory-source">'+t.src+'</div><div class="enhance u-work">'+(exam?btn('Завершить ответ и открыть проверку','simple-unlock'):'')+'<div id="simpleReference" '+(exam?'hidden':'')+'>'+details('Формулировка',t.f)+reference+(t.idea?details('Идея доказательства',t.idea):'')+assessment+'</div>'+(exam?'<div class="u-row">'+btn('Новая попытка','simple-retry')+'</div>':'')+'</div>'+noteMarkup(t.id);
  TrainerCard.end(el);math(el);wireNotes(el,t.id);
  el.onclick=e=>{
@@ -2093,31 +2092,12 @@ document.addEventListener('click',e=>{
  showK4MatrixProof(e.detail===0);
 });
 function jump(id,dim,scroll=true){const t=TH.find(x=>x.id===id);if(t){curT=id;savePosition('theory',id);mode=dim?'review':'learn';grid();showEnhancedT();select(2);if(scroll)$('prob3').scrollIntoView({block:'start'});return}if(broad.some(q=>q.id===id)){curQ=id;savePosition('broad',id);showBroad();select(4);$('broadCard').scrollIntoView({block:'start'});return}const p=ALL.find(x=>x.id===id);if(p){const n=TAB[p.tr];cur[n]=id;savePosition('p'+n,id);all();select(n-1);$('prob'+n).scrollIntoView({block:'start'});}}
-function wireStepToggles(el){
-  const steps=[...el.querySelectorAll('ol.steps>li')], allBtn=el.querySelector('.reveal.all'), revealed=new Set();
-  const setOpen=(li,open,i,count)=>{
-    if(open&&li.classList.contains('hid')&&count)revealed.add(i);
-    li.classList.toggle('hid',!open);
-    const b=li.querySelector('.reveal');
-    b.setAttribute('aria-expanded',String(open));
-    b.textContent=open?'Скрыть подсказку':'Подсказка';
-  };
-  const syncAll=()=>{
-    const allOpen=steps.every(li=>!li.classList.contains('hid'));
-    allBtn.textContent=allOpen?'Скрыть все шаги':'Показать все шаги';
-    allBtn.setAttribute('aria-expanded',String(allOpen));
-  };
-  steps.forEach((li,i)=>li.querySelector('.reveal').addEventListener('click',()=>{
-    setOpen(li,li.classList.contains('hid'),i,true);
-    syncAll();
-  }));
-  allBtn.addEventListener('click',()=>{
-    const open=steps.some(li=>li.classList.contains('hid'));
-    steps.forEach((li,i)=>setOpen(li,open,i,true));
-    syncAll();
-  });
-  syncAll();
-  return ()=>revealed.size;
+const duHelp=new Map();
+function wireStepToggles(el,key){
+  const button=document.createElement('button');button.type='button';button.className='u-btn';button.textContent='Сбросить просмотр подсказок';button.hidden=true;
+  const panel=el.querySelector('.res,.ticket-assessment');panel?.insertAdjacentElement('afterend',button);
+  const tracker=TrainerCard.watchHelp(el,{seen:duHelp.get(key),onChange:v=>{duHelp.set(key,v);const success=el.querySelector('[data-r=clean]');if(success)success.textContent=TrainerVariants.labels.grades[v?1:2]},resetButton:button});
+  const success=el.querySelector('[data-r=clean]');if(success)success.textContent=TrainerVariants.labels.grades[tracker.seen()?1:2];return ()=>tracker.seen()?1:0;
 }
 const problemTheory = {
   "К16": [
@@ -2139,7 +2119,7 @@ const problemTheory = {
 };
 function label(id){const item=items.find(i=>i.id===id);return item?`${id} · ${item.title}`:id;}
 function links(ids){return ids.length?`<div class="u-row">${ids.map(id=>btn(esc(id),'jump',`data-id="${esc(id)}" title="${esc(label(id).replace(/<[^>]*>/g,''))}"`)).join('')}</div>`:'<p class="mode">Внешние предпосылки перечислены выше.</p>';}
-function augmentProblem(el,p){el.insertAdjacentHTML('beforeend',noteMarkup(p.id));wireNotes(el,p.id);const hintCount=wireStepToggles(el);let recorded=false;el.querySelectorAll('.res [data-r]').forEach(b=>b.addEventListener('click',()=>{if(recorded)return;const hints=hintCount();const grade=b.dataset.r==='clean'?(hints||p.rung===1?1:2):0;if(!rememberGrade(p.id,{dim:'problem',grade,hints},{after:b.dataset.r})){const res=el.querySelector('.res');let out=res.querySelector('[role=status]');if(!out){out=document.createElement('p');out.setAttribute('role','status');res.append(out)}out.textContent='Не удалось сохранить оценку. Повторите попытку.';return;}recorded=true;el.querySelectorAll('.res [data-r]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.r===st[p.id])));['A','B','C','D'].filter(tr=>TAB[tr]===TAB[p.tr]).forEach(ladder);showUndo(el,p.id,'.res');refreshDashboard()}));const n=TAB[p.tr],res=el.querySelector('.res');showUndo(el,p.id,'.res');res.addEventListener('click',e=>{const b=e.target.closest('[data-act="undo-grade"]');if(b)handleUndoDU(b,p.id,()=>{['A','B','C','D'].filter(tr=>TAB[tr]===n).forEach(ladder);show(n)})});const rel=Object.keys(problemTheory).filter(id=>problemTheory[id].includes(p.id)||((p.tr==='C'||p.tr==='F'||p.tr==='D')&&id==='К19'));el.insertAdjacentHTML('beforeend',`<div class="enhance u-related"><h4>Связанная теория</h4>${links([...new Set(rel.concat(p.tr==='A'||p.tr==='B'||p.tr==='E'?['Q21']:['Q18','Q20']))])}</div>`);el.querySelector('.u-related').onclick=e=>{const b=e.target.closest('[data-id]');if(b)jump(b.dataset.id)};}
+function augmentProblem(el,p){el.insertAdjacentHTML('beforeend',noteMarkup(p.id));wireNotes(el,p.id);const hintCount=wireStepToggles(el,"practice:"+p.id);let recorded=false;el.querySelectorAll('.res [data-r]').forEach(b=>b.addEventListener('click',()=>{if(recorded)return;const hints=hintCount();const grade=b.dataset.r==='clean'?(hints||p.rung===1?1:2):0;if(!rememberGrade(p.id,{dim:'problem',grade,hints},{after:b.dataset.r})){const res=el.querySelector('.res');let out=res.querySelector('[role=status]');if(!out){out=document.createElement('p');out.setAttribute('role','status');res.append(out)}out.textContent='Не удалось сохранить оценку. Повторите попытку.';return;}recorded=true;el.querySelectorAll('.res [data-r]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.r===st[p.id])));['A','B','C','D'].filter(tr=>TAB[tr]===TAB[p.tr]).forEach(ladder);showUndo(el,p.id,'.res');refreshDashboard()}));const n=TAB[p.tr],res=el.querySelector('.res');showUndo(el,p.id,'.res');res.addEventListener('click',e=>{const b=e.target.closest('[data-act="undo-grade"]');if(b)handleUndoDU(b,p.id,()=>{['A','B','C','D'].filter(tr=>TAB[tr]===n).forEach(ladder);show(n)})});const rel=Object.keys(problemTheory).filter(id=>problemTheory[id].includes(p.id)||((p.tr==='C'||p.tr==='F'||p.tr==='D')&&id==='К19'));el.insertAdjacentHTML('beforeend',`<div class="enhance u-related"><h4>Связанная теория</h4>${links([...new Set(rel.concat(p.tr==='A'||p.tr==='B'||p.tr==='E'?['Q21']:['Q18','Q20']))])}</div>`);el.querySelector('.u-related').onclick=e=>{const b=e.target.closest('[data-id]');if(b)jump(b.dataset.id)};}
 
 // The shared variant module owns attempt metadata; this adapter resolves DU cards,
  // preserves the established code format, and writes grades to the original learning journal.
@@ -2228,7 +2208,7 @@ function renderTicket(){
   return '<article class="tk" data-ticket-entry="'+i+'"><h3>'+String(i+1)+'. '+title+'</h3><div class="cond">'+prompt+'</div>'+source+ticketAnswer(entry,item)+ticketAssessment(a,entry)+noteMarkup(entry.id)+'</article>';
  }).join('');
  TrainerCard.end(box);math(box);
- for(const card of box.querySelectorAll('[data-ticket-entry]')){const entry=a.entries[Number(card.dataset.ticketEntry)];if(entry.kind==='p')wireStepToggles(card);wireNotes(card,entry.id);}
+ for(const card of box.querySelectorAll('[data-ticket-entry]')){const entry=a.entries[Number(card.dataset.ticketEntry)];if(entry.kind==='p')wireStepToggles(card,a.id+':'+ticketEntryKey(entry));wireNotes(card,entry.id);}
  renderTicketStatus();
 }
 function refreshTicketGrades(){
@@ -2242,10 +2222,10 @@ function refreshTicketGrades(){
 function recordTicketGrade(entry,grade){
  const a=variants.view,key=ticketEntryKey(entry);
  if(!ticketItem(entry)||variants.state.active?.id!==a?.id||Object.hasOwn(a.results,key)||![0,1,2].includes(grade))return;
- const dim=entry.kind==='p'?'problem':entry.id.startsWith('Q')?'theory':entry.kind;
+ const dim=entry.kind==='p'?'problem':entry.id.startsWith('Q')?'theory':entry.kind;const guided=entry.kind==='p'&&(duHelp.get(a.id+':'+key)||$('tickets').querySelector('[data-ticket-entry="'+a.entries.indexOf(entry)+'"] details[data-trainer-fold][open]'));if(grade===2&&guided)grade=1;
  const marker=entry.kind==='p'?(grade===2?'clean':'err'):entry.id.startsWith('Q')?undefined:grade===2?'know':'rep';
  const saved=variants.commitGrade({
-  applyCanonical:()=>rememberGrade(entry.id,{dim,grade,hints:0,mode:'ticket'},marker===undefined?undefined:{after:marker}),
+  applyCanonical:()=>rememberGrade(entry.id,{dim,grade,hints:guided?1:0,mode:'ticket'},marker===undefined?undefined:{after:marker}),
   rollbackCanonical:rollbackRememberedGrade,
   change:(current,receipt)=>{if(Object.hasOwn(current.results,key))return false;
    current.results[key]={grade,at:data.events[receipt.key].time,attemptId:receipt.key};return true;}

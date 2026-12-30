@@ -62,12 +62,11 @@ def run(page):
     page.locator('[data-p="A1"]').click()
     assert page.locator('#pcard .problem-answer').get_attribute('open') is None
     assert page.locator('#pcard [data-problem-solution]').get_attribute('open') is None
-    assert not page.locator('#nextstep').is_visible()
+    assert not page.locator('#pcard .step').first.is_visible()
     page.locator('#pcard').scroll_into_view_if_needed();shot('matan-compact-practice.png',393)
     page.locator('#pcard [data-problem-solution] summary').click()
-    assert page.locator('#nextstep').is_visible()
-    page.locator('#nextstep').click()
-    assert page.locator('#nextstep').inner_text() == 'Подсказка (1/4)'
+    assert page.locator('#pcard .step').first.is_visible()
+    assert page.locator('#pcard .step').count() == 4
     assert page.locator('#pcard [data-problem-solution]').get_attribute('open') is not None
     page.locator('#psearch').fill('I9')
     assert page.locator('#pmap [data-p]').count() == 1
@@ -76,12 +75,11 @@ def run(page):
     page.locator('#psearch').press('Enter')
     assert page.locator('#pcard [data-problem-solution]').get_attribute('open') is None
     page.locator('#pcard [data-problem-solution] summary').click()
-    page.locator('#nextstep').click()
     page.locator('#pcard [data-matan-note-card="36"]').click()
     assert page.locator('[data-return-problem]').is_visible()
     page.locator('[data-return-problem]').scroll_into_view_if_needed();shot('matan-return-from-d36.png',393)
     page.locator('[data-return-problem]').click()
-    assert page.locator('#nextstep').inner_text() == 'Подсказка (1/5)'
+    assert page.locator('#pcard .step').count() == 5
     assert page.locator('#pcard [data-problem-solution]').get_attribute('open') is not None
     page.locator('#psearch').fill('Тейлор')
     assert page.locator('#pmap [data-p]').count() >= 6
@@ -112,19 +110,19 @@ def run(page):
     assert fixed_id != random_id
     assert page.locator('#tickets article').count() == 2
     assert page.locator('#tickets [data-ticket-solution][open]').count() == 0
-    assert not page.locator('#tickets [data-ticket-next]').first.is_visible()
+    assert not page.locator('#tickets .step').first.is_visible()
     page.locator('#tickets [data-ticket-solution] summary').first.click()
-    page.locator('#tickets [data-ticket-next]').first.click()
     page.locator('#tickets [data-matan-note-card="36"]').click()
     assert 'ticket' not in parse_qs(urlparse(page.url).query)
     page.locator('[data-return-problem]').click()
     assert stored(HISTORY)['active']['id'] == fixed_id
     assert parse_qs(urlparse(page.url).query)['ticket']==['I9-E8']
-    assert page.locator('#tickets [data-ticket-next]').first.inner_text() == 'Подсказка (1/5)'
+    assert page.locator('#tickets [data-ticket-solution]').first.locator('.step').count() == 5
     # Failure injection in this isolated browser: neither canonical card nor ticket may record half a grade.
     def fail(key):
         page.evaluate("key=>{window.originalSetItem ||= Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k===key||k.startsWith(key+':'))throw new DOMException('test quota','QuotaExceededError');return window.originalSetItem.call(this,k,v)}}",key)
     def restore(): page.evaluate('()=>{Storage.prototype.setItem=window.originalSetItem}')
+    page.locator('#tickets [data-reset-help]').first.click()
     grade=page.locator('[data-ticket-grade="0:2"]')
     fail(HISTORY)
     page.locator('#newticket').click()

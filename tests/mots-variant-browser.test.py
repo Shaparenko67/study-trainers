@@ -166,19 +166,19 @@ def run(size):
                 code("Z3-T:T20-Z4")
                 assert len(entries())==3
                 assert js("return document.querySelectorAll('#paper article:nth-child(1) canvas').length>=1")
-                assert js("return [...document.querySelectorAll('#paper article:nth-child(1) > details.hint > summary,#paper article:nth-child(1) > details.answer > summary,#paper article:nth-child(1) > details.solution > summary')].map(e=>e.firstChild.textContent.trim()).join('|')==='Ответ|Разбор'")
+                assert js("return [...document.querySelectorAll('#paper article:nth-child(1) > details.hint > summary,#paper article:nth-child(1) > details.answer > summary,#paper article:nth-child(1) > details.solution > summary')].map(e=>e.firstChild.textContent.trim()).join('|')==='Подсказка|Ответ|Разбор'")
                 click("#paper article:nth-child(1) .answer summary")
                 assert js("return document.querySelector('#paper article:nth-child(1) .answer').open && document.querySelector('#paper article:nth-child(1) .answer .work.result') && !document.querySelector('#paper article:nth-child(1) .solution').open")
-                click("#paper article:nth-child(1) .solution > summary");click("#paper article:nth-child(1) [data-trainer-fold=steps] > summary")
+                click("#paper article:nth-child(1) .solution > summary")
                 assert js("return document.querySelector('#paper article:nth-child(1) .solution').open && document.querySelectorAll('#paper article:nth-child(1) .solution .work').length>1 && document.querySelectorAll('#paper article:nth-child(1) .work.result').length===1")
                 assert js("return document.querySelectorAll('#paper article:nth-child(1) [data-copy-title]').length>=3 && document.querySelector('#paper article:nth-child(1) .meta a')")
-                variant_steps=js("return document.querySelector('#paper article:nth-child(1) [data-trainer-fold=steps] .trainer-fold-body').innerHTML")
+                variant_steps=js("return document.querySelector('#paper article:nth-child(1) .solution .trainer-fold-body').innerHTML")
                 variant_answer=js("return document.querySelector('#paper article:nth-child(1) .answer').innerHTML")
                 click("#tabs button:nth-child(2)")
                 js("document.querySelector('#search').value='З3';document.querySelector('#search').dispatchEvent(new Event('input',{bubbles:true}));")
                 assert js("return document.querySelector('#view .hint summary').firstChild.textContent.trim()==='Подсказка'")
                 assert js("return document.querySelector('#view .answer').innerHTML")==variant_answer
-                assert js("return document.querySelector('#view [data-trainer-fold=steps] .trainer-fold-body').innerHTML")==variant_steps
+                assert js("return document.querySelector('#view .solution .trainer-fold-body').innerHTML")==variant_steps
                 click("#tabs button[data-mode='3']")
 
                 # Browser back/forward resolve actual attempt IDs rather than copying progress.

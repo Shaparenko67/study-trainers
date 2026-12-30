@@ -51,5 +51,18 @@
     if(key===undefined){snapshots.delete(root);return}
     state.cards.delete(String(key));if(state.current===String(key))state.current=null;
   }
-  return Object.freeze({labels,fold,read,apply,begin,end,replace,forget});
+  // Opening a full answer/breakdown is a reveal, not a grade. Keep exposure
+  // separate from the disclosure's current open state; allow a mistaken click to be reset.
+  function watchHelp(card,{seen=false,onChange=()=>{},resetButton=null}={}){
+    const folds=[...card.querySelectorAll('details[data-trainer-fold="answer"],details[data-trainer-fold="solution"],details[data-trainer-fold="hint"]')];
+    let revealed=Boolean(seen)||folds.some(d=>d.open);
+    const refresh=()=>{if(resetButton)resetButton.hidden=!revealed;onChange(revealed)};
+    const expose=()=>{if(!revealed){revealed=true;refresh()}};
+    for(const fold of folds){fold.addEventListener('toggle',()=>{if(fold.isConnected&&fold.open)expose()});fold.addEventListener('click',e=>{if(e.target.closest?.('[data-ee-copy],.theorem-copy'))expose()},true)}
+    const reset=()=>{for(const fold of folds)fold.open=false;revealed=false;refresh()};
+    if(resetButton)resetButton.onclick=reset;
+    if(resetButton)resetButton.hidden=!revealed;if(revealed&&!seen)refresh();
+    return Object.freeze({seen:()=>revealed||folds.some(d=>d.open),reset});
+  }
+  return Object.freeze({labels,fold,read,apply,begin,end,replace,forget,watchHelp});
 });

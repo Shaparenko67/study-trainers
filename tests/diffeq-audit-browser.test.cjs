@@ -22,7 +22,7 @@ const server=http.createServer((req,res)=>{
  assert.equal(await p.locator('#prob1 .steps').isVisible(),false);
  await p.locator('#t2').click();
  assert.equal(await p.locator('#prob2 .steps').isVisible(),false);
- await p.locator('#prob2 .problem-solution summary').click();await p.locator('#prob2 .reveal.all').click();
+ await p.locator('#prob2 .problem-solution summary').click();
  assert.match(await p.locator('#prob2').innerText(),/Проверка в исходной системе из трёх строк/);
  assert.equal(await p.locator('#prob2 .katex-error').count(),0);
  if(process.env.AUDIT_SCREENSHOTS)await p.locator('#prob2').screenshot({path:process.env.AUDIT_SCREENSHOTS+'/diffeq-C1-review.png'});
@@ -39,13 +39,14 @@ const server=http.createServer((req,res)=>{
  if(process.env.AUDIT_SCREENSHOTS)await p.screenshot({path:process.env.AUDIT_SCREENSHOTS+'/diffeq-variant-collapsed.png',fullPage:true});
  const tasks=p.locator('#tickets [data-ticket-entry]');assert.equal(await tasks.count(),3);
  assert.equal(await tasks.nth(0).locator('.steps').isVisible(),false);
- await tasks.nth(0).locator('.problem-solution summary').click();await tasks.nth(0).locator('.reveal.all').click();
+ await tasks.nth(0).locator('.problem-solution summary').click();
  assert.match(await tasks.nth(0).innerText(),/тоже решение и даёт постоянное/);
  assert.match(await tasks.nth(1).innerText(),/по первому приближению/);
- await tasks.nth(1).locator('.problem-solution summary').click();await tasks.nth(1).locator('.reveal.all').click();
+ await tasks.nth(1).locator('.problem-solution summary').click();
  assert.match(await tasks.nth(1).innerText(),/Для окончательного ответа нужен другой метод/);
  await p.locator('#t3').click();assert.ok(!p.url().includes('ticket='));
  await p.locator('#t4').click();assert.ok(p.url().includes('ticket='));
+ await tasks.nth(0).getByRole('button',{name:'Сбросить просмотр подсказок'}).click();
  // Inject one isolated history write failure. No real user progress or account accessed.
  await p.evaluate(()=>{const original=Storage.prototype.setItem;let fail=true;Storage.prototype.setItem=function(k,v){if(fail&&k.startsWith('trainer-ticket-history-v1:diffeq:op:')){fail=false;throw new Error('test quota failure')}return original.call(this,k,v)}});
  await tasks.nth(0).locator('[data-act=ticket-grade][data-grade="2"]').click();

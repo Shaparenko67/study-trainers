@@ -38,14 +38,14 @@ const server=http.createServer((req,res)=>{
     await open(a);assert.equal(await s.evaluate(e=>e.open),false,name+' separate answer');
     await a.locator(':scope > summary').click();await open(s);
     assert.equal(await a.evaluate(e=>e.open),false,name+' separate breakdown');
-    assert.equal(await s.locator('.trainer-fold-body').first().isVisible(),true,name+' controls within breakdown');
+    assert.equal(await s.locator('.trainer-fold-body').first().isVisible(),true,name+' full breakdown visible');assert.equal(await s.locator('button').filter({hasText:/Показать (все )?шаги?|Открыть все подсказки|Скрыть все шаги/}).count(),0,name+' no step control');
   };
   await go('matan/');
   await p.locator('[data-th="31"]').click();const mt=p.locator('#thcard');
   assert.equal(await fold(mt,'statement').evaluate(e=>e.open),false);assert.equal(await fold(mt,'proof').evaluate(e=>e.open),false);
   await shot(mt,'matan-theory');await open(fold(mt,'statement'));assert.equal(await fold(mt,'proof').evaluate(e=>e.open),false);
   await p.locator('[data-tab="practice"]').click();await p.locator('[data-p="A1"]').click();const mp=p.locator('#pcard');
-  await compact(mp,'matan-practice');await p.locator('#nextstep').click();assert.equal(await fold(mp,'solution').evaluate(e=>e.open),true);await shot(mp,'matan-breakdown');
+  await compact(mp,'matan-practice');assert.ok(await mp.locator('.step').count()>1);assert.equal(await fold(mp,'solution').evaluate(e=>e.open),true);await shot(mp,'matan-breakdown');
   await go('matan/?ticket=I9-E8');await compact(p.locator('#tickets [data-ticket-card]').first(),'matan-variant');
   await go('diffeq/');await p.locator('#t3').click();const dt=p.locator('#prob3');
   assert.equal(await fold(dt,'statement').evaluate(e=>e.open),false);assert.equal(await fold(dt,'proof').evaluate(e=>e.open),false);
@@ -53,9 +53,9 @@ const server=http.createServer((req,res)=>{
   await p.locator('#t1').click();await compact(p.locator('#prob1'),'diffeq-practice');
   await go('diffeq/?ticket=E3-F5-T:K7');await compact(p.locator('#tickets [data-ticket-entry]').first(),'diffeq-variant');
   await go('mots/');await p.locator('#tabs button').filter({hasText:'Задачи'}).click();await p.locator('#search').fill('40');const m=p.locator('#view article');await compact(m,'mots-practice');
-  assert.equal(await fold(m,'hint').evaluate(e=>e.open),false);assert.equal(await fold(m,'steps').evaluate(e=>e.open),false);await open(fold(m,'steps'));await shot(m,'mots-breakdown');
+  assert.equal(await fold(m,'hint').evaluate(e=>e.open),false);assert.ok(await fold(m,'solution').locator('.work').count()>0);await shot(m,'mots-breakdown');
   await go('mots/?ticket=Z40');await compact(p.locator('#paper article').first(),'mots-variant');
-  await go('electrical/');await p.locator('#tiles button[data-id="19"]').click();const ep=p.locator('#task');await compact(ep,'electrical-practice');await p.locator('#hint').click();assert.equal(await ep.locator('#steps .step').count(),1);await shot(ep,'electrical-breakdown');
+  await go('electrical/');await p.locator('#tiles button[data-id="19"]').click();const ep=p.locator('#task');await compact(ep,'electrical-practice');assert.ok(await ep.locator('#steps .step').count()>1);assert.equal(await ep.locator('.ee-card-meta a').filter({hasText:'Шпаргалка'}).count(),1);await shot(ep,'electrical-breakdown');
   await go('electrical/?ticket=N48');await compact(p.locator('#mcard-19'),'electrical-variant');
   await go('scilab/');await p.locator('#t2').click();await compact(p.locator('#tkcard'),'scilab-practice');
   await go('scilab/?ticket=B1-G2');await compact(p.locator('#tt'),'scilab-variant');

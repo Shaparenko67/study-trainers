@@ -104,9 +104,9 @@ def run(size):
                     js("document.querySelector(arguments[0]).open=true",selector)
                 load('Z40-Z48-T:T37-T:T38')
                 p40='#paper [data-ticket-entry="p:З40"]'
-                expand(p40+' .solution');expand(p40+' [data-trainer-fold=steps]')
+                expand(p40+' .solution')
                 for name,label in [('gradient','Градиент'),('hessian','Матрица Гессе (гессиан)')]:
-                    click(p40+' [data-trainer-fold=steps] [aria-label="'+label+'"]')
+                    click(p40+' .solution [aria-label="'+label+'"]')
                     assert js("return document.querySelector('.proof-note-dialog').open")
                     shot(name);click('.proof-note-close')
                 p37='#paper [data-ticket-entry="statement:Т37"]'
@@ -118,7 +118,7 @@ def run(size):
                 expand('#view .answer');shot('t39')
                 time.sleep(.25);request("POST",endpoint+"/back",{})
                 wait("!document.querySelector('#exam').hidden && new URLSearchParams(location.search).get('ticket')==='Z40-Z48-T:T37-T:T38'")
-                p48='#paper [data-ticket-entry="p:З48"]';expand(p48+' .solution');expand(p48+' [data-trainer-fold=steps]')
+                p48='#paper [data-ticket-entry="p:З48"]'
                 assert js("return document.querySelector(arguments[0]).textContent.includes('Итог двух шагов')",p48+' .solution')
                 js("document.querySelector(arguments[0]).scrollIntoView({block:'center'})",p48+' .solution');shot('fibonacci-z48')
                 click(p48+' .optimization-note > .proof-footnote')
