@@ -17,6 +17,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const crypto = require('node:crypto');
 
 const ROOT = path.resolve(__dirname, '..');
 const SHARED = path.join(ROOT, 'shared');
@@ -35,15 +36,14 @@ const stripHtmlComments = html => html.replace(/<!--[\s\S]*?-->/g, '');
 
 // Files kept on purpose for older cached pages. The audit reports them, never deletes them.
 const ALLOWLIST_FILE = path.join(__dirname, 'audit-allowlist.json');
-function legacyFiles() {
-  try {
-    const data = JSON.parse(fs.readFileSync(ALLOWLIST_FILE, 'utf8'));
-    return new Map((data.unused || []).map(entry => [entry.file, entry.reason]));
-  } catch {
-    return new Map();
-  }
+const POLICY = JSON.parse(fs.readFileSync(ALLOWLIST_FILE, 'utf8'));
+const LEGACY = new Map((POLICY.unused || []).map(entry => [entry.file, entry.reason]));
+// An unused compatibility script may keep its old contract, but reintroducing
+// it into any actual page immediately restores the warning.
+function strictSeverity(file,source,activePageSources,legacy=LEGACY){
+ if(/['"]use strict['"]/.test(source))return null;
+ return legacy.has(file)&&!activePageSources.some(html=>html.includes(file.split('/').at(-1)))?'info':'warning';
 }
-const LEGACY = legacyFiles();
 
 const findings = [];
 function add(severity, check, file, message, hint) {
@@ -197,7 +197,7 @@ function checkModuleContracts() {
     const frozen = /Object\.freeze\s*\(/.test(src);
     const trainerModule = /^shared\/trainer-[\w-]+\.js$/.test(name) || name === 'shared/study.js' || name === 'shared/sync.js';
     if (!umd) add(trainerModule ? 'warning' : 'info', 'module-contract', name, 'Нет UMD-обёртки (root/factory)', 'Только такие модули можно require() в тестах и подключать <script>.');
-    if (!strict) add(file==='theorem-copy.js'?'info':'warning', 'module-contract', name, 'Нет "use strict"');
+    if (!strict) add(strictSeverity(name,src,pages().map(read)), 'module-contract', name, 'Нет "use strict"',LEGACY.get(name));
     if (!frozen) add('info', 'module-contract', name, 'Экспорт не заморожен через Object.freeze');
     for (const m of src.matchAll(/root\.(Trainer[A-Za-z]+|Study[A-Za-z]+)\s*=\s*api\b/g)) {
       if (!globals.has(m[1])) globals.set(m[1], []);
@@ -253,9 +253,9 @@ function deadCodeInventory() {
 function checkDeadSharedFiles() {
   // Every source that could reference an asset, keyed by its own path so a file
   // is never counted as referencing itself.
-  // The allowlist and this checker only name legacy files as data, so they are
+  // The allowlist, checker and its own tests only name legacy files as data, so they are
   // not consumers: counting them would make every allowlisted file look used.
-  const notAConsumer = new Set(['tools/audit-allowlist.json', 'tools/audit-trainers.cjs']);
+  const notAConsumer = new Set(['tools/audit-allowlist.json', 'tools/audit-trainers.cjs', 'tests/trainer-audit.test.cjs']);
   const sources = [
     ...pages().map(page => [page, read(page)]),
     ...sharedScripts().map(f => [`shared/${f}`, read(`shared/${f}`)]),
@@ -277,21 +277,54 @@ function checkDeadSharedFiles() {
   }
 }
 
+// Recognize named grade-write policy declarations. Exceptions are exact reviewed
+// function bodies, not files that happen to contain a shared-controller call.
+function functionBody(source,start){
+ let parens=0,braces=0,body=false,quote=null,comment=null;
+ for(let i=source.indexOf('(',start);i>=0&&i<source.length;i++){
+  const c=source[i],next=source[i+1];
+  if(comment==='line'){if(c==='\n')comment=null;continue}
+  if(comment==='block'){if(c==='*'&&next==='/'){comment=null;i++}continue}
+  if(quote){if(c==='\\'){i++;continue}if(c===quote)quote=null;continue}
+  if(c==='"'||c==="'"||c==="`"){quote=c;continue}
+  if(c==='/'&&next==='/'){comment='line';i++;continue}
+  if(c==='/'&&next==='*'){comment='block';i++;continue}
+  if(!body){if(c==='(')parens++;else if(c===')')parens--;else if(c==='{'&&parens===0){body=true;braces=1}}
+  else if(c==='{')braces++;
+  else if(c==='}'&&--braces===0)return source.slice(start,i+1);
+ }
+ return null;
+}
+const digest=body=>crypto.createHash('sha256').update(body).digest('hex');
+function gradeDeclarations(source){
+ return [...source.matchAll(/\bfunction\s+(writeCanonical|writeGradeSnapshot|writeRating|rememberGrade)\s*\(/g)].map(m=>{
+  const body=functionBody(source,m.index);return {name:m[1],sha256:body?digest(body):null};
+ });
+}
+function gradeWriteFindings(file,source,exceptions=POLICY.gradeCodecs||[]){
+ const remaining=exceptions.filter(x=>x.file===file);
+ const result=[];
+ for(const fn of gradeDeclarations(source)){
+  const i=remaining.findIndex(x=>x.name===fn.name&&x.sha256===fn.sha256&&x.reason);
+  if(i>=0){const [entry]=remaining.splice(i,1);result.push({severity:'info',message:`Проверенный кодек ${fn.name}: ${entry.reason}`});}
+  else result.push({severity:'warning',message:`Непроверенная реализация записи оценки: ${fn.name}`});
+ }
+ for(const ex of remaining)result.push({severity:'warning',message:`Устарело исключение для кодека ${ex.name}`});
+ return result;
+}
 function checkDuplicatedHelpers() {
   const files = [...sharedScripts().map(f => `shared/${f}`), ...pages()];
   const patterns = {
     'escape-html': /replace\(\/\[&<>"'\]\/g/,
     'storage-fallback': /TrainerSync\s*\?\?\s*localStorage/,
-    'position-store': /function\s+(?:readPosition|savePosition)\s*\(/,
-    'grade-write': /function\s+(?:writeCanonical|writeGradeSnapshot|writeRating)\b(?![^\n]*TrainerGradeStore)/
+    'position-store': /function\s+(?:readPosition|savePosition)\s*\(/
   };
   for (const [name, pattern] of Object.entries(patterns)) {
-    const hits = files.filter(file => { const source=read(file);return pattern.test(source)&&!(name==='grade-write'&&source.includes('TrainerGradeStore.create(')); });
-    if (hits.length > 1) {
-      add('warning', 'duplication', hits.join(', '), `Копия реализации «${name}» (${hits.length} мест)`,
-        'Вынести в shared-модуль и оставить адаптеру только данные.');
-    }
+    const hits = files.filter(file => pattern.test(read(file)));
+    if (hits.length > 1) add('warning', 'duplication', hits.join(', '), `Копия реализации «${name}» (${hits.length} мест)`,
+      'Вынести в shared-модуль и оставить адаптеру только данные.');
   }
+  for(const file of files)for(const finding of gradeWriteFindings(file,read(file)))add(finding.severity,'grade-write',file,finding.message);
 }
 
 function checkThirdPartyOrigins() {
@@ -364,7 +397,7 @@ function checkStylesheetLayering() {
 
 function checkTrainerParity() {
   const canonical = ['theme.css', 'escape.js', 'storage.js', 'dom.js', 'labels.js', 'trainer-shell.js', 'trainer-card.js', 'trainer-assessment.js', 'trainer-journal.js', 'trainer-clipboard.js', 'trainer-variants.js', 'trainer-session.js', 'trainer-grade-store.js', 'study.js', 'sync.js'];
-  const roles={java:{kind:'archived-quiz',required:['theme.css','escape.js','storage.js','dom.js','study.js','sync.js']},glossary:{kind:'reference',required:['theme.css','escape.js','trainer-view.js']}};
+  const roles=Object.fromEntries((POLICY.pageRoles||[]).map(role=>[role.subject,role]));
   for (const subject of SUBJECTS) {
     const page = `${subject}/index.html`;
     if (!exists(page)) continue;
@@ -372,7 +405,7 @@ function checkTrainerParity() {
     const loaded = new Set([...html.matchAll(/shared\/([\w.-]+)/g)].map(m => m[1]));
     const missing = (role?.required??canonical).filter(file => !loaded.has(file));
     if (missing.length) add('warning', 'parity', page, `Нет канонических модулей: ${missing.join(', ')}`);
-    else if(role) add('info','parity',page,`Осознанный тип страницы: ${role.kind}; только применимые модули.`);
+    else if(role) add('info','parity',page,`Осознанный тип страницы: ${role.kind}; ${role.reason}`);
   }
 }
 
@@ -419,7 +452,7 @@ function printReport({ findings: list, counts }) {
   console.log(`\nИтого: ${counts.error} ошибок, ${counts.warning} предупреждений, ${counts.info} заметок.`);
 }
 
-module.exports = {generatedTabs, audit, checks, ROOT, pages, read, sharedScripts, sharedStyles };
+module.exports = {generatedTabs, gradeDeclarations, gradeWriteFindings, strictSeverity, audit, checks, ROOT, pages, read, sharedScripts, sharedStyles };
 
 if (require.main === module) {
   const result = audit();

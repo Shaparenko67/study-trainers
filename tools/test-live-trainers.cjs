@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
 const context={window:{},console};for(const file of ['shared/cards.js','shared/trainer-live-data.js'])vm.runInNewContext(fs.readFileSync(file,'utf8'),context);
 const {StudyCards:cards,TrainerLiveData:live}=context.window;
 function fixture(subject,select){
- const source=fs.readFileSync(subject+'/index.html','utf8'),parsed=cards.scan(source,subject),base=live.inspect(source,subject);
+ const index=fs.readFileSync(subject+'/index.html','utf8'),source=fs.readFileSync(cards.sourcePath(subject,index),'utf8'),parsed=cards.scan(source,subject),base=live.inspect(source,subject);
  const field=parsed.flatMap(c=>c.fields).find(select);
  assert.ok(field,subject);
  return {source,parsed,base,field};

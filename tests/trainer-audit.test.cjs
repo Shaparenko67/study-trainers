@@ -55,3 +55,28 @@ test('планка содержит только предупреждения и
   assert.ok(Array.isArray(baseline.warnings));
   for (const entry of baseline.warnings) assert.match(entry, /^[a-z-]+ \| /, `Некорректная запись планки: ${entry}`);
 });
+
+test('новая реализация в том же файле не скрывается наличием TrainerGradeStore',()=>{
+ const {gradeWriteFindings}=require('../tools/audit-trainers.cjs');
+ const item=allowlist.gradeCodecs.find(x=>x.file==='matan/index.html');
+ const src=fs.readFileSync(path.join(ROOT,item.file),'utf8');
+ assert.equal(gradeWriteFindings(item.file,src).filter(x=>x.severity==='warning').length,0);
+ const additional=src+'\nfunction writeRating(){return 123;}';
+ assert.equal(gradeWriteFindings(item.file,additional).filter(x=>x.severity==='warning').length,1);
+ const changed=src.replace('function writeCanonical(){','function writeCanonical(){let injected=1;');
+ assert.ok(gradeWriteFindings(item.file,changed).some(x=>x.severity==='warning'));
+});
+
+test('исключение старого модуля не действует при повторном подключении',()=>{
+ const {strictSeverity}=require('../tools/audit-trainers.cjs');
+ const file='shared/theorem-copy.js',src=fs.readFileSync(path.join(ROOT,file),'utf8');
+ assert.equal(strictSeverity(file,src,[]),'info');
+ assert.equal(strictSeverity(file,src,['<script src="../shared/theorem-copy.js"></script>']),'warning');
+ assert.equal(strictSeverity('shared/new.js','const x=1;',[]),'warning');
+});
+
+test('явные классы страниц ограничены архивом и справочником и объяснены',()=>{
+ assert.deepEqual(allowlist.pageRoles.map(x=>[x.subject,x.kind]),[['java','archived-quiz'],['glossary','reference']]);
+ for(const x of allowlist.pageRoles){assert.ok(x.reason.trim());assert.ok(x.required.length>0)}
+ for(const x of allowlist.gradeCodecs){assert.match(x.sha256,/^[a-f0-9]{64}$/);assert.ok(x.reason.trim())}
+});

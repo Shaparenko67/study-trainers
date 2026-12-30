@@ -10,14 +10,17 @@ const user="00000000-0000-4000-8000-000000000001";
 const sid="00000000-0000-4000-8000-000000000002";
 const otherSid="00000000-0000-4000-8000-000000000003";
 const oldSha="1".repeat(40),nextSha="2".repeat(40),commitSha="3".repeat(40);
+const bankSha="4".repeat(40),bankCommitSha="5".repeat(40);
 const now=Date.now();
 const source='<script>const T=[{"n":1,"t":"Числовой ряд","s":"Определение","p":"Доказательство","refs":[["https://example.com","Источник"]]}];</script>';
+const bankSource=source.replace(/^<script>|<\/script>$/g,"");
+const migratedIndex='<html><head><meta name="trainer-card-source" content="bank.js"></head><body><script src="bank.js"></script></body></html>';
 const bearer=(s=sid,exp=now/1000+3600)=>"fake."+Buffer.from(JSON.stringify({sub:user,session_id:s,role:"authenticated",exp})).toString("base64url")+".signature";
 const provider_token="gho_"+"x".repeat(32); // Synthetic non-secret proof.
 const appBearer="synthetic-installation-token";
 const response=(body,status=200)=>new Response(JSON.stringify(body),{status,headers:{"Content-Type":"application/json"}});
 function fixture(opt={}){
- const grants=new Set(),live=new Set([sid,otherSid]),calls=[],writes=[];
+ const grants=new Set(),live=new Set([sid,otherSid]),calls=[],writes=[];let bankReads=0;
  const mock=async(url,params={})=>{
   calls.push({url,method:params.method||"GET"});
   assert.equal(params.redirect,"error");
@@ -40,15 +43,23 @@ function fixture(opt={}){
   }
   if(url.startsWith("https://api.github.com/repos/shafed/study-trainers/")){
    assert.equal(params.headers.Authorization,"Bearer "+appBearer);
-   if(url.includes("/commits?"))return response([{sha:commitSha,commit:{author:{date:"2026-12-27T00:00:00Z",email:"private-fixture"}}}]);
+   if(url.endsWith("/git/ref/heads/main"))return response({object:{type:"commit",sha:bankCommitSha}});
+   if(url.includes("/commits?")){
+    const bank=decodeURIComponent(url).includes("path=matan/bank.js");
+    return response(bank&&opt.migrated?[{sha:bankCommitSha,commit:{author:{date:"2026-12-28T00:00:00Z"},message:"Move bank"}}]:
+      bank?[]:[{sha:commitSha,commit:{author:{date:"2026-12-27T00:00:00Z",email:"private-fixture"}}}]);
+   }
    if(params.method==="PUT"){
-    assert.equal(url,"https://api.github.com/repos/shafed/study-trainers/contents/matan/index.html");
+    assert.equal(url,"https://api.github.com/repos/shafed/study-trainers/contents/matan/"+(opt.migrated?"bank.js":"index.html"));
     const data=JSON.parse(params.body);writes.push(data);
-    assert.equal(data.branch,"main");assert.equal(data.sha,oldSha);
+    assert.equal(data.branch,"main");assert.equal(data.sha,opt.migrated?bankSha:oldSha);
     return response({content:{sha:nextSha},commit:{sha:commitSha}});
    }
-   assert.match(url,/\/contents\/matan\/index\.html\?ref=(main|[0-9a-f]{40})$/);
-   return response({type:"file",path:"matan/index.html",sha:oldSha,encoding:"base64",content:Buffer.from(source).toString("base64")});
+   const match=url.match(/\/contents\/matan\/(index\.html|bank\.js)\?ref=(main|[0-9a-f]{40})$/);assert.ok(match,url);
+   const name=match[1],ref=match[2];
+   if(name==="bank.js"){assert.equal(ref,bankCommitSha);bankReads++;return response({type:"file",path:"matan/bank.js",sha:bankSha,encoding:"base64",content:Buffer.from(bankSource).toString("base64")});}
+   const active=opt.migrated&&ref!==commitSha&&!(opt.rollback&&bankReads>0);
+   return response({type:"file",path:"matan/index.html",sha:oldSha,encoding:"base64",content:Buffer.from(active?migratedIndex:source).toString("base64")});
   }
   throw Error("Unexpected route "+url);
  };
@@ -138,4 +149,25 @@ test("GoTrue API identity id is immutable provider ID; DB owner check remains ma
  ])assert.equal((await fixture({identityShape:[identity]}).bind()).status,403);
  const dbDenied=fixture({dbOwnerDenied:true});assert.equal((await dbDenied.bind()).status,403);
  assert.equal((await dbDenied.post({action:"read",subject:"matan"})).status,403);assert.equal(dbDenied.writes.length,0);
+});
+
+test("migrated bank is read at one commit: old history, path CAS, and rollback guard",async()=>{
+ const x=fixture({migrated:true});await x.bind();
+ const r=await (await x.post({action:"read",subject:"matan"})).json();assert.equal(r.path,"matan/bank.js");assert.equal(r.sha,bankSha);
+ const histories=await (await x.post({action:"history",subject:"matan"})).json();assert.deepEqual(histories.map(c=>c.sha),[bankCommitSha,commitSha]);
+ const prior=await (await x.post({action:"version",subject:"matan",sha:commitSha})).json();assert.equal(prior.path,"matan/index.html");
+ const recent=await (await x.post({action:"version",subject:"matan",sha:bankCommitSha})).json();assert.equal(recent.path,"matan/bank.js");
+ assert.equal((await x.post({...save,expectedSha:bankSha,expectedPath:"matan/index.html"})).status,409);
+ assert.equal((await x.post({...save,expectedSha:bankSha,expectedPath:"../shared/sync.js"})).status,400);
+ assert.equal((await x.post({...save,expectedSha:bankSha,expectedPath:"matan/bank.js"})).status,200);
+ assert.equal(x.writes.length,1);assert.equal(Buffer.from(x.writes[0].content,"base64").toString(),bankSource.replace("Числовой ряд","Числовые ряды"));
+ const y=fixture({migrated:true,rollback:true});await y.bind();
+ assert.equal((await y.post({...save,expectedSha:bankSha,expectedPath:"matan/bank.js"})).status,409);assert.equal(y.writes.length,0);
+});
+test("source marker is explicit, unique and restricted to bank.js",()=>{
+ assert.equal(cardParser.sourcePath("matan",source),"matan/index.html");
+ assert.equal(cardParser.sourcePath("matan",migratedIndex),"matan/bank.js");
+ assert.throws(()=>cardParser.sourcePath("matan",migratedIndex.replace('content="bank.js"','content="../shared/sync.js"')));
+ assert.throws(()=>cardParser.sourcePath("matan",migratedIndex.replace('</head>','<meta name="trainer-card-source" content="bank.js"></head>')));
+ assert.equal(cardParser.sourcePath("matan",'<head><script>const x="<meta name=\"trainer-card-source\" content=\"bank.js\">";</script></head>'),"matan/index.html");
 });

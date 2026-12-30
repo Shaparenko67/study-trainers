@@ -13,6 +13,8 @@ node --test \
   tests/trainer-modules.test.cjs \
   tests/trainer-domain.test.cjs \
   tests/trainer-assets.test.cjs \
+  tests/trainer-bank-source.test.cjs \
+  tests/study-editor-broker.test.mjs \
   tests/trainer-journal-store.test.cjs \
   tests/diffeq-grade-storage.test.cjs \
   tests/trainer-pages.test.cjs \
@@ -21,3 +23,6 @@ node --test \
 node tools/audit-trainers.cjs
 
 node tools/format-trainer-banks.cjs --check
+
+node tools/build-study-editor-broker.mjs --check
+PYTHONDONTWRITEBYTECODE=1 python3 tests/card-bank-source.test.py

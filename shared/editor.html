@@ -98,7 +98,7 @@ if(location.pathname!=='/study-trainers/session/shared/editor.html'||!Object.has
 $('back').href='../'+subject+'/';
 $('context').textContent='Учебная сессия  /  '+subject+'  /  main · Стабильная версия не меняется';
 $('login').hidden=true;
-let source='',sha='',cards=[],card,field,busy=false;
+let source='',sha='',sourceFile=null,cards=[],card,field,busy=false;
 const edits=new Map();
 $('subject').value=subject;
 $('subject').onchange=()=>run(async()=>{
@@ -112,7 +112,7 @@ $('subject').onchange=()=>run(async()=>{
  $('subject').value=target;
  $('back').href='../'+target+'/';
  $('context').textContent='Учебная сессия  /  '+target+'  /  main · Стабильная версия не меняется';
- init(s,r.sha);
+ init(s,r.sha,undefined,undefined,r.path);
  query=new URLSearchParams({subject:target});history.replaceState(null,'','?'+query);
  status('Загружено карточек: '+cards.length);
 });
@@ -166,10 +166,11 @@ function filter(key,index){
  if(opts.some(o=>o.value===String(target)))$('card').value=String(target);
  selectCard(index);
 }
-function init(content,hash,key,index){
+function init(content,hash,key,index,filePath){
  const data=scan(content,subject);
  if(!data.length)throw Error('Не найдены карточки.');
- cards=data;source=content;sha=hash;edits.clear();
+ if(filePath!==undefined&&filePath!==null&&![subject+'/index.html',subject+'/bank.js'].includes(filePath))throw Error('Некорректный источник карточек.');
+ cards=data;source=content;sha=hash;sourceFile=filePath??null;edits.clear();
  $('search').value='';filter(key,index);changes();
 }
 function preview(){
@@ -243,8 +244,8 @@ addEventListener('focus',async()=>{
  if(!fromNvim||busy||edits.size||$('work').hidden)return;
  try{
   const data=await broker.call({action:'read',subject:from},{allowBind:true});
-  if(data.sha===sha||busy||edits.size||from!==subject)return;
-  init(decode64(data.content),data.sha,card?.key,part);status('Показан текст, сохранённый из Neovim.');
+  if((data.sha===sha&&(data.path??null)===sourceFile)||busy||edits.size||from!==subject)return;
+  init(decode64(data.content),data.sha,card?.key,part,data.path);status('Показан текст, сохранённый из Neovim.');
  }catch(e){status(e.message)}
 });
 $('nvim-copy').onclick=async()=>{
@@ -261,7 +262,7 @@ for(const [id,d] of [['inline','$'],['block','$$']])$(id).onclick=()=>{
 run(async()=>{
  status('Загружаю карточки…');
  const data=await broker.call({action:'read',subject},{allowBind:true});
- init(decode64(data.content),data.sha,query.get('card'));
+ init(decode64(data.content),data.sha,query.get('card'),undefined,data.path);
  const title=query.get('title');
  if(title){
   const hit=cards.find(c=>c.fields.some(f=>norm(f.value).startsWith(norm(title))));
@@ -277,9 +278,9 @@ $('save').onclick=()=>run(async()=>{
  if(!confirm('Сохранить в main: '+keys+'? Изменено полей: '+edits.size))return;
  status('Сохраняю…');
  const fields=[...edits].map(([field,value])=>{const c=cards.find(c=>c.fields.includes(field));return {key:c.key,field:c.fields.indexOf(field),value}});
- const r=await broker.call({action:'save',subject,expectedSha:sha,edits:fields});
+ const r=await broker.call({action:'save',subject,expectedSha:sha,...(sourceFile?{expectedPath:sourceFile}:{}),edits:fields});
  try{localStorage.setItem('study-trainers:card-update:'+subject,r.commit.sha)}catch{}
- init(next,r.content.sha,card?.key,part);
+ init(next,r.content.sha,card?.key,part,sourceFile);
  status('Сохранено в main · '+r.commit.sha.slice(0,7)+'. Вернитесь в тренажёр или обновите страницу.');
 });
 $('history').onclick=()=>run(async()=>{
@@ -287,7 +288,7 @@ $('history').onclick=()=>run(async()=>{
  const list=await broker.call({action:'history',subject});
  const box=$('versions');box.replaceChildren();
  const select=document.createElement('select'),restore=document.createElement('button');
- for(const c of list)select.add(new Option(c.commit.author.date.slice(0,10)+' · '+c.sha.slice(0,7)+' · '+c.commit.message.split('\n')[0].slice(0,68),c.sha));
+ for(const c of list)select.add(new Option(c.commit.author.date.slice(0,10)+' · '+c.sha.slice(0,7)+' · '+String(c.commit.message??'').split('\n')[0].slice(0,68),c.sha));
  restore.textContent='Взять поле из версии';
  restore.onclick=()=>run(async()=>{
   const past=await broker.call({action:'version',subject,sha:select.value});

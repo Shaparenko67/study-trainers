@@ -6,7 +6,22 @@ const banks={
  java:'Q JAVA_BASICS QUIZ COURSE_QUIZ',electrical:'BANK REF',scilab:'TH TK CHEAT CODE',glossary:'ITEMS'
 };
 const names={refs:'Источник',extra:'Дополнение',deps:'Что нужно знать',t:'Название',s:'Формулировка',p:'Доказательство',q:'Задание',cond:'Условие',steps:'Решение',title:'Название',source:'Источник',short:'Кратко',prompt:'Вопрос',options:'Ответы',body:'Пояснение',notes:'Сноски',plan:'План',a:'Ответ',desc:'Описание',hint:'Подсказка',answer:'Ответ',proof:'Доказательство',label:'Текст',ref:'Определение',ru:'Перевод'};
-function scan(source,subject){
+// Only the subject's own fixed filenames are valid (never arbitrary paths).
+// The migration marker is read once from the HTML head, not card text or scripts.
+function sourcePath(subject,index){
+ if(!Object.hasOwn(banks,subject)||typeof index!=='string')throw Error('Неизвестный источник карточек.');
+ const head=index.match(/<head\b[^>]*>([\s\S]*?)<\/head\s*>/i)?.[1]||'';
+ const markup=head.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>|<!--[\s\S]*?-->/gi,'');
+ const markers=[];
+ for(const m of markup.matchAll(/<meta\b[^>]*>/gi)){
+  const attrs=Object.fromEntries([...m[0].matchAll(/\b([\w-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)].map(a=>[a[1].toLowerCase(),a[2]??a[3]]));
+  if(attrs.name==='trainer-card-source')markers.push(attrs.content);
+ }
+ if(!markers.length)return subject+'/index.html';
+ if(markers.length!==1||markers[0]!=='bank.js')throw Error('Некорректный источник карточек.');
+ return subject+'/bank.js';
+}
+function scan(source,subject,{onBankItem}={}){
  const cards=new Map();
  function add(key,label,start,end,value,encode,kind='text'){
   if(!cards.has(key))cards.set(key,{key,fields:[]});
@@ -32,6 +47,7 @@ function scan(source,subject){
     const obj=ch==='{',close=obj?'}':']';pos++;skip();
     let idx=0;
     while(pos<source.length&&source[pos]!==close){
+     const memberStart=pos;
      let prop=idx++;
      if(obj){
       const m=/^(?:"([^"]+)"|'([^']+)'|([\w$]+))\s*:/.exec(source.slice(pos));
@@ -41,6 +57,7 @@ function scan(source,subject){
      let list=path.length?fields:[];
      read([...path,prop],list);
      if(!path.length){
+      onBankItem?.({bank,start:memberStart,end:pos});
       let id=list.find(f=>f.path.length===1&&['id','n'].includes(f.path[0]))?.value;
       if(bank==='rows')id=list[0]?.value;
       const key=bank==='T'?'№'+id:bank==='PROOF_IDEAS'||bank==='ANSWER_CHECKLIST'?'№'+prop:
@@ -190,4 +207,4 @@ function patch(source,subject,cards,edits){
  return next;
 }
 
-export {banks,scan,patch,problem,short,full};
+export {banks,sourcePath,scan,patch,problem,short,full};

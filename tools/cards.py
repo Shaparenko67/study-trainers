@@ -419,17 +419,34 @@ class Conflict(CardError):
     pass
 
 
-def request(subject, body=None):
-    url = f"{API}/repos/{REPO}/contents/{subject}/index.html"
-    req = urllib.request.Request(url if body else f"{url}?ref={urllib.parse.quote(BRANCH)}",
-                                 data=json.dumps(body).encode() if body else None, method="PUT" if body else "GET",
+def card_source_path(subject, index):
+    """Match the web/broker's fixed per-subject source contract."""
+    if subject not in BANKS:
+        raise CardError("Неверный тренажёр.")
+    head = re.search(r"<head\b[^>]*>([\s\S]*?)</head\s*>", index, re.I)
+    markup = re.sub(r"<(script|style)\b[^>]*>[\s\S]*?</\1\s*>|<!--[\s\S]*?-->", "", head[1] if head else "", flags=re.I)
+    markers = []
+    for tag in re.finditer(r"<meta\b[^>]*>", markup, re.I):
+        attrs = {m[1].lower(): m[2] if m[2] is not None else m[3]
+                 for m in re.finditer(r"""\b([\w-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')""", tag[0])}
+        if attrs.get("name") == "trainer-card-source":
+            markers.append(attrs.get("content"))
+    if not markers:
+        return f"{subject}/index.html"
+    if markers != ["bank.js"]:
+        raise CardError("Некорректный источник карточек.")
+    return f"{subject}/bank.js"
+
+
+def github_request(url, body=None):
+    req = urllib.request.Request(url, data=json.dumps(body).encode() if body else None, method="PUT" if body else "GET",
                                  headers={"Authorization": "Bearer " + token(), "Accept": "application/vnd.github+json",
                                           "User-Agent": "study-cards"})
     try:
         with urllib.request.urlopen(req, timeout=60) as answer:
             return json.load(answer)
     except urllib.error.HTTPError as e:
-        if e.code == 409:
+        if e.code in (409, 422):
             raise Conflict("Файл на GitHub изменился во время записи. Сохраните ещё раз.")
         raise CardError({401: "GitHub не принял ключ доступа. Выполните gh auth login.",
                          403: "Нет права записи в репозиторий.",
@@ -438,12 +455,50 @@ def request(subject, body=None):
         raise CardError(f"Нет связи с GitHub: {getattr(e, 'reason', e)}")
 
 
-def fetch(subject):
+def request(subject, body=None, *, source_path=None, ref=None):
+    if subject not in BANKS:
+        raise CardError("Неверный тренажёр.")
+    source_path = source_path or f"{subject}/index.html"
+    if source_path not in (f"{subject}/index.html", f"{subject}/bank.js"):
+        raise CardError("Неверный источник карточек.")
+    url = f"{API}/repos/{REPO}/contents/{source_path}"
+    return github_request(url if body else f"{url}?ref={urllib.parse.quote(ref or BRANCH, safe='')}", body)
+
+
+def branch_revision():
+    answer = github_request(f"{API}/repos/{REPO}/commits/{urllib.parse.quote(BRANCH, safe='')}")
+    sha=answer.get("sha", "")
+    if not re.fullmatch(r"[a-fA-F0-9]{40}", sha):
+        raise CardError("Не удалось определить ревизию карточек.")
+    return sha
+
+
+def read_source(subject, path, ref=None):
+    data = request(subject, source_path=path, ref=ref)
+    if data.get("type") != "file" or data.get("path") != path or data.get("encoding") != "base64" or not re.fullmatch(r"[a-fA-F0-9]{40}", data.get("sha", "")):
+        raise CardError("Не удалось получить файл карточек.")
+    return base64.b64decode(data["content"]).decode("utf-8"), data["sha"]
+
+
+def fetch_snapshot(subject):
     if subject not in BANKS:
         raise CardError("Тренажёры: " + ", ".join(BANKS))
-    answer = request(subject)
-    source = to_units(base64.b64decode(answer["content"]).decode("utf-8"))
-    return source, answer["sha"], scan(source, subject)
+    index_path = f"{subject}/index.html"
+    source, sha = read_source(subject, index_path)
+    path = card_source_path(subject, source)
+    if path != index_path:
+        # Read both the layout selector and bank from one immutable commit.
+        ref=branch_revision()
+        source, sha=read_source(subject,index_path,ref)
+        path=card_source_path(subject,source)
+        if path != index_path:
+            source, sha=read_source(subject,path,ref)
+    source=to_units(source)
+    return source, sha, scan(source, subject), path
+
+
+def fetch(subject):
+    return fetch_snapshot(subject)[:3]
 
 
 def find(cards, key):
@@ -500,7 +555,7 @@ def save(path):
     if text == before:
         return "Изменений нет."
     for attempt in range(2):
-        source, sha, cards = fetch(subject)
+        source, sha, cards, source_path = fetch_snapshot(subject)
         card, parts = find(cards, key), dict(text)
         if len(card.fields) != len(base["values"]) or set(parts) != set(before):
             changed(card, parts)
@@ -518,8 +573,13 @@ def save(path):
             break
         result = from_units(patch(source, subject, cards, edits))
         try:
+            if source_path.endswith("/bank.js"):
+                _, current_sha, _, current_path = fetch_snapshot(subject)
+                if current_sha != sha or current_path != source_path:
+                    raise Conflict("Источник карточек изменился во время записи. Сохраните ещё раз.")
             commit = request(subject, {"message": f"[editor] {subject}: {key}", "branch": BRANCH, "sha": sha,
-                                       "content": base64.b64encode(result.encode("utf-8")).decode()})["commit"]["sha"]
+                                       "content": base64.b64encode(result.encode("utf-8")).decode()},
+                             source_path=source_path)["commit"]["sha"]
             break
         except Conflict:
             if attempt:

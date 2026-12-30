@@ -9,11 +9,15 @@ const sha=s=>crypto.createHash('sha256').update(s).digest('hex');
 const tagPattern=/<\/?[A-Za-z][\w-]*(?:\s+[^<>]*?)?\/?>/g;
 for(const subject of Object.keys(sandbox.window.StudyCards.banks)){
  const filename=path.join(root,subject,'index.html');
- const raw=cp.execFileSync('git',['show',revision+':'+subject+'/index.html'],{encoding:'utf8',maxBuffer:5e6});
- const original=inspect(raw,subject);
- const published=fs.readFileSync(filename,'utf8'),current=inspect(published,subject);
+ const readSource=file=>cp.execFileSync('git',['show',revision+':'+file],{encoding:'utf8',maxBuffer:5e6});
+ const rawIndex=readSource(subject+'/index.html');
+ const sourcePath=sandbox.window.StudyCards.sourcePath(subject,rawIndex),external=sourcePath.endsWith('/bank.js');
+ const raw=external?readSource(sourcePath):rawIndex,original=inspect(raw,subject);
+ const publishedIndex=fs.readFileSync(filename,'utf8');
+ const published=external?fs.readFileSync(path.join(root,sourcePath),'utf8'):publishedIndex,current=inspect(published,subject);
+ if(external&&(!original.list.length||original.list.some(f=>f.format==='html')))throw Error(subject+': external bank must contain all editable fields as JavaScript literals');
  if(original.list.length!==current.list.length||original.list.some((a,i)=>['key','label','kind','format'].some(k=>a[k]!==current.list[i][k])))throw Error(subject+': build field mismatch');
- const manifest={subject,revision,source:sha(raw),shape:sha(original.shape),fields:safeManifest(original.list),publishedTags:current.list.map(f=>f.val.match(tagPattern)||[])};
+ const manifest={subject,revision,path:sourcePath,source:sha(raw),shape:sha(original.shape),fields:safeManifest(original.list),publishedTags:current.list.map(f=>f.val.match(tagPattern)||[])};
  const manifestBody=JSON.stringify(manifest),manifestDigest=sha(manifestBody);
  // A cached HTML must never pair its embedded indices with another revision's manifest.
  const manifestName='trainer-live.'+revision+'.json';
@@ -32,15 +36,26 @@ for(const subject of Object.keys(sandbox.window.StudyCards.banks)){
  }
  let result=published,limit=result.length;
  for(const [a,b,v] of edits.sort((x,y)=>y[0]-x[0])){if(b>limit)throw Error('overlap');result=result.slice(0,a)+v+result.slice(b);limit=a}
+ // A separate bank is a self-contained classic script of data literals.
+ // During live assembly, execute the patched bank only AFTER the manifest
+ // preparation; stable and local raw pages keep their ordinary script tag.
+ let bank='';
+ if(external){
+  bank=result;
+  if(/<\/script\b/i.test(bank))throw Error(subject+': escape closing script tags inside bank literals before embedding');
+  const tags=[...publishedIndex.matchAll(/<script\b[^>]*>\s*<\/script\s*>/gi)].filter(m=>/\bsrc\s*=\s*["'](?:\.\/)?bank\.js(?:\?[^"']*)?["']/i.test(m[0]));
+  if(tags.length!==1||/\b(?:async|defer|type)\s*(?:=|\s|>)/i.test(tags[0][0]))throw Error(subject+': expected one classic bank.js script');
+  result=publishedIndex.slice(0,tags[0].index)+publishedIndex.slice(tags[0].index+tags[0][0].length);
+ }
  const fallback='window.TrainerLive ||= {prepare:async()=>{},value:(_,v)=>v,marker:(_,__,v)=>v,raw:()=>String.raw};';
- const scripts=[...result.matchAll(/<script>([\s\S]*?)<\/script>/g)];
- const main=scripts.sort((a,b)=>b[1].length-a[1].length)[0];
- if(!main||main[1].length<1000)throw Error(subject+': missing main script');
+ const scripts=external?[...result.matchAll(/<script\s+data-trainer-adapter\s*>([\s\S]*?)<\/script>/gi)]:[...result.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+ const main=external?(scripts.length===1?scripts[0]:null):scripts.sort((a,b)=>b[1].length-a[1].length)[0];
+ if(!main||!main[1].trim()||!external&&main[1].length<1000)throw Error(subject+': missing main adapter script');
  const body=main[1];
  let wrapped;
  if(/^\s*\(async\s*\(\)\s*=>\s*\{/.test(body)){
-  wrapped=fallback+'\n'+body.replace(/^(\s*\(async\s*\(\)\s*=>\s*\{)/,'$1\nawait window.TrainerLive.prepare();\n');
- }else wrapped=fallback+'\n(async()=>{await window.TrainerLive.prepare();\n'+body+'\n})();';
+  wrapped=fallback+'\n'+body.replace(/^(\s*\(async\s*\(\)\s*=>\s*\{)/,(m,prefix)=>prefix+'\nawait window.TrainerLive.prepare();\n'+bank+'\n');
+ }else wrapped=fallback+'\n(async()=>{await window.TrainerLive.prepare();\n'+bank+'\n'+body+'\n})();';
  // Syntax-check with Node before publishing; all in-app expressions remain local trusted source.
  new vm.Script(wrapped);
  result=result.slice(0,main.index)+'<script>'+wrapped+'</script>'+result.slice(main.index+main[0].length);
@@ -48,7 +63,7 @@ for(const subject of Object.keys(sandbox.window.StudyCards.banks)){
  // No injected data can run inline scripts/event handlers. Existing local and KaTeX/Supabase scripts remain allowed.
  result=result.replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi,block=>block.replace(/^<script\b[^>]*>/i,tag=>/\bsrc\s*=/i.test(tag)?tag:tag.replace(/^<script/i,'<script nonce="'+nonce+'"')));
  result=result.replace('media="print" onload="this.media=\'all\'"','media="all"');
- const info='<meta name="trainer-live" data-subject="'+subject+'" data-source="'+sha(raw)+'" data-revision="'+revision+'" data-manifest="'+manifestDigest+'">'+
+ const info='<meta name="trainer-live" data-subject="'+subject+'" data-source="'+sha(raw)+'" data-revision="'+revision+'" data-source-path="'+sourcePath+'" data-manifest="'+manifestDigest+'">'+
  '<meta http-equiv="Content-Security-Policy" content="script-src \'self\' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com \'nonce-'+nonce+'\'; script-src-attr \'none\'; object-src \'none\'; base-uri \'self\'; form-action \'self\'">'+
  '<script src="../shared/cards.js?v=1"></script><script src="../shared/trainer-live-data.js?v=1"></script><script src="../shared/trainer-live.js?v=1"></script>';
  if(!/<head\b[^>]*>/i.test(result))throw Error(subject+' missing head');

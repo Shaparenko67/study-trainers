@@ -7,6 +7,21 @@ const banks={
  java:'Q JAVA_BASICS QUIZ COURSE_QUIZ',electrical:'BANK REF',scilab:'TH TK CHEAT CODE',glossary:'ITEMS'
 };
 const names={refs:'Источник',extra:'Дополнение',deps:'Что нужно знать',t:'Название',s:'Формулировка',p:'Доказательство',q:'Задание',cond:'Условие',steps:'Решение',title:'Название',source:'Источник',short:'Кратко',prompt:'Вопрос',options:'Ответы',body:'Пояснение',notes:'Сноски',plan:'План',a:'Ответ',desc:'Описание',hint:'Подсказка',answer:'Ответ',proof:'Доказательство',label:'Текст',ref:'Определение',ru:'Перевод'};
+// Only the subject's own fixed filenames are valid (never arbitrary paths).
+// The migration marker is read once from the HTML head, not card text or scripts.
+function sourcePath(subject,index){
+ if(!Object.hasOwn(banks,subject)||typeof index!=='string')throw Error('Неизвестный источник карточек.');
+ const head=index.match(/<head\b[^>]*>([\s\S]*?)<\/head\s*>/i)?.[1]||'';
+ const markup=head.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>|<!--[\s\S]*?-->/gi,'');
+ const markers=[];
+ for(const m of markup.matchAll(/<meta\b[^>]*>/gi)){
+  const attrs=Object.fromEntries([...m[0].matchAll(/\b([\w-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)].map(a=>[a[1].toLowerCase(),a[2]??a[3]]));
+  if(attrs.name==='trainer-card-source')markers.push(attrs.content);
+ }
+ if(!markers.length)return subject+'/index.html';
+ if(markers.length!==1||markers[0]!=='bank.js')throw Error('Некорректный источник карточек.');
+ return subject+'/bank.js';
+}
 function scan(source,subject,{onBankItem}={}){
  const cards=new Map();
  function add(key,label,start,end,value,encode,kind='text'){
@@ -193,5 +208,5 @@ function patch(source,subject,cards,edits){
  return next;
 }
 
-window.StudyCards=Object.freeze({banks,scan,patch,problem,short,full});
+window.StudyCards=Object.freeze({banks,sourcePath,scan,patch,problem,short,full});
 })();

@@ -7,10 +7,11 @@
 "use strict";
 if(!root?.document)return null;
 const meta=document.querySelector('meta[name="trainer-live"]');
-const subject=meta?.dataset.subject,revision=meta?.dataset.revision,baseline=meta?.dataset.source,manifestDigest=meta?.dataset.manifest;
+const subject=meta?.dataset.subject,revision=meta?.dataset.revision,baseline=meta?.dataset.source,manifestDigest=meta?.dataset.manifest,sourcePath=meta?.dataset.sourcePath??subject+"/index.html";
 if(!meta||!location.pathname.startsWith('/study-trainers/session/')||!Object.hasOwn(window.StudyCards?.banks||{},subject)||!/^\w{40}$/.test(revision)||!/^\w{64}$/.test(baseline))return;
 const data=window.TrainerLiveData,tagPattern=/<\/?[A-Za-z][\w-]*(?:\s+[^<>]*?)?\/?>/g;
-const remote='https://raw.githubusercontent.com/shafed/study-trainers/main/'+subject+'/index.html';
+if(![subject+'/index.html',subject+'/bank.js'].includes(sourcePath))return;
+const remote='https://raw.githubusercontent.com/shafed/study-trainers/main/'+sourcePath;
 const markerKey='study-trainers:card-update:'+subject;
 const readMarker=()=>{try{return localStorage.getItem(markerKey)}catch{return null}};
 let seen=readMarker(),loadedHash=baseline,overrides=new Map(),preparing,reloading=false;
@@ -36,7 +37,7 @@ const initial=(async()=>{
   const rawManifest=await read('trainer-live.'+revision+'.json',controller.signal,2000000);
   if(await hash(rawManifest)!==manifestDigest)throw Error('Wrong manifest digest');
   const manifest=JSON.parse(rawManifest);
-  if(manifest.subject!==subject||manifest.revision!==revision||manifest.source!==baseline)throw Error('Wrong bank revision');
+  if(manifest.subject!==subject||manifest.revision!==revision||manifest.path!==sourcePath||manifest.source!==baseline)throw Error('Wrong bank revision');
   const current=data.inspect(fresh.raw,subject);
   if(await hash(current.shape)!==manifest.shape)throw Error('A structural update needs deployment');
   const changes=data.mapChanges(manifest.fields,current.list);

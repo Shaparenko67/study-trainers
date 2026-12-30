@@ -115,15 +115,40 @@ function createBroker({fetcher,config,cardParser,signInstallJWT,loadPrivateKey,c
   if(!r.ok)fail(r.status===404?404:503,r.status===404?"Карточка недоступна.":"GitHub временно недоступен.");
   return r.json();
  }
+ async function contents(subject,path,ref){
+  if(path!==subject+"/index.html"&&path!==subject+"/bank.js")fail(400,"Неверный источник карточек.");
+  const data=await github("/contents/"+path+"?ref="+encodeURIComponent(ref));
+  if(data.type!=="file"||data.path!==path||!SHA.test(data.sha||"")||data.encoding!=="base64"||typeof data.content!=="string")fail(503,"Не удалось получить файл карточек.");
+  return {sha:data.sha,content:data.content,encoding:"base64",path};
+ }
  async function source(subject,ref="main"){
-  const data=await github("/contents/"+subject+"/index.html?ref="+encodeURIComponent(ref));
-  if(data.type!=="file"||data.path!==subject+"/index.html"||!SHA.test(data.sha||"")||data.encoding!=="base64"||typeof data.content!=="string")fail(503,"Не удалось получить файл карточек.");
-  return {sha:data.sha,content:data.content,encoding:"base64"};
+  const entryPath=subject+"/index.html";
+  let index=await contents(subject,entryPath,ref),path;
+  try{path=cardParser.sourcePath(subject,decodeText(index.content));}catch{fail(503,"Некорректная конфигурация источника карточек.");}
+  if(path===entryPath)return index;
+  // A migrated layout has two files: pin both to one commit, not mutable main.
+  if(ref==="main"){
+   const branch=await github("/git/ref/heads/main");
+   if(branch.object?.type!=="commit"||!SHA.test(branch.object.sha||""))fail(503,"Не удалось определить ревизию карточек.");
+   ref=branch.object.sha;index=await contents(subject,entryPath,ref);
+   try{path=cardParser.sourcePath(subject,decodeText(index.content));}catch{fail(503,"Некорректная конфигурация источника карточек.");}
+   if(path===entryPath)return index;
+  }
+  return contents(subject,path,ref);
  }
  async function history(subject){
-  const data=await github("/commits?sha=main&path="+encodeURIComponent(subject+"/index.html")+"&per_page=20");
-  if(!Array.isArray(data))fail(503,"История недоступна.");
-  return data.filter(c=>SHA.test(c.sha||"")).map(c=>({sha:c.sha,commit:{author:{date:c.commit?.author?.date||""}}}));
+  // Include old inline-file history after migrating the canonical bank.
+  const paths=[subject+"/index.html",subject+"/bank.js"];
+  const lists=await Promise.all(paths.map(async path=>{
+   try{
+    const data=await github("/commits?sha=main&path="+encodeURIComponent(path)+"&per_page=20");
+    if(!Array.isArray(data))fail(503,"История недоступна.");
+    return data;
+   }catch(e){if(path.endsWith("/bank.js")&&e instanceof Fault&&e.status===404)return [];throw e}
+  }));
+  const items=new Map();
+  for(const c of lists.flat())if(SHA.test(c.sha||"")&&!items.has(c.sha))items.set(c.sha,{sha:c.sha,commit:{author:{date:c.commit?.author?.date||""},message:String(c.commit?.message||"").split("\n")[0].slice(0,140)}});
+  return [...items.values()].sort((a,b)=>b.commit.author.date.localeCompare(a.commit.author.date)).slice(0,20);
  }
  return async req=>{
   try{
@@ -167,16 +192,23 @@ function createBroker({fetcher,config,cardParser,signInstallJWT,loadPrivateKey,c
     return response(await source(subject,input.sha));
    }
    if(input.action==="save"){
-    if(!exactly(input,["action","subject","expectedSha","edits"])||!SHA.test(input.expectedSha||""))fail(400,"Некорректная запись.");
+    const withPath=Object.hasOwn(input,"expectedPath");
+    if(!exactly(input,["action","subject","expectedSha","edits",...(withPath?["expectedPath"]:[])])||!SHA.test(input.expectedSha||"")||(withPath&&![subject+"/index.html",subject+"/bank.js"].includes(input.expectedPath)))fail(400,"Некорректная запись.");
     const current=await source(subject);
-    if(current.sha!==input.expectedSha)fail(409,"Файл в main изменился. Обновите карточку.");
+    if(current.sha!==input.expectedSha||(withPath&&input.expectedPath!==current.path))fail(409,"Файл в main изменился. Обновите карточку.");
     const old=decodeText(current.content),cards=cardParser.scan(old,subject);
     const {edits,keys}=safeEdits(cards,input.edits);let next;
     try{next=cardParser.patch(old,subject,cards,edits);}catch{fail(400,"Изменения не прошли проверку структуры карточек.");}
     if(next===old)fail(400,"Изменений нет.");
     // Re-check the live session immediately before the only permitted write.
     await requireGrant(a);
-    const result=await github("/contents/"+subject+"/index.html",{message:"[editor] "+subject+": "+keys.join(", ").replace(/[\x00-\x1f\x7f]/g," ").slice(0,140),branch:"main",sha:current.sha,content:encode64(utf8.encode(next))});
+    // If bank activation changed while the edit was being constructed, do not
+    // write to an obsolete bank. GitHub additionally checks the blob SHA.
+    if(current.path.endsWith("/bank.js")){
+     const latest=await source(subject);
+     if(latest.path!==current.path||latest.sha!==current.sha)fail(409,"Источник карточек изменился. Обновите карточку.");
+    }
+    const result=await github("/contents/"+current.path,{message:"[editor] "+subject+": "+keys.join(", ").replace(/[\x00-\x1f\x7f]/g," ").slice(0,140),branch:"main",sha:current.sha,content:encode64(utf8.encode(next))});
     if(!SHA.test(result.content?.sha||"")||!SHA.test(result.commit?.sha||""))fail(503,"GitHub вернул неполное подтверждение.");
     return response({content:{sha:result.content.sha},commit:{sha:result.commit.sha}});
    }
@@ -215,7 +247,22 @@ const banks={
  java:'Q JAVA_BASICS QUIZ COURSE_QUIZ',electrical:'BANK REF',scilab:'TH TK CHEAT CODE',glossary:'ITEMS'
 };
 const names={refs:'Источник',extra:'Дополнение',deps:'Что нужно знать',t:'Название',s:'Формулировка',p:'Доказательство',q:'Задание',cond:'Условие',steps:'Решение',title:'Название',source:'Источник',short:'Кратко',prompt:'Вопрос',options:'Ответы',body:'Пояснение',notes:'Сноски',plan:'План',a:'Ответ',desc:'Описание',hint:'Подсказка',answer:'Ответ',proof:'Доказательство',label:'Текст',ref:'Определение',ru:'Перевод'};
-function scan(source,subject){
+// Only the subject's own fixed filenames are valid (never arbitrary paths).
+// The migration marker is read once from the HTML head, not card text or scripts.
+function sourcePath(subject,index){
+ if(!Object.hasOwn(banks,subject)||typeof index!=='string')throw Error('Неизвестный источник карточек.');
+ const head=index.match(/<head\b[^>]*>([\s\S]*?)<\/head\s*>/i)?.[1]||'';
+ const markup=head.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>|<!--[\s\S]*?-->/gi,'');
+ const markers=[];
+ for(const m of markup.matchAll(/<meta\b[^>]*>/gi)){
+  const attrs=Object.fromEntries([...m[0].matchAll(/\b([\w-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)].map(a=>[a[1].toLowerCase(),a[2]??a[3]]));
+  if(attrs.name==='trainer-card-source')markers.push(attrs.content);
+ }
+ if(!markers.length)return subject+'/index.html';
+ if(markers.length!==1||markers[0]!=='bank.js')throw Error('Некорректный источник карточек.');
+ return subject+'/bank.js';
+}
+function scan(source,subject,{onBankItem}={}){
  const cards=new Map();
  function add(key,label,start,end,value,encode,kind='text'){
   if(!cards.has(key))cards.set(key,{key,fields:[]});
@@ -241,6 +288,7 @@ function scan(source,subject){
     const obj=ch==='{',close=obj?'}':']';pos++;skip();
     let idx=0;
     while(pos<source.length&&source[pos]!==close){
+     const memberStart=pos;
      let prop=idx++;
      if(obj){
       const m=/^(?:"([^"]+)"|'([^']+)'|([\w$]+))\s*:/.exec(source.slice(pos));
@@ -250,6 +298,7 @@ function scan(source,subject){
      let list=path.length?fields:[];
      read([...path,prop],list);
      if(!path.length){
+      onBankItem?.({bank,start:memberStart,end:pos});
       let id=list.find(f=>f.path.length===1&&['id','n'].includes(f.path[0]))?.value;
       if(bank==='rows')id=list[0]?.value;
       const key=bank==='T'?'№'+id:bank==='PROOF_IDEAS'||bank==='ANSWER_CHECKLIST'?'№'+prop:
@@ -399,7 +448,7 @@ function patch(source,subject,cards,edits){
  return next;
 }
 
-return {banks,scan,patch,problem,short,full};
+return {banks,sourcePath,scan,patch,problem,short,full};
 
 })();
 const get=(name:string)=>Deno.env.get(name);

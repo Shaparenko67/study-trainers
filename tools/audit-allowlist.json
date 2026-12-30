@@ -17,5 +17,50 @@
       "file": "diffeq/filippov-viewer.js",
       "reason": "совместимость-шим для старых закешированных страниц diffeq"
     }
+  ],
+  "gradeCodecs": [
+    {
+      "file": "matan/index.html",
+      "name": "writeCanonical",
+      "sha256": "b17b3500ac7adfce84fe546666c0a64f193355f413e8a5f741714d3935ccb520",
+      "reason": "Только сериализация прежнего S в исходный ключ; политика конфликта и отмены находится в TrainerGradeStore."
+    },
+    {
+      "file": "scilab/index.html",
+      "name": "writeCanonical",
+      "sha256": "ce155e8975a7b5da0121279b7f08bcb2e27c5711c7f4b4d33cbbe48a5a4f6f2f",
+      "reason": "Кодирует legacy строковую оценку и ревизию, делегирует commit в TrainerGradeStore."
+    },
+    {
+      "file": "diffeq/index.html",
+      "name": "rememberGrade",
+      "sha256": "6224de293b8d6f0e72fed61c727ff26e0955d3d5f86e019f488df1bf6acee753",
+      "reason": "Формирует предметную попытку с payload и legacy-маркером, делегирует commit в TrainerGradeStore."
+    }
+  ],
+  "pageRoles": [
+    {
+      "subject": "java",
+      "kind": "archived-quiz",
+      "reason": "АиСД уже сдан; владелец убрал предмет из активной экзаменационной подготовки. Сохраняются доступ и прежний прогресс архивного квиза.",
+      "required": [
+        "theme.css",
+        "escape.js",
+        "storage.js",
+        "dom.js",
+        "study.js",
+        "sync.js"
+      ]
+    },
+    {
+      "subject": "glossary",
+      "kind": "reference",
+      "reason": "Справочник терминов без задач, самооценок и экзаменационных вариантов.",
+      "required": [
+        "theme.css",
+        "escape.js",
+        "trainer-view.js"
+      ]
+    }
   ]
 }

@@ -2,12 +2,25 @@ name: Браузерная проверка тренажёров
 on:
   workflow_dispatch:
   pull_request:
-    types: [labeled]
+    paths:
+      - 'shared/**'
+      - 'matan/**'
+      - 'diffeq/**'
+      - 'mots/**'
+      - 'electrical/**'
+      - 'scilab/**'
+      - 'java/**'
+      - 'glossary/**'
+      - 'account/**'
+      - 'supabase/functions/study-editor-broker/**'
+      - 'tools/**'
+      - 'tests/**'
+      - '.github/workflows/**'
+      - 'package*.json'
 permissions:
   contents: read
 jobs:
   browser:
-    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'browser-test'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
