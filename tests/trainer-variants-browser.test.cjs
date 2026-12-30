@@ -12,11 +12,14 @@ cp.execFileSync('node',['tools/build-live-trainers.cjs',session,revision],{cwd:r
 fs.writeFileSync(path.join(session,'fixture.html'),`<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="shared/theme.css"><link rel="stylesheet" href="shared/trainer-variants.css">
 <button id="new"></button><details id="code"><summary id="code-heading"></summary><form id="form"><input id="input"><button id="submit"></button></form></details>
 <details open id="history"><summary id="heading"><span id="counter"></span></summary><div id="rows"></div></details><div id="status"></div><button id="close"></button><button id="complete"></button>
-<script src="shared/escape.js"></script><script src="shared/storage.js"></script><script src="shared/dom.js"></script><script src="shared/labels.js"></script><script src="shared/trainer-assessment.js"></script><script src="shared/trainer-variants.js"></script><script>
+<script src="shared/escape.js"></script><script src="shared/storage.js"></script><script src="shared/dom.js"></script><script src="shared/labels.js"></script><script src="shared/trainer-assessment.js"></script><script src="shared/trainer-variants.js"></script><script src="shared/trainer-session.js"></script><script src="shared/trainer-grade-store.js"></script><script>
 const store=TrainerVariants.create({slug:'fixture',resolveEntry:e=>true,codeFor:es=>es.map(e=>e.id).join('-')});
 const render=()=>controls.render();
+const session=TrainerSession.create({store,parseOptions:{resolveToken:id=>({kind:'p',id})},render});
+const canonical=new Map();
+const grades=TrainerGradeStore.create({read:k=>canonical.get(k),write:(k,value)=>{if(value===undefined)canonical.delete(k);else canonical.set(k,value);return true}});
 const controls=TrainerVariants.mountControls({random:'new',codeForm:'form',codeInput:'input',codeButton:'submit',codeSummary:'code-heading',historySummary:'heading',historyCounter:'counter',historyHost:'rows',store,close:'close',complete:'complete',status:'status',
- onRandom:()=>{store.start([{kind:'p',id:'1'}],{fresh:true});render()},onCode:raw=>{store.start(store.parse(raw,{resolveToken:id=>({kind:'p',id})}).entries);render()},onClose:()=>{store.close();render()},onComplete:()=>{store.complete();render()},historyOptions:{onDelete:id=>{store.remove(id);render()},onOpen:id=>{store.open(id);render()}}});
+ onRandom:()=>session.start([{kind:'p',id:'1'}],{fresh:true,source:'random'}),onCode:raw=>session.parse(raw),onClose:()=>session.close(),onComplete:()=>session.complete(),historyOptions:{onDelete:id=>session.remove(id),onOpen:id=>session.open(id)}});
 render();
 </script>`);
 const server=http.createServer((req,res)=>{
@@ -35,11 +38,11 @@ const server=http.createServer((req,res)=>{
     await p.locator('#new').click();assert.equal(await p.locator('#counter').innerText(),'(1)');
     await p.locator('#close').click();assert.equal(await p.locator('#close').isVisible(),false);
     await p.locator('[data-ticket-resume]').click();assert.equal(await p.locator('#close').isVisible(),true);
-    await p.evaluate(()=>{store.view.results['p:1']={grade:2};store.save();render()});
+    assert.equal(await p.evaluate(()=>{const saved=TrainerGradeStore.commitVariant(store,{applyCanonical:()=>grades.commit('1',2),rollbackCanonical:grades.rollback,change:a=>{a.results['p:1']={grade:2}}});render();return saved&&canonical.get('1')===2}),true);
     await p.locator('#complete').click();assert.match(await p.locator('#status').innerText(),/Вариант завершён/);
     await p.locator('[data-ticket-resume]').click();assert.equal(await p.locator('[data-ticket-resume]').innerText(),'Открыть');
     await p.locator('[data-ticket-delete]').click();assert.equal(await p.locator('#counter').innerText(),'(0)');
-    assert.equal(await p.locator('#heading').innerText(),'История вариантов (0)');assert.equal(await p.locator('#rows').innerText(),'Пока нет вариантов.');
+    assert.equal(await p.locator('#heading').innerText(),'История вариантов (0)');assert.equal(await p.locator('#rows .trainer-variant-history-local').innerText(),'История хранится только в этом браузере.');assert.equal(await p.locator('#rows p').last().innerText(),'Пока нет вариантов.');
     await p.locator('#code-heading').click();await p.locator('#input').fill('<IMG>');await p.locator('#submit').click();
     assert.equal(await p.locator('#rows img').count(),0);assert.equal(await p.locator('#rows code').innerText(),'<IMG>');
     assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),true);assert.deepEqual(errors,[]);
