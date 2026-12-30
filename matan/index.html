@@ -175,14 +175,24 @@ function record(kind,id,d,g,used){
 function removeCanonicalGrade(receipt=lastGradeUndo){if(!receipt||!gradeStore.undo(receipt))return false;lastGradeUndo=null;progress();return receipt}
 function rollbackCanonicalGrade(receipt){if(!gradeStore.rollback(receipt))return false;lastGradeUndo=receipt.meta.previousUndo||null;progress();return true}
 function rollbackCanonicalUndo(receipt){if(!receipt||!gradeStore.commit(receipt.key,receipt.after,{expected:receipt.before,meta:receipt.meta}))return false;lastGradeUndo=receipt;progress();return true}
-function undoMatanGrade(){const receipt=removeCanonicalGrade();if(!receipt)return false;const {kind,id,d}=receipt.meta;graded.delete(kf(kind,id,d));renderThMap();renderPMap();redrawKeepingJournal();return true}
+function undoMatanGrade(){const receipt=removeCanonicalGrade();if(!receipt)return false;const {kind,id,d}=receipt.meta,k=kf(kind,id,d);graded.delete(k);openReceipts.delete(k);renderThMap();renderPMap();redrawKeepingJournal();return true}
+// While a card stays open, another grade replaces the one given since it was opened; a new attempt needs a new opening.
+const openReceipts=new Map(),openGrade=k=>graded.has(k)?openReceipts.get(k):undefined;
+const gradeError=k=>openGrade(k)?"Не удалось изменить оценку: состояние изменилось или хранилище недоступно. Открой задание заново.":"Не удалось сохранить оценку. Повтори попытку.";
+function rateCard(kind,id,d,g,used){
+ const k=kf(kind,id,d),old=openGrade(k);
+ if(old&&!removeCanonicalGrade(old))return false;
+ const receipt=record(kind,id,d,g,used);
+ if(!receipt){if(old)rollbackCanonicalUndo(old);return false}
+ graded.add(k);openReceipts.set(k,receipt);return true;
+}
 
 function chunks(s){const out=[];let buf="",delimiter="";for(let i=0;i<s.length;i++){if(!delimiter&&(i===0||s[i-1]==="\n")&&s.startsWith("## ",i)){if(buf.trim())out.push(buf.trim());buf="";const e=s.indexOf("\n",i),end=e<0?s.length:e;out.push(s.slice(i,end).trim());i=end;continue}const ch=s[i];if(ch==="$"&&s[i-1]!=="\\"){const token=s[i+1]==="$"?"$$":"$";if(!delimiter)delimiter=token;else if(delimiter===token)delimiter="";buf+=token;i+=token.length-1;continue}buf+=ch;if(!delimiter&&/[.!?]/.test(ch)&&/\s/.test(s[i+1]||"")&&!/\d\.$/.test(buf)){out.push(buf.trim());buf=""}}if(buf.trim())out.push(buf.trim());return out.filter(Boolean)}
 function pretty(s,splitLines=true){return esc(s).replace(/\$\$[^$]*?\$\$(?:[ \t\r\n]*[.,;:!?])?|\$[^$\n]+\$(?:(?:\s*[,;]\s*)\$[^$\n]+\$)+(?:[ \t]*[.,;:!?])?/g,run=>{if(run.startsWith("$$"))return run.replace(/\$\$([^$]*?)\$\$([ \t\r\n]*)([.,;:!?])/g,(_,body,ws,p)=>"$$"+body+p+"$$"+ws);const m=[...run.matchAll(/\$([^$]+)\$/g)];return splitLines!==false&&m.length>1&&m.every(x=>/[=<>]|\\(?:le|ge|ne|to|Rightarrow|implies)/.test(x[1]))?'<div class="math-lines">'+m.map((x,i)=>{const end=x.index+x[0].length,sep=run.slice(end,i+1<m.length?m[i+1].index:run.length).trim();return "$$"+x[1]+(sep.match(/^[.,;:!?]$/)?sep:"")+"$$"}).join("")+"</div>":run})}
 function draft(k,ph){return ""}
 
 function dictate(target,b,status){TrainerShared.dictate(target,b,status)}
-function gradeBox(kind,id,d){const k=kf(kind,id,d),a=stats(k);return '<div class="study trainer-assessment-panel"><b>'+dl[d]+' · закрепление: '+a.level+'/5</b><div class="controls trainer-assessment-actions">'+TrainerAssessment.buttons(v=>({className:"btn",attrs:{"data-grade":kind+":"+id+":"+d+":"+v},disabled:graded.has(k)}))+undoGradeHTML(kind,id)+'</div><small class="grade-status" role="status">'+(graded.has(k)?"Попытка сохранена. Открой задание заново для новой попытки.":"")+'</small></div>'}
+function gradeBox(kind,id,d){const k=kf(kind,id,d),a=stats(k),given=openGrade(k);return '<div class="study trainer-assessment-panel"><b>'+dl[d]+' · закрепление: '+a.level+'/5</b><div class="controls trainer-assessment-actions">'+TrainerAssessment.buttons(v=>({className:"btn",attrs:{"data-grade":kind+":"+id+":"+d+":"+v},pressed:given?.meta.grade===v}))+undoGradeHTML(kind,id)+'</div><small class="grade-status" role="status">'+(given?"Попытка сохранена. Оценку можно изменить; для новой попытки открой задание заново.":"")+'</small></div>'}
 function noteBox(kind,id){const entries=Object.entries(study().notes).filter(([,n])=>n&&n.kind===kind&&String(n.id)===String(id)&&!n.deleted).sort((a,b)=>b[1].time-a[1].time).map(([key,n])=>({...n,key}));return TrainerJournal.fold(TrainerShared.journalMarkup(entries,{mode:"matan",scope:kind+":"+id,draft:unsavedDrafts.get("note:"+kind+":"+id)??study().drafts["note:"+kind+":"+id]??""}),{count:entries.filter(n=>!n.closed).length,className:'compact-journal'})}
 function proofWithNotes(t){
  const notes=[...(t.notes||[])];let cursor=0;
@@ -249,7 +259,7 @@ function updateTheoryAssessment(k){
  if(!panel)return;
  const a=stats(k);
  panel.querySelector('[data-theory-level]').textContent='Закрепление: '+a.level+'/5';
- panel.querySelectorAll('[data-tgrade]').forEach(button=>{button.disabled=true});
+ panel.querySelectorAll('[data-tgrade]').forEach(button=>button.setAttribute('aria-pressed',String(+button.dataset.tgrade===openGrade(k)?.meta.grade)));
  const status=panel.querySelector('[data-theory-result]');
  status.hidden=false;
  status.textContent=theoryAttemptText(a);
@@ -259,7 +269,7 @@ let matanProblemReturn=null,practiceReturnState=null;
 function showTheory(){
  const t=T.find(x=>x.n===tn);if(!t)return;
  const d=required(t)[0],k=kf("th",t.n,d),a=stats(k),idea=PROOF_IDEAS[t.n],hasProof=mode(t.n)!=="statement"&&Boolean(t.p);
- const result=graded.has(k);
+ const result=openGrade(k);
  const reveal=(title,body)=>TrainerCard.fold(title==='Формулировка'?'statement':title.startsWith('Доказательство')?'proof':title==='Идея доказательства'?'idea':'checklist',body,{title,className:'study',copy:/^(Формулировка|Доказательство)$/.test(title)});
  TrainerCard.begin($('thcard'),t.n);
  $('thcard').innerHTML=(t.n===36&&matanProblemReturn?'<button class="btn" type="button" data-return-problem>← Вернуться к задаче '+esc(matanProblemReturn.problemId)+'</button>':'')+'<div class="tag trainer-theory-tag">'+theoryCode(t.n)+'</div><h3 class="trainer-theory-heading">'+esc(t.t)+(t.cardReworked?'<small class="card-reworked" title="Карточка переработана относительно источника">Переработано</small>':'')+'</h3>'+sourceMarkup(t)+
@@ -267,7 +277,7 @@ function showTheory(){
  reveal("Формулировка",'<div class="answer study-text">'+statementMarkup(t)+'</div>')+
  (hasProof?reveal("Доказательство",proofWithNotes(t)) +
  (idea?reveal("Идея доказательства",'<ol>'+idea.map(step=>'<li>'+pretty(step)+'</li>').join("")+'</ol>'):""):t.optionalProof&&t.p?reveal("Доказательство (на экзамене не требуется)",'<p class="muted">По <a data-scan-pdf href="../archive/files/matan/%D0%AD%D0%BA%D0%B7%D0%B0%D0%BC%D0%B5%D0%BD/%D0%92%D0%BE%D0%BF%D1%80%D0%BE%D1%81%D1%8B%20%D0%BA%20%D1%8D%D0%BA%D0%B7%D0%B0%D0%BC%D0%B5%D0%BD%D1%83%203%20%D1%81%D0%B5%D0%BC.pdf#page='+ (t.n<=17?'1':'2') +'" target="_blank" rel="noopener noreferrer">новому размеченному списку вопросов</a> нужно знать только формулировку. Доказательство сохранено дополнительно.</p>'+proofWithNotes(t)):"")+
- '<div class="study compact-assessment trainer-theory-assessment trainer-assessment-panel" data-theory-assessment><b data-theory-level>Закрепление: '+a.level+'/5</b> <div class="controls trainer-assessment-actions">'+TrainerAssessment.buttons(v=>({className:"btn",attrs:{"data-tgrade":v},disabled:result}))+'<button class="btn" data-action="retryth">Новая попытка</button>'+undoGradeHTML("th",t.n)+'</div><p role="status" data-theory-result'+(result?'':' hidden')+'>'+(result?theoryAttemptText(a):'')+'</p></div>'+noteBox("th",t.n);
+ '<div class="study compact-assessment trainer-theory-assessment trainer-assessment-panel" data-theory-assessment><b data-theory-level>Закрепление: '+a.level+'/5</b> <div class="controls trainer-assessment-actions">'+TrainerAssessment.buttons(v=>({className:"btn",attrs:{"data-tgrade":v},pressed:result?.meta.grade===v}))+'<button class="btn" data-action="retryth">Новая попытка</button>'+undoGradeHTML("th",t.n)+'</div><p role="status" data-theory-result'+(result?'':' hidden')+'>'+(result?theoryAttemptText(a):'')+'</p></div>'+noteBox("th",t.n);
  TrainerCard.end($('thcard'));math($('thcard'));
 }
 function problemConditionMarkup(p){return '<div class="cond study-text" data-copy-section="condition"><div data-copy-heading><b>Условие</b>'+TrainerClipboard.button('condition',{title:'Условие'})+'</div><div>'+pretty(p.q)+'</div></div>'}
@@ -280,8 +290,8 @@ function redrawKeepingJournal(){const find=()=>active==='ticket'?null:$(active==
 // A change of the journal is either stored or fully undone; the typed text stays in the field.
 function changeNotes(control,change,draft){const before=JSON.stringify(S);change(study());if(save()){unsavedDrafts.delete(draft);redrawKeepingJournal();return}S=JSON.parse(before);storageWarning();const status=control.closest('.trainer-journal')?.querySelector('.voice-status');if(status)status.textContent=TrainerLabels.storage.failed}
 function redraw(){if(active==="theory")renderTh();else if(active==="practice")renderP();else if(active==="review")renderReview();else if(active==="ticket")renderTicket()}
-function resetTheory(){theorySeen=new Set();stage="learn";dim="statement";hints=0;order=[];chosen=[];graded=new Set();strict=false;thOpen=false}
-function resetProblem(p,hide){opened=new Set();seen=new Set();graded=new Set()}
+function resetTheory(){theorySeen=new Set();stage="learn";dim="statement";hints=0;order=[];chosen=[];graded=new Set([...graded].filter(k=>k.startsWith("p:")));strict=false;thOpen=false}
+function resetProblem(p,hide){opened=new Set();seen=new Set();graded=new Set([...graded].filter(k=>k.startsWith("th:")))}
 function importStudy(x,y){const old=study(),n=newStudy(),valid=new Set([...T.flatMap(t=>["statement","idea","proof"].map(d=>kf("th",t.n,d))),...P.map(p=>kf("p",p.id,"problem"))]);for(const src of [old,x.study||{}]){for(const [k,a] of Object.entries(src.attempts||{}))if(a&&valid.has(a.key)&&[0,1,2].includes(a.grade)&&Number.isFinite(a.time))Object.defineProperty(n.attempts,k,{value:a,enumerable:true,writable:true,configurable:true});for(const [k,a] of Object.entries(src.notes||{}))if(a&&typeof a.text==="string"&&Number.isFinite(a.time)&&(a.kind==="th"?T.some(t=>t.n===+a.id):a.kind==="p"&&P.some(p=>p.id===a.id)))Object.defineProperty(n.notes,k,{value:a,enumerable:true,writable:true,configurable:true});for(const [k,v] of Object.entries(src.drafts||{}))if(typeof v==="string"&&(valid.has(k)||/^note:(th|p):[A-I]?\d+$/.test(k)))n.drafts[k]=v;if(src.settings&&/^\d{4}-\d{2}-\d{2}$/.test(src.settings.date)&&Number.isFinite(+src.settings.minutes))n.settings={date:src.settings.date,minutes:Math.max(5,Math.min(240,+src.settings.minutes))}}y.study=n}
 function renderTh(){showTheory()}
 const normalizePracticeSearch=value=>String(value??'').toLowerCase().replace(/ё/g,'е').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
@@ -355,7 +365,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
 if(d.returnProblem!==undefined){const nav=matanProblemReturn,state=practiceReturnState;if(!nav)return;matanProblemReturn=practiceReturnState=null;
  if(nav.tab==='ticket'){
   if(ticketStore.view?.id!==nav.attemptId&&!openStoredTicket(nav.attemptId)){showTab('ticket');return;}showTab('ticket');
- }else{showTab('practice');if(pid!==nav.problemId)openP(nav.problemId,false);if(state){opened=new Set(state.opened);seen=new Set(state.seen);graded=new Set(state.graded);renderP();$('pcard').querySelector('.problem-answer').open=Boolean(state.answer);$('pcard').querySelector('[data-problem-solution]').open=Boolean(state.solution);}}
+ }else{showTab('practice');if(pid!==nav.problemId)openP(nav.problemId,false);if(state){opened=new Set(state.opened);seen=new Set(state.seen);graded=new Set([...graded,...state.graded]);renderP();$('pcard').querySelector('.problem-answer').open=Boolean(state.answer);$('pcard').querySelector('[data-problem-solution]').open=Boolean(state.solution);}}
  requestAnimationFrame(()=>window.scrollTo({top:nav.top,behavior:'instant'}));return;}
 if(d.ticketGrade!==undefined){const [i,g]=d.ticketGrade.split(':').map(Number);gradeTicket(i,g);return}
 if(d.ticketUndo!==undefined){undoTicket(Number(d.ticketUndo));return}
@@ -382,10 +392,10 @@ if(d.order!==undefined){if(!chosen.includes(+d.order))chosen.push(+d.order);rend
 if(d.action==="orderreset"){chosen=[];renderTh();return}
 if(d.action==="ordercheck"){$("orderstatus").textContent=chosen.every((v,i)=>v===i)?"Порядок верный. Теперь воспроизведи доказательство без фрагментов.":"Есть нарушение порядка исходного текста. Попробуй ещё раз.";return}
  if(d.action==="retryth"){TrainerCard.forget($("thcard"),tn);resetTheory();renderTh();return}
- if(d.tgrade!==undefined){const t=T.find(x=>x.n===tn),dd=required(t)[0],k=kf("th",tn,dd);if(graded.has(k))return;if(!record("th",tn,dd,+d.tgrade,hints)){const status=$("thcard").querySelector("[data-theory-result]");status.hidden=false;status.textContent="Не удалось сохранить оценку. Повтори попытку.";return}graded.add(k);renderThMap();updateTheoryAssessment(k);return}
+ if(d.tgrade!==undefined){const t=T.find(x=>x.n===tn),dd=required(t)[0],k=kf("th",tn,dd);if(openGrade(k)?.meta.grade===+d.tgrade)return;if(!rateCard("th",tn,dd,+d.tgrade,hints)){const status=$("thcard").querySelector("[data-theory-result]");status.hidden=false;status.textContent=gradeError(k);return}renderThMap();updateTheoryAssessment(k);return}
 if(d.action==="endexam"){strict=false;renderTh();return}
 if(d.voice){const panel=b.closest(".study"),target=b.closest(".controls").previousElementSibling?.querySelector("textarea")||panel.querySelector("textarea");if(target)dictate(target,b,b.closest(".controls").querySelector(".voice-status"));return}
-if(d.grade){const [kind,id,dd,v]=d.grade.split(":"),g=+v,k=kf(kind,id,dd),panel=b.closest(".study");if(graded.has(k))return;const used=kind==="p"?(seen.size||$("pcard").querySelector("details[data-trainer-fold][open]")?1:0):theorySeen.has(dd)||dd==="proof"&&hints?Math.max(1,hints):0;if(!record(kind,id,dd,g,used)){panel.querySelector(".grade-status").textContent="Не удалось сохранить оценку. Повтори попытку.";return}graded.add(k);renderThMap();renderPMap();redraw();return}
+if(d.grade){const [kind,id,dd,v]=d.grade.split(":"),g=+v,k=kf(kind,id,dd),panel=b.closest(".study");if(openGrade(k)?.meta.grade===g)return;const used=kind==="p"?(seen.size||$("pcard").querySelector("details[data-trainer-fold][open]")?1:0):theorySeen.has(dd)||dd==="proof"&&hints?Math.max(1,hints):0;if(!rateCard(kind,id,dd,g,used)){panel.querySelector(".grade-status").textContent=gradeError(k);return}renderThMap();renderPMap();redraw();return}
 if(d.noteSave){const [kind,id]=d.noteSave.split(":"),box=b.closest(".study"),text=box.querySelector("textarea").value.trim();if(!text)return;changeNotes(b,book=>{book.notes[uid()]={kind,id,time:Date.now(),text,closed:false};delete book.drafts["note:"+d.noteSave]},"note:"+d.noteSave);return}
 if(d.noteClose||d.noteDelete){const noteKey=d.noteClose||d.noteDelete;if(!study().notes[noteKey])return;if(d.noteClose&&!confirm("Самостоятельно исправил ошибку?"))return;if(d.noteDelete&&!confirm("Удалить запись?"))return;changeNotes(b,book=>{book.notes[noteKey][d.noteClose?"closed":"deleted"]=true});return}
 if(d.review){const [kind,id,dd]=d.review.split(":");if(kind==="p"){showTab("practice");openP(id,true,true)}else{showTab("theory");openTh(id,false);dim=dd;stage=dd==="proof"?"recall":"learn";renderTh();$("thcard").scrollIntoView({block:"start",behavior:"smooth"})}return}

@@ -691,6 +691,18 @@ function mark(t,status,explicit=false){
   refreshGrades();return receipt?.changed?receipt:false;
  }catch{storage=false;refreshGrades();return false}
 }
+// Receipt of the last ordinary grade. It lives until the page is reloaded, as in matan and diffeq.
+let practiceUndo=null;
+const canUndoPractice=t=>practiceUndo?.key===t.id&&sameGradeSnapshot(gradeSnapshot(t.id),practiceUndo.after);
+function markPractice(t,status,explicit=false){
+ const receipt=mark(t,status,explicit);
+ if(receipt?.changed){
+  // The same grade pressed again is not a grade to return to: keep the earlier one.
+  const old=practiceUndo?.key===t.id&&sameGradeSnapshot(practiceUndo.after,receipt.before)?practiceUndo:null;
+  practiceUndo=receipt.before.status!==status?receipt:old&&{...receipt,before:old.before};refreshPracticeGrade();
+ }
+ return receipt;
+}
 function resetFieldMarks(root){for(const input of root.querySelectorAll('.fields input'))input.classList.remove('correct','wrong')}
 const compactPicker=()=>document.documentElement.hasAttribute('data-compact-picker');
 const pickerKey='study-compact-view-electrical-v1';
@@ -729,14 +741,14 @@ function openTask(id){
  const t=BANK.find(t=>t.id===id);if(!t)return;selected=t.id;savePosition('problem',selected);level=0;practiceAnswerSeen=!!exposures[id];tiles();const count=t.steps.length,manual=!!t.manualAnswer;
  TrainerCard.begin($('#task'),id);$('#task').innerHTML=`${taskMeta(t)}${question(t,'p')}<div class="controls">${manual?'':`<button class="btn primary" id="check">Проверить</button>`}<button class="btn" id="next">Следующая</button></div>${TrainerCard.fold('answer',answer(t),{className:'ticket-answer',attrs:'id="practice-answer"',controls:copyButton('answer')})}${TrainerCard.fold('solution','<div id="steps">'+t.steps.map((_,i)=>`<div class="step">${worked(t,i)}</div>`).join('')+'</div>',{className:'ticket-answer',attrs:'id="practice-solution"',controls:copyButton('solution')})}${TrainerAssessment.panel({heading:'Самооценка',actionsClass:'controls',attrs:'id="practice-rating" aria-label="Самооценка"',actionsHTML:TrainerAssessment.buttons(g=>({className:'btn',attrs:{'data-manual-grade':g},pressed:false}))+'<button type="button" class="btn" id="practice-undo" hidden>'+TrainerAssessment.undoLabel+'</button><button type="button" class="btn" id="practice-reset-hints" hidden>Сбросить просмотр подсказок</button>',statusHTML:'<p id="practice-grade-status" class="grade-status" aria-live="polite"></p>'})}<div id="feedback" role="status"></div>`;
  TrainerCard.end($('#task'));formatElectricalProse($('#task'));TrainerJournal.mount($('#task'),'electrical:'+id,{scopeKey:'electrical:practice:'+id});
- if(!manual)$('#check').onclick=()=>{let g=grade(t,'p');if(g.missing){$('#feedback').textContent='Заполни все поля.';return}const saved=mark(t,g.all?(level||practiceAnswerSeen||directAnswer.open||$('#practice-solution').open?'guided':'ok'):'bad');if(!saved){$('#feedback').textContent='Не удалось сохранить отметку. Повторите попытку.';return}$('#feedback').textContent=g.all?(level||practiceAnswerSeen?'Верно, с подсказкой. Повтори позже самостоятельно.':'Все ответы верны!'):'Есть ошибка. Проверь знаки, формулу и единицы; можно открыть подсказку.'};
+ if(!manual)$('#check').onclick=()=>{let g=grade(t,'p');if(g.missing){$('#feedback').textContent='Заполни все поля.';return}const saved=markPractice(t,g.all?(level||practiceAnswerSeen||directAnswer.open||$('#practice-solution').open?'guided':'ok'):'bad');if(!saved){$('#feedback').textContent='Не удалось сохранить отметку. Повторите попытку.';return}$('#feedback').textContent=g.all?(level||practiceAnswerSeen?'Верно, с подсказкой. Повтори позже самостоятельно.':'Все ответы верны!'):'Есть ошибка. Проверь знаки, формулу и единицы; можно открыть подсказку.'};
  const buttons=$('#practice-rating').querySelectorAll('[data-manual-grade]'),directAnswer=$('#practice-answer');
- refreshPracticeGrade=()=>{for(const b of buttons)b.setAttribute('aria-pressed',String(progress[t.id]===gradeStatus[Number(b.dataset.manualGrade)]));$('#practice-undo').hidden=!gradeStatus.includes(progress[t.id]);$('#practice-reset-hints').hidden=!(level||practiceAnswerSeen);const g=gradeStatus.indexOf(progress[t.id]);$('#practice-grade-status').textContent=g<0?'Не оценено':'Оценка: '+ticketLabels[g]};
+ refreshPracticeGrade=()=>{for(const b of buttons)b.setAttribute('aria-pressed',String(progress[t.id]===gradeStatus[Number(b.dataset.manualGrade)]));$('#practice-undo').hidden=!canUndoPractice(t);$('#practice-reset-hints').hidden=!(level||practiceAnswerSeen);const g=gradeStatus.indexOf(progress[t.id]);$('#practice-grade-status').textContent=g<0?'Не оценено':'Оценка: '+ticketLabels[g]};
  refreshPracticeGrade();
- for(const b of buttons)b.onclick=()=>{const g=Number(b.dataset.manualGrade);const saved=mark(t,gradeStatus[g],true);$('#feedback').textContent=saved?'':'Не удалось сохранить оценку. Повторите попытку.'};
+ for(const b of buttons)b.onclick=()=>{const g=Number(b.dataset.manualGrade);const saved=markPractice(t,gradeStatus[g],true);$('#feedback').textContent=saved?'':'Не удалось сохранить оценку. Повторите попытку.'};
  const track=TrainerCard.watchHelp($('#task'),{copySelector:'.theorem-copy,[data-ee-copy]',seen:practiceAnswerSeen,onChange:value=>{level=value?count:0;practiceAnswerSeen=value;persistExposure(id,value);refreshPracticeGrade()},resetButton:$('#practice-reset-hints')});
  const resetHints=()=>{track.reset();level=0;practiceAnswerSeen=false;persistExposure(id,false);resetFieldMarks($('#task'));$('#feedback').textContent='';refreshPracticeGrade()};
- $('#practice-undo').onclick=()=>{if(mark(t,null,true))resetHints();else $('#feedback').textContent='Не удалось отменить отметку.'};
+ $('#practice-undo').onclick=()=>{if(rollbackGrade(practiceUndo)){practiceUndo=null;resetHints()}else $('#feedback').textContent=canUndoPractice(t)?'Не удалось отменить отметку.':'Оценка уже изменилась. Отменить её не удалось.'};
  $('#practice-reset-hints').onclick=resetHints;
  restorePracticeSteps=()=>refreshPracticeGrade();$('#next').onclick=()=>{const l=preferredBank.filter(groupMatches);openTask(l[(l.findIndex(x=>x.id===id)+1)%l.length].id)};
 }

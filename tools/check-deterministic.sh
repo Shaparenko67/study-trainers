@@ -19,6 +19,7 @@ node --test \
   tests/trainer-journal-store.test.cjs \
   tests/diffeq-bank-source.test.cjs \
   tests/diffeq-grade-storage.test.cjs \
+  tests/trainer-one-grade.test.cjs \
   tests/trainer-pages.test.cjs \
   tests/trainer-audit.test.cjs
 
