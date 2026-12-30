@@ -120,10 +120,32 @@ test('версии общих файлов одинаковы на всех ст
   assert.deepEqual(conflicts, [], `Рассинхрон ?v=:\n${conflicts.join('\n')}`);
 });
 
-test('utilities load before the modules that consume them', () => {
-  for (const page of TEMPLATE_PAGES) {
-    const html=read(page);
-    for (const asset of ['escape.js','storage.js','dom.js','labels.js'])
-      assert.ok(html.indexOf('shared/'+asset)>=0 && html.indexOf('shared/'+asset)<html.indexOf('shared/trainer-assessment.js'),page+': '+asset);
+// Общие модули читают root.TrainerEscape/TrainerLabels/TrainerDom/TrainerStorage сразу при загрузке,
+// поэтому утилиты обязаны идти раньше любого потребителя, а не только раньше trainer-assessment.js.
+const UTILITY_CONSUMERS = {
+  'trainer-card.js': ['escape.js', 'labels.js'],
+  'trainer-assessment.js': ['escape.js', 'labels.js'],
+  'trainer-clipboard.js': ['escape.js', 'labels.js'],
+  'trainer-journal.js': ['escape.js', 'labels.js'],
+  'trainer-shell.js': ['escape.js', 'labels.js', 'dom.js'],
+  'trainer-variants.js': ['labels.js', 'dom.js'],
+  'trainer-view.js': ['dom.js'],
+  'study.js': ['escape.js', 'storage.js']
+};
+
+test('общие утилиты подключены раньше модулей, которые их используют', () => {
+  const problems = [];
+  for (const page of PAGES) {
+    const html = read(page);
+    for (const [consumer, utilities] of Object.entries(UTILITY_CONSUMERS)) {
+      const at = html.indexOf(`shared/${consumer}`);
+      if (at < 0) continue;
+      for (const utility of utilities) {
+        const utilityAt = html.indexOf(`shared/${utility}`);
+        if (utilityAt < 0) problems.push(`${page}: ${consumer} подключён без ${utility}`);
+        else if (utilityAt > at) problems.push(`${page}: ${utility} подключён после ${consumer}`);
+      }
+    }
   }
+  assert.deepEqual(problems, [], `Нарушен порядок загрузки утилит:\n${problems.join('\n')}`);
 });
