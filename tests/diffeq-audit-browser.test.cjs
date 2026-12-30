@@ -25,15 +25,18 @@ const server=http.createServer((req,res)=>{
  await p.locator('#prob2 .problem-solution summary').click();await p.locator('#prob2 .reveal.all').click();
  assert.match(await p.locator('#prob2').innerText(),/Проверка в исходной системе из трёх строк/);
  assert.equal(await p.locator('#prob2 .katex-error').count(),0);
+ if(process.env.AUDIT_SCREENSHOTS)await p.locator('#prob2').screenshot({path:process.env.AUDIT_SCREENSHOTS+'/diffeq-C1-review.png'});
  await p.locator('#t5').click();
  assert.ok((await p.locator('#broadSelect option').allTextContents()).every(x=>!x.includes('$')));
  await p.locator('#t3').click();
+ if(process.env.AUDIT_SCREENSHOTS){await p.setViewportSize({width:1280,height:900});await p.screenshot({path:process.env.AUDIT_SCREENSHOTS+'/diffeq-theory-desktop.png'});await p.setViewportSize({width:390,height:844});}
  await p.locator('#prob3 a[data-scan-pdf-pages]').first().click();
  await p.locator('.fv-dialog[open] iframe').waitFor();assert.match(await p.locator('.fv-dialog iframe').getAttribute('src'),/filippov-2007\.pdf#page=19/);
  await p.locator('.fv-dialog a[title="PDF, страница 20"]').click();assert.match(await p.locator('.fv-dialog iframe').getAttribute('src'),/#page=20/);
  await p.locator('.fv-dialog .fv-close').click();
  await p.locator('#t4').click();await p.locator('#ticket-code-summary').click();await p.locator('#ticket-code').fill('E3-F5-T:K7');await p.locator('#ticket-code-submit').click();
  assert.match(p.url(),/ticket=/);
+ if(process.env.AUDIT_SCREENSHOTS)await p.screenshot({path:process.env.AUDIT_SCREENSHOTS+'/diffeq-variant-collapsed.png',fullPage:true});
  const tasks=p.locator('#tickets [data-ticket-entry]');assert.equal(await tasks.count(),3);
  assert.equal(await tasks.nth(0).locator('.steps').isVisible(),false);
  await tasks.nth(0).locator('.problem-solution summary').click();await tasks.nth(0).locator('.reveal.all').click();
@@ -44,11 +47,11 @@ const server=http.createServer((req,res)=>{
  await p.locator('#t3').click();assert.ok(!p.url().includes('ticket='));
  await p.locator('#t4').click();assert.ok(p.url().includes('ticket='));
  // Inject one isolated history write failure. No real user progress or account accessed.
- await p.evaluate(()=>{const original=Storage.prototype.setItem;let fail=true;Storage.prototype.setItem=function(k,v){if(fail&&k==='trainer-ticket-history-v1:diffeq'){fail=false;throw new Error('test quota failure')}return original.call(this,k,v)}});
+ await p.evaluate(()=>{const original=Storage.prototype.setItem;let fail=true;Storage.prototype.setItem=function(k,v){if(fail&&k.startsWith('trainer-ticket-history-v1:diffeq:op:')){fail=false;throw new Error('test quota failure')}return original.call(this,k,v)}});
  await tasks.nth(0).locator('[data-act=ticket-grade][data-grade="2"]').click();
  assert.equal(await p.locator('#ticket-storage-error').isVisible(),true);
  assert.match(await p.locator('#ticket-storage-error').innerText(),/Не удалось/);
- const progress=await p.evaluate(()=>({history:JSON.parse(localStorage.getItem('trainer-ticket-history-v1:diffeq')),events:JSON.parse(localStorage.getItem('du-learning-v3')),legacy:JSON.parse(localStorage.getItem('du-exam-trainer-v1'))}));
+ const progress=await p.evaluate(()=>({history:TrainerVariants.create({slug:'diffeq',resolveEntry:()=>true,codeFor:es=>es.map(e=>e.id).join('-')}).state,events:JSON.parse(localStorage.getItem('du-learning-v3')),legacy:JSON.parse(localStorage.getItem('du-exam-trainer-v1'))}));
  assert.equal(Object.keys(progress.history.active.results).length,0);
  assert.equal(Object.values(progress.events?.events||{}).filter(e=>e.id==='E3'&&e.kind==='attempt').length,0);
  assert.equal(progress.legacy?.E3,undefined);
