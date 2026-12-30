@@ -264,7 +264,7 @@ function updateTheoryAssessment(k){
  status.hidden=false;
  status.textContent=theoryAttemptText(a);
  const note=$('thcard').querySelector('.trainer-journal .voice-status');if(note?.textContent===TrainerLabels.storage.failed&&!unsavedDrafts.size)note.textContent=''; // a draft refused earlier went with this grade
- if(!panel.querySelector('[data-undo-grade]'))panel.querySelector('.controls').insertAdjacentHTML('beforeend',undoGradeHTML('th',tn));
+ panel.querySelector('[data-undo-grade]')?.remove();panel.querySelector('.controls').insertAdjacentHTML('beforeend',undoGradeHTML('th',tn));
 }
 let matanProblemReturn=null,practiceReturnState=null;
 function showTheory(){
