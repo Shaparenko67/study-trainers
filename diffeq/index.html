@@ -933,10 +933,18 @@ $$A+\frac{tA^2}{1!}+\frac{t^2A^3}{2!}+\ldots=Ae^{tA}.$$
 <p>Показательной функцией $e^A$ матрицы $A$ называется сумма ряда</p>
 <div class="equation-target" data-equation-target="82" tabindex="-1" role="group" aria-label="Формула (82)"><div class="equation-expression">$$e^A=E+\frac{1}{1!}A+\frac{1}{2!}A^2+\frac{1}{3!}A^3+\ldots,$$</div><span class="equation-number" aria-hidden="true">(82)</span></div>
 <p>следовательно, сумма ряда <button type="button" class="equation-ref" data-equation-ref="81" aria-label="Перейти к формуле (81)">(81)</button> равна $e^{tA}$.</p>
+<h5>Свойства показательной функции матрицы</h5>
+<p>$1^\circ$ Если $AB=BA$, то</p>
+$$e^{A+B}=e^A e^B.$$
+<p>$2^\circ$ Для постоянной квадратной матрицы $A$</p>
+$$\frac{d}{dt}e^{tA}=Ae^{tA}.$$
+<p><b>Следствие.</b> Матрица $e^{tA}$ обратима, причём</p>
+$$(e^{tA})^{-1}=e^{-tA}.$$
 </div>
 <div class="proof-idea">
 <ol>
 <li>Оценить норму каждого члена матричного ряда членом обычного ряда экспоненты.</li>
+<li>Почленно продифференцировать ряд, обосновав равномерную сходимость ряда производных.</li>
 <li>Для обратной использовать коммутирование $tA$ и $-tA$: их экспоненты перемножаются в $E$.</li>
 </ol>
 </div>
