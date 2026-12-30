@@ -569,13 +569,15 @@ const gradeStore=TrainerGradeStore.create(gradeAdapter);
 let lastGradeUndo=null;
 const undoGradeHTML=id=>lastGradeUndo?.key===id&&lastGradeUndo.meta.origin!=='ticket'?btn('Отменить оценку','undo-grade'):'';
 function showUndo(el,id,selector){const target=el.querySelector(selector);if(target&&!target.querySelector('[data-act="undo-grade"]'))target.insertAdjacentHTML('beforeend',undoGradeHTML(id))}
-function rememberGrade(id,payload,legacy){
- let expected;try{expected=gradeStore.snapshot(id)}catch{return false}if(!expected)return false;
+// `given` is the receipt of the attempt this one replaces, in the same single write; undo then returns to the state before both.
+function rememberGrade(id,payload,legacy,given){
+ let expected;try{expected=given?.after??gradeStore.snapshot(id)}catch{return false}if(!expected)return false;
+ const base=given?.before??expected;
  const e={key:uid(),kind:'attempt',id,time:Date.now(),...payload};
- const next={attempts:{...expected.attempts,[e.key]:e},marker:legacy?(legacy.after===undefined?{present:false}:{present:true,value:legacy.after}):expected.marker};
- const receipt=gradeStore.commit(id,next,{expected,meta:{origin:payload.mode,eventKey:e.key,time:e.time,previousUndo:lastGradeUndo}});
+ const next={attempts:{...base.attempts,[e.key]:e},marker:legacy?(legacy.after===undefined?{present:false}:{present:true,value:legacy.after}):base.marker};
+ const receipt=gradeStore.commit(id,next,{expected,meta:{origin:payload.mode,eventKey:e.key,time:e.time,previousUndo:given?given.meta.previousUndo:lastGradeUndo}});
  if(!receipt)return false;
- lastGradeUndo=receipt;return receipt;
+ return lastGradeUndo={...receipt,before:base};
 }
 function rollbackRememberedGrade(receipt){
  if(lastGradeUndo?.meta.eventKey!==receipt.meta.eventKey||!gradeStore.rollback(receipt))return false;
@@ -589,12 +591,6 @@ function handleUndoDU(button,id,refresh){if(lastGradeUndo?.meta.origin!=='ticket
 // While a card stays open, another grade replaces the one given since it was opened; a new attempt needs a new opening.
 const givenGrade=receipt=>receipt?.after.attempts[receipt.meta.eventKey].grade;
 const gradeError=given=>given?'Не удалось изменить оценку: состояние изменилось или хранилище недоступно. Откройте карточку заново.':'Не удалось сохранить оценку. Повторите попытку.';
-function rateCard(given,id,payload,legacy){
- if(given&&!gradeStore.undo(given))return false;
- const receipt=rememberGrade(id,payload,legacy);
- if(!receipt&&given)gradeStore.commit(id,given.after,{expected:given.before});
- return receipt;
-}
 // An unreadable entry stays in the saved journal, but is neither counted nor imported.
 const validEvent=(k,e)=>TrainerStorage.plain(e)&&typeof e.key==='string'&&k===e.key&&typeof e.id==='string'&&Number.isFinite(e.time)&&(e.kind==='attempt'?Object.hasOwn(dimensions,e.dim)&&[0,1,2].includes(e.grade):e.kind==='note'?typeof e.text==='string':['noteClose','noteDelete'].includes(e.kind));
 const events=()=>Object.entries(data.events).filter(([k,e])=>validEvent(k,e)).map(([,e])=>e).sort((a,b)=>a.time-b.time||a.key.localeCompare(b.key));
@@ -640,7 +636,7 @@ function showEnhancedT(){
   if(act==='simple-retry'){mode='learn';TrainerCard.forget(el,t.id);showEnhancedT();return}
   if(act==='simple-unlock'){unlocked=true;$('simpleReference').hidden=false;b.disabled=true;return}
   if(act==='simple-grade'&&unlocked){const grade=+b.dataset.grade;if(givenGrade(given)===grade)return;
-   const receipt=rateCard(given,t.id,{dim:d,grade,hints:0,mode:exam?'exam':'proof'},{after:markerFor('theory',grade)});
+   const receipt=rememberGrade(t.id,{dim:d,grade,hints:0,mode:exam?'exam':'proof'},{after:markerFor('theory',grade)},given);
    if(!receipt){el.querySelector('.u-result').textContent=gradeError(given);return;}given=receipt;showUndo(el,t.id,'.u-grade .u-row');
    grid();refreshDashboard();
    el.querySelector('[data-theory-level]').textContent='Закрепление: '+level(t.id)+'/5';el.querySelector('.u-result').textContent='Попытка сохранена: '+dlabel(t.id,d);el.querySelectorAll('[data-act="simple-grade"]').forEach(x=>x.setAttribute('aria-pressed',String(+x.dataset.grade===grade)));
@@ -656,7 +652,7 @@ function wireTheoryAssessment(el,id){
   if(!button)return;
   const grade=Number(button.dataset.grade),out=el.querySelector('.u-result');
   if(givenGrade(given)===grade)return;
-  const receipt=rateCard(given,id,{dim:'theory',grade,hints:0,referenceOpened:revealed,mode:'theory'});
+  const receipt=rememberGrade(id,{dim:'theory',grade,hints:0,referenceOpened:revealed,mode:'theory'},undefined,given);
   if(!receipt){out.textContent=gradeError(given);return;}given=receipt;showUndo(el,id,'.u-grade .u-row');
   el.querySelectorAll('[data-act="grade"]').forEach(x=>x.setAttribute('aria-pressed',String(+x.dataset.grade===grade)));
   out.textContent='Записано: '+dlabel(id,'theory');
@@ -721,7 +717,7 @@ function augmentProblem(el,p){
  const hintCount=wireStepToggles(el,"practice:"+p.id),res=el.querySelector('.res'),out=res.querySelector('[role=status]');let given=null;
  res.querySelectorAll('[data-r]').forEach(b=>b.addEventListener('click',()=>{
   const hints=hintCount(),grade=+b.dataset.r;if(givenGrade(given)===grade)return;
-  const receipt=rateCard(given,p.id,{dim:'problem',grade,hints:TrainerAssessment.manualHints(grade,hints),mode:'practice'},{after:markerFor('problem',grade)});
+  const receipt=rememberGrade(p.id,{dim:'problem',grade,hints:TrainerAssessment.manualHints(grade,hints),mode:'practice'},{after:markerFor('problem',grade)},given);
   if(!receipt){out.textContent=gradeError(given);return;}
   given=receipt;res.querySelectorAll('[data-r]').forEach(x=>x.setAttribute('aria-pressed',String(+x.dataset.r===grade)));
   ['A','B','C','D'].filter(tr=>TAB[tr]===TAB[p.tr]).forEach(ladder);showUndo(el,p.id,'.trainer-assessment-actions');out.textContent='Сохранено: '+dlabel(p.id,'problem');refreshDashboard();

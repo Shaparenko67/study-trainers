@@ -227,6 +227,7 @@ function wireRes(box,kind,id,after,attempt=null){
   box.refreshGrade=refresh;
   choices.forEach(b=>b.onclick=()=>{
     const grade=Number(b.dataset.assessmentGrade);cardGradeMessage(box,"");if(!refreshCanonical())return;
+    if(gradeOf(rawGrade(kind,id))===grade){refresh();return} // nothing to save, and undo keeps the grade before this one
     if(writeCanonical(kind,id,gradeValues[grade])){gradeWarning("");refresh();after()}
   });
   undo.onclick=()=>{
