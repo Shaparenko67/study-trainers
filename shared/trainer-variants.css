@@ -1,0 +1,12 @@
+/* Shared history layout. Subject cards themselves keep their regular trainer styles. */
+.trainer-variant-history-heading { font-size: 1em; margin: .9rem 0 .4rem; }
+.trainer-variant-history-heading:first-child { margin-top: 0; }
+.trainer-variant-history-row {
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: .55rem; padding: .65rem 0;
+  border-bottom: 1px solid var(--border, currentColor);
+}
+.trainer-variant-history-info { flex: 1 1 15rem; min-width: 0; overflow-wrap: anywhere; }
+.trainer-variant-history-info > code { white-space: normal; }
+.trainer-variant-history-meta { font-size: .88em; margin-top: .2rem; }
+.trainer-variant-history-actions { display: flex; flex-wrap: wrap; gap: .35rem; }
