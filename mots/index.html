@@ -345,7 +345,7 @@ function loadReviewUndo(){
 try{scores=journal().motsRatings||{};last=JSON.parse(localStorage.getItem(pos)||'{}')||{};loadReviewUndo()}catch{$('warning').textContent='Не удалось прочитать прогресс.'}
 function stats(){
  const count=n=>bank.filter(c=>scores[c.id]===n).length;
- $('stats').textContent='Самостоятельно '+count(3)+' из '+bank.length+' · С помощью '+count(2)+' · Повторить '+count(1);
+ $('stats').textContent='Самостоятельно '+count(3)+' из '+bank.length+' · '+marks[2]+' '+count(2)+' · Повторить '+count(1);
  document.querySelector('progress').value=count(3);
 }
 function syncGradeUndo(host,id){
