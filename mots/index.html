@@ -549,7 +549,8 @@ function markTerms(raw,ctx){
  let out='',at=0;
  for(const m of matches){
   if(m.index<at)continue;
-  out+=termText(raw.slice(at,m.index),ctx)+esc(m.word)+'<sup><button type="button" class="proof-footnote" data-proof-note="'+m.number+'" aria-label="'+esc(m.note.title)+'">'+m.number+'</button></sup>';
+  const split=m.word.search(/\S+$/u);
+  out+=termText(raw.slice(at,m.index),ctx)+esc(m.word.slice(0,split))+'<span class="proof-note-term">'+esc(m.word.slice(split))+'<sup><button type="button" class="proof-footnote" data-proof-note="'+m.number+'" aria-label="'+esc(m.note.title)+'">'+m.number+'</button></sup></span>';
   at=m.index+m.word.length;ctx.used.add(m.key);
  }
  return out+termText(raw.slice(at),ctx);
