@@ -37,3 +37,7 @@ jobs:
           echo "SUPABASE_DIST=$tmp/package/dist/umd" >> "$GITHUB_ENV"
       - name: Browser parity and historic data
         run: npm run test:browser
+      - name: Local preview revision and CSP
+        run: |
+          export CHROMIUM="$(node -p "require('playwright').chromium.executablePath()")"
+          python3 tests/local-preview.test.py
