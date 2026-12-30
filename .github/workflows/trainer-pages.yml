@@ -106,7 +106,7 @@ jobs:
           # Serve the draft account from the same origin; the Supabase session is shared.
           assert 'id="link-github"' in (preview / 'account/index.html').read_text(encoding='utf-8')
           PY
-          node --test tests/trainer-variants.test.cjs tests/trainer-card.test.cjs
+          node --test tests/trainer-variants.test.cjs tests/trainer-card.test.cjs tests/trainer-assessment.test.cjs
           node tools/test-live-trainers.cjs
           node tools/build-live-trainers.cjs site/session "$CANDIDATE"
           for suffix in index.html matan/index.html diffeq/index.html shared/sync.js account/index.html; do
