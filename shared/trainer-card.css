@@ -27,3 +27,10 @@ details.trainer-fold[data-trainer-fold="hint"]{background:var(--panel)}
 .trainer-theory-source a{color:var(--ink);text-decoration:underline;text-decoration-color:var(--soft);text-underline-offset:3px}
 .trainer-theory-card .u-work{margin-top:8px}
 details.trainer-fold+details.trainer-fold{margin-block-start:0}
+.trainer-theory-assessment.compact-assessment{
+  background:var(--tint);border:1px solid var(--line);
+  padding:10px 14px;margin:8px 0;
+}
+.trainer-theory-assessment.compact-assessment>b{flex:1 1 100%}
+.trainer-theory-assessment.compact-assessment :is(.u-btn,.btn){border:1px solid var(--ink)}
+.trainer-theory-assessment.compact-assessment .u-result{font-size:.875rem;color:var(--soft)}

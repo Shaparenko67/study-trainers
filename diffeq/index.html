@@ -2032,8 +2032,8 @@ function showEnhancedT(){
  const t=TH.find(x=>x.id===curT)||TH[0],el=$('prob3');
  const d=theoremDim(t.id),hasProof=d==='proof',exam=mode==='exam';let done=false,unlocked=!exam;
  const reference=details(hasProof?'Доказательство':'Доказательство асимптотической устойчивости',t.proof);
- const assessment='<div class="u-grade compact-assessment"><b>Самооценка</b><div class="u-row">'+[['0','Не получилось'],['1','Частично'],['2','Самостоятельно']].map(([v,l])=>btn(l,'simple-grade','data-grade="'+v+'"')).join('')+(exam?'':btn('Новая попытка','simple-retry'))+undoGradeHTML(t.id)+'</div><p class="u-result" role="status"></p></div>';
- TrainerCard.begin(el,t.id);el.classList.add('trainer-theory-card');el.innerHTML='<div class="trainer-theory-tag">'+t.id+'</div><h3 class="trainer-theory-heading">'+esc(t.heading)+(t.cardReworked?'<small class="card-reworked" title="Карточка переработана относительно источника">Переработано</small>':'')+'</h3><div class="trainer-theory-source">'+t.src+'</div><p class="mode">Уровень '+level(t.id)+' / 5 · '+dlabel(t.id,d)+'</p><div class="enhance u-work">'+(exam?btn('Завершить ответ и открыть проверку','simple-unlock'):'')+'<div id="simpleReference" '+(exam?'hidden':'')+'>'+details('Формулировка',t.f)+reference+(t.idea?details('Идея доказательства',t.idea):'')+assessment+'</div>'+(exam?'<div class="u-row">'+btn('Новая попытка','simple-retry')+'</div>':'')+'</div>'+noteMarkup(t.id);
+ const assessment='<div class="u-grade compact-assessment trainer-theory-assessment"><b data-theory-level>Закрепление: '+level(t.id)+'/5</b><div class="u-row">'+[['0','Не получилось'],['1','С подсказкой'],['2','Самостоятельно']].map(([v,l])=>btn(l,'simple-grade','data-grade="'+v+'"')).join('')+(exam?'':btn('Новая попытка','simple-retry'))+undoGradeHTML(t.id)+'</div><p class="u-result" role="status">'+dlabel(t.id,d)+'</p></div>';
+ TrainerCard.begin(el,t.id);el.classList.add('trainer-theory-card');el.innerHTML='<div class="trainer-theory-tag">'+t.id+'</div><h3 class="trainer-theory-heading">'+esc(t.heading)+(t.cardReworked?'<small class="card-reworked" title="Карточка переработана относительно источника">Переработано</small>':'')+'</h3><div class="trainer-theory-source">'+t.src+'</div><div class="enhance u-work">'+(exam?btn('Завершить ответ и открыть проверку','simple-unlock'):'')+'<div id="simpleReference" '+(exam?'hidden':'')+'>'+details('Формулировка',t.f)+reference+(t.idea?details('Идея доказательства',t.idea):'')+assessment+'</div>'+(exam?'<div class="u-row">'+btn('Новая попытка','simple-retry')+'</div>':'')+'</div>'+noteMarkup(t.id);
  TrainerCard.end(el);math(el);wireNotes(el,t.id);
  el.onclick=e=>{
   const b=e.target.closest('[data-act]');if(!b||b.closest('.u-notes'))return;
@@ -2044,7 +2044,7 @@ function showEnhancedT(){
   if(act==='simple-grade'&&unlocked&&!done){const grade=+b.dataset.grade;
    if(!rememberGrade(t.id,{dim:d,grade,hints:0,mode:exam?'exam':'proof'},{after:grade===2?'know':'rep'})){el.querySelector('.u-result').textContent='Не удалось сохранить оценку. Повторите попытку.';return;}done=true;showUndo(el,t.id,'.u-grade .u-row');
    grid();refreshDashboard();
-   el.querySelector('.u-result').textContent='Попытка сохранена: '+dlabel(t.id,d);el.querySelectorAll('[data-act="simple-grade"]').forEach(x=>x.disabled=true);
+   el.querySelector('[data-theory-level]').textContent='Закрепление: '+level(t.id)+'/5';el.querySelector('.u-result').textContent='Попытка сохранена: '+dlabel(t.id,d);el.querySelectorAll('[data-act="simple-grade"]').forEach(x=>x.disabled=true);
   }
  };
 }
