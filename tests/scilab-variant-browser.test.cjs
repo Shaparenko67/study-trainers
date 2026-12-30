@@ -8,6 +8,12 @@ const revision=cp.execFileSync("git",["rev-parse","HEAD"],{cwd:repo,encoding:"ut
 const archive=path.join(temp,"session.tar");
 cp.execFileSync("git",["archive","--output="+archive,revision],{cwd:repo});
 cp.execFileSync("tar",["-xf",archive,"-C",session]);fs.unlinkSync(archive);
+// The subject branch may be tested with the sibling shared-component commit
+// before the final integration merge; after merging this overlay is not needed.
+if(process.env.SCILAB_CORE_REVISION){
+  const core=process.env.SCILAB_CORE_REVISION;
+  const coreArchive=path.join(temp,"core.tar");cp.execFileSync("git",["archive","--output="+coreArchive,core,"shared"],{cwd:repo});cp.execFileSync("tar",["-xf",coreArchive,"-C",session]);fs.unlinkSync(coreArchive);
+}
 // Overlay our working files as well, so it can also prove a patch before committing it.
 for(const name of ["index.html","scilab/index.html"])fs.copyFileSync(path.join(repo,name),path.join(session,name));
 cp.execFileSync("node",["tools/build-live-trainers.cjs",session,revision],{cwd:repo,stdio:"inherit"});
@@ -26,20 +32,53 @@ const server=http.createServer((req,res)=>{
   const root="http://127.0.0.1:"+server.address().port+"/study-trainers/session/";
   browser=await chromium.launch({executablePath:process.env.CHROMIUM||undefined,headless:true,args:["--no-sandbox","--disable-dev-shm-usage"]});
   const errors=[],context=await browser.newContext({viewport:{width:1280,height:800}}),p=await context.newPage();
+  const KEY="scilab-exam-trainer-v1",JOURNAL="trainers-journal-v1";
+  await context.addInitScript(({key,journal})=>{
+    if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({th:{"В1":"ok","В2":"bad"},tk:{G2:"bad"},legacyMetadata:{version:"keep",unknown:[1,2,3]}}));
+    if(!localStorage.getItem(journal))localStorage.setItem(journal,JSON.stringify({notes:{old:{scope:"scilab:task:G2",text:"Старая ошибка",time:1700000000000,closed:false}},drafts:{"scilab:task:G2":"Старый черновик"}}));
+  },{key:KEY,journal:JOURNAL});
+  await context.grantPermissions(["clipboard-read","clipboard-write"]);
   p.on("pageerror",e=>errors.push(e.message));p.on("dialog",d=>d.accept());
   const ready=async page=>page.waitForFunction(()=>window.TrainerView?.ready===true);
   const settle=()=>p.waitForTimeout(100);
   const headings=()=>p.locator("#ticket .card h3").allTextContents();
+  const canonical=page=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)),KEY);
+  const synced=page=>page.evaluate(key=>window.TrainerSync.snapshot()[key],KEY);
+  const grade=(card,value)=>card.locator("[data-r="+value+"]").getAttribute("aria-pressed");
+  const screenshot=async(page,name)=>{if(process.env.SCILAB_SCREENSHOTS){fs.mkdirSync(process.env.SCILAB_SCREENSHOTS,{recursive:true});await page.screenshot({path:path.join(process.env.SCILAB_SCREENSHOTS,name)})}};
   const count=()=>p.locator("#ticket-history-count").innerText();
   const code=()=>new URL(p.url()).searchParams.get("ticket");
   const selected=()=>p.locator("[role=tab][aria-selected=true]").getAttribute("id");
   await p.goto(root,{waitUntil:"domcontentloaded"});assert.match(await p.getByRole("link",{name:/МОТС/}).innerText(),/53 задачи/);
   await p.getByRole("link",{name:/Scilab и Xcos/}).click();await ready(p);
-  await p.locator("#thcard [data-r=bad]").click();assert.equal(await p.locator("#thcard [data-r=bad]").getAttribute("aria-pressed"),"true");
+  // Legacy binary marks keep their meaning and metadata; opening never rewrites them.
+  const th=p.locator("#thcard"),tk=p.locator("#tkcard");
+  assert.equal(await grade(th,"ok"),"true");assert.equal(await grade(th,"bad"),"false");
+  assert.deepEqual((await canonical(p)).th,{"В1":"ok","В2":"bad"});
+  assert.equal(await th.locator("[data-assessment-grade='1']").innerText(),"С подсказкой");
+  await th.locator("[data-r=help]").click();assert.equal(await grade(th,"help"),"true");assert.equal((await canonical(p)).th["В1"],"help");
+  assert.equal((await synced(p)).th["В1"],"help");assert.deepEqual((await synced(p)).legacyMetadata,{version:"keep",unknown:[1,2,3]});
+  await p.reload({waitUntil:"domcontentloaded"});await ready(p);assert.equal(await grade(th,"help"),"true");
+  await th.locator("[data-undo-grade]").click();assert.equal(await grade(th,"ok"),"true");assert.equal((await canonical(p)).th["В2"],"bad");
+  await th.locator("[data-r=help]").click();
+  await p.locator("#t2").click();await p.getByRole("button",{name:/^G2 ·/}).click();assert.equal(await grade(tk,"bad"),"true");
+  assert.equal(await tk.locator("textarea").isVisible(),false);await tk.getByText(/^Журнал ошибок/).first().click();assert.equal(await tk.locator("textarea").inputValue(),"Старый черновик");assert.match(await tk.innerText(),/Старая ошибка/);
+  await tk.locator("textarea").fill("Новый черновик");await tk.getByText(/^Журнал ошибок/).first().click();assert.equal(await tk.locator("textarea").isVisible(),false);
+  await tk.locator("[data-copy-section=condition] .theorem-copy").click();await tk.locator("[data-copy-section=condition] [data-copy-state=ok]").waitFor();assert.equal(await grade(tk,"bad"),"true");
+  const condition=await p.evaluate(()=>navigator.clipboard.readText());assert.match(condition,/Найдите минимумы/);assert.equal(await tk.locator("[data-reset-help]").isVisible(),false);
+  await tk.locator("details[data-trainer-fold=answer] .theorem-copy").click();await tk.locator("details[data-trainer-fold=answer] [data-copy-state=ok]").waitFor();
+  const answer=await p.evaluate(()=>navigator.clipboard.readText());assert.match(answer,/function \[y, g, ind\] = fmin/);assert.match(answer,/\n/);assert.equal(await grade(tk,"bad"),"true");assert.equal(await tk.locator("[data-reset-help]").isVisible(),true);
+  await tk.locator("[data-r=ok]").click();assert.match(await tk.locator("[data-grade-message]").innerText(),/Ответ или разбор уже просмотрен/);assert.equal(await grade(tk,"bad"),"true");
+  await tk.locator("[data-r=help]").click();assert.equal(await grade(tk,"help"),"true");assert.equal((await canonical(p)).tk.G2,"help");
+  await tk.locator("[data-r=bad]").click();assert.equal(await grade(tk,"bad"),"true");await tk.locator("[data-undo-grade]").click();assert.equal(await grade(tk,"help"),"true");
+  await p.reload({waitUntil:"domcontentloaded"});await ready(p);assert.equal(await grade(tk,"help"),"true");await tk.getByText(/^Журнал ошибок/).first().click();assert.equal(await tk.locator("textarea").inputValue(),"Новый черновик");await tk.getByText(/^Журнал ошибок/).first().click();
+  await tk.locator("[data-r=help]").scrollIntoViewIfNeeded();await screenshot(p,"01-scilab-assessment-desktop.png");
+  // Ordinary selection and journal survived switching; enter an empty variant.
+
   await p.locator("#t4").click();await settle();assert.equal(await count(),"(0)");assert.deepEqual(await headings(),[]);assert.equal(code(),null);
   await p.reload({waitUntil:"domcontentloaded"});await ready(p);assert.equal(await selected(),"t4");assert.equal(await count(),"(0)");
   await p.locator("#newticket").click();await settle();const first=await headings(),firstCode=code();assert.equal(first.length,2);assert.ok(firstCode);assert.equal(await count(),"(1)");
-  await p.locator("#tq [data-trainer-fold=answer] summary").click();await p.locator("#tq [data-r=ok]").click();await p.locator("#tt details[data-trainer-fold=solution]").first().locator("summary").click();await settle();
+  await p.locator("#tq [data-trainer-fold=answer] summary").click();await p.locator("#tq [data-r=help]").click();await p.locator("#tt details[data-trainer-fold=solution]").first().locator("summary").click();await settle();
   assert.match(await p.locator("#ticket-progress").innerText(),/1 из 2/);assert.equal(await p.locator("#tt ol.steps>li.hid").count(),0);assert.equal(await p.locator("#tt ol.steps>li").first().isVisible(),true);
   await p.reload({waitUntil:"domcontentloaded"});await ready(p);assert.equal(await selected(),"t4");assert.deepEqual(await headings(),first);assert.equal(code(),firstCode);assert.equal(await count(),"(1)");assert.match(await p.locator("#ticket-progress").innerText(),/1 из 2/);assert.equal(await p.locator("#tq .ans").isVisible(),true);assert.equal(await p.locator("#tt ol.steps>li.hid").count(),0);assert.equal(await p.locator("#tt ol.steps>li").first().isVisible(),true);
   await p.locator("#t1").click();await settle();assert.equal(code(),null);assert.equal(await selected(),"t1");
@@ -51,12 +90,19 @@ const server=http.createServer((req,res)=>{
   const fixedHeadings=await headings(),fixedUrl=p.url();assert.notDeepEqual(fixedHeadings,first);assert.match(await p.locator("#ticket-progress").innerText(),/0 из 2/);assert.equal(await p.locator("#tq .ans").isVisible(),false);
   await p.goBack();await settle();assert.equal(code(),firstCode);assert.deepEqual(await headings(),first);assert.match(await p.locator("#ticket-progress").innerText(),/1 из 2/);
   await p.goForward();await settle();assert.equal(code(),fixed);assert.deepEqual(await headings(),fixedHeadings);
-  const mobile=await browser.newPage({viewport:{width:375,height:812}});mobile.on("pageerror",e=>errors.push(e.message));await mobile.goto(fixedUrl,{waitUntil:"domcontentloaded"});await ready(mobile);assert.deepEqual(await mobile.locator("#ticket .card h3").allTextContents(),fixedHeadings);assert.equal(await mobile.locator("#ticket-history-count").innerText(),"(1)");assert.equal(await mobile.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),true);
+  const mobile=await browser.newPage({viewport:{width:390,height:844}});mobile.on("pageerror",e=>errors.push(e.message));await mobile.goto(fixedUrl,{waitUntil:"domcontentloaded"});await ready(mobile);assert.deepEqual(await mobile.locator("#ticket .card h3").allTextContents(),fixedHeadings);assert.equal(await mobile.locator("#ticket-history-count").innerText(),"(1)");assert.equal(await mobile.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),true);
   await mobile.locator("#ticket-close").click();assert.equal(new URL(mobile.url()).searchParams.has("ticket"),false);await mobile.locator("#ticket-history-summary").click();await mobile.locator("[data-ticket-resume]").click();assert.deepEqual(await mobile.locator("#ticket .card h3").allTextContents(),fixedHeadings);
-  await mobile.locator("#tq [data-r=ok]").click();await mobile.reload({waitUntil:"domcontentloaded"});await ready(mobile);await mobile.locator("#tq [data-undo-grade]").click();assert.match(await mobile.locator("#ticket-progress").innerText(),/0 из 2/);assert.match(await mobile.locator("#prog").innerText(),/Теория: знаю 0 из 10/);await mobile.locator("#tq [data-r=ok]").click();await mobile.locator("#tt [data-r=bad]").click();await mobile.locator("#ticket-finish").click();assert.match(await mobile.locator("#ticket-progress").innerText(),/Вариант завершён/);assert.equal(await mobile.locator("#tq [data-r=ok]").isDisabled(),true);
+  await mobile.locator("#tq [data-r=ok]").click();await mobile.reload({waitUntil:"domcontentloaded"});await ready(mobile);await mobile.locator("#tq [data-undo-grade]").click();assert.match(await mobile.locator("#ticket-progress").innerText(),/0 из 2/);assert.match(await mobile.locator("#prog").innerText(),/Теория 0\/10/);await mobile.locator("#tq [data-r=ok]").click();await mobile.locator("#tt [data-r=help]").click();assert.equal((await canonical(mobile)).tk[fixed.split("-")[1]],"help");assert.equal(await mobile.locator("#ticket-finish").count(),1);await screenshot(mobile,"02-scilab-variant-mobile.png");await mobile.locator("#ticket-finish").click();assert.match(await mobile.locator("#ticket-progress").innerText(),/Вариант завершён/);assert.equal(await mobile.locator("#tq [data-r=ok]").isDisabled(),true);
   await mobile.locator("#ticket-repeat").click();assert.match(await mobile.locator("#ticket-progress").innerText(),/0 из 2/);assert.equal(await mobile.locator("#ticket-history-count").innerText(),"(2)");
-  mobile.on("dialog",d=>d.accept());await mobile.locator("#ticket-close").click();await mobile.locator("#ticket-history-summary").click();await mobile.locator("[data-ticket-delete]").first().click();assert.equal(await mobile.locator("#ticket-history-count").innerText(),"(1)");assert.match(await mobile.locator("#prog").innerText(),/Теория: знаю 1 из 10/);
+  mobile.on("dialog",d=>d.accept());await mobile.locator("#ticket-close").click();await mobile.locator("#ticket-history-summary").click();await mobile.locator("[data-ticket-delete]").first().click();assert.equal(await mobile.locator("#ticket-history-count").innerText(),"(1)");assert.match(await mobile.locator("#prog").innerText(),/Теория 1\/10/);
+  // Undo a ticket rating after the same canonical value is set by a later ordinary route.
+  await p.locator("#t4").click();await p.locator("#ticket-code-summary").click();await p.locator("#ticket-code").fill("В1-G2");await p.locator("#ticket-code-submit").click();await p.locator("#tq [data-r=help]").click();
+  const before=(await canonical(p)).assessmentRevisionV1["th:В1"];
+  await p.locator("#t1").click();await p.getByRole("button",{name:/^В1 ·/}).click();await th.locator("[data-r=help]").click();
+  const later=(await canonical(p)).assessmentRevisionV1["th:В1"];assert.notEqual(later,before);
+  await p.locator("#t4").click();await p.locator("#tq [data-undo-grade]").click();assert.equal(await grade(p.locator("#tq"),"help"),"false");assert.equal((await canonical(p)).th["В1"],"help");assert.equal((await canonical(p)).assessmentRevisionV1["th:В1"],later);
+  assert.deepEqual((await canonical(p)).legacyMetadata,{version:"keep",unknown:[1,2,3]});
   await p.goto(root+"scilab/?ticket=INVALID",{waitUntil:"domcontentloaded"});await ready(p);assert.equal(await p.locator("#ticket-code-error").isVisible(),true);assert.deepEqual(await headings(),[]);
-  assert.deepEqual(errors,[]);console.log("Scilab ticket lifecycle: desktop+375px mobile, refresh, link, grading, reveal, validation, history and back/forward passed");
+  assert.deepEqual(errors,[]);console.log("Scilab ticket lifecycle: desktop+390px mobile, refresh, link, grading, reveal, validation, history and back/forward passed");
  }finally{await browser?.close();server.close();fs.rmSync(temp,{recursive:true,force:true})}
 })().catch(e=>{console.error(e);process.exitCode=1});
