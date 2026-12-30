@@ -568,7 +568,7 @@ const gradeAdapter=TrainerDiffeqStorage.create({storage:{getItem:k=>{if(damagedS
 const gradeStore=TrainerGradeStore.create(gradeAdapter);
 let lastGradeUndo=null;
 const undoGradeHTML=id=>lastGradeUndo?.key===id&&lastGradeUndo.meta.origin!=='ticket'?btn('Отменить оценку','undo-grade'):'';
-function showUndo(el,id,selector){const target=el.querySelector(selector);if(target&&!target.querySelector('[data-act="undo-grade"]'))target.insertAdjacentHTML('beforeend',undoGradeHTML(id))}
+function showUndo(el,id,selector){const target=el.querySelector(selector);if(!target)return;target.querySelector('[data-act="undo-grade"]')?.remove();target.insertAdjacentHTML('beforeend',undoGradeHTML(id))}
 // `given` is the receipt of the attempt this one replaces, in the same single write; undo then returns to the state before both.
 function rememberGrade(id,payload,legacy,given){
  let expected;try{expected=given?.after??gradeStore.snapshot(id)}catch{return false}if(!expected)return false;
@@ -587,7 +587,7 @@ function undoDUGrade(id){
  const receipt=lastGradeUndo;if(!receipt||receipt.key!==id||!gradeStore.undo(receipt))return false;
  lastGradeUndo=null;grid();refreshDashboard();return true;
 }
-function handleUndoDU(button,id,refresh){if(lastGradeUndo?.meta.origin!=='ticket'&&undoDUGrade(id))refresh();else{button.disabled=true;button.textContent='Оценка уже изменилась'}}
+function handleUndoDU(button,id,refresh){if(lastGradeUndo?.meta.origin!=='ticket'&&undoDUGrade(id))refresh();else{button.disabled=true;button.textContent='Отменить уже нельзя'}}
 // While a card stays open, another grade replaces the one given since it was opened; a new attempt needs a new opening.
 const givenGrade=receipt=>receipt?.after.attempts[receipt.meta.eventKey].grade;
 const gradeError=given=>given?'Не удалось изменить оценку: состояние изменилось или хранилище недоступно. Откройте карточку заново.':'Не удалось сохранить оценку. Повторите попытку.';

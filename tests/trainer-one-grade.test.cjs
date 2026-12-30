@@ -21,7 +21,7 @@ function matan(env){
   const key='p:A1:problem';
   return {open(){graded=new Set()},grade:(g,hints=0)=>Boolean(rateCard('p','A1','problem',g,hints)),undo:undoMatanGrade,
    attempts:()=>Object.values(study().attempts).filter(a=>a.key===key).map(a=>[a.grade,a.hints]),
-   inVariant(){ticketStore.view={results:{x:{attemptId:lastGradeUndo.meta.attemptId}}}},offersUndo:()=>undoGradeHTML('p','A1')!=='',
+   inVariant:()=>record('p','A1','problem',2,0,null,'ticket'),offersUndo:()=>undoGradeHTML('p','A1')!=='',
    plan(){const {level,due,last}=stats(key);return {level,due,last:last&&[last.grade,last.time],mark:S.p.A1}},
    otherTab(){const next=JSON.parse(trainerStorage.getItem(KEY));next.study.attempts.other={key,time:Date.now()+1,grade:0,hints:0};next.p.A1='bad';trainerStorage.setItem(KEY,JSON.stringify(next))}};`);
 }
@@ -75,7 +75,7 @@ for(const [name,create,writes] of [['matan',matan,1],['diffeq',diffeq,2]]){
 }
 test('matan: a grade given in a variant is not undone from the ordinary card',()=>{
  const env=environment(),card=matan(env);
- card.grade(2);assert.equal(card.offersUndo(),true);card.inVariant();const saved=env.saved();
+ card.grade(1);assert.equal(card.offersUndo(),true);card.inVariant();const saved=env.saved();
  assert.equal(card.offersUndo(),false);assert.equal(card.undo(),false);assert.deepEqual(env.saved(),saved);
 });
 function electrical(env){
