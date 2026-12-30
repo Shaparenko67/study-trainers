@@ -17,7 +17,7 @@ function matan(env){
  const ticketStore={view:null},progressStore=TrainerStorage.guarded('matan',{env:{localStorage:trainerStorage}});
  return run({TrainerGradeStore,TrainerAssessment,TrainerShared,trainerStorage,progressStore,ticketStore,Date},`
   const KEY='matan',T=[],mode=()=>'proof',fresh=()=>({revision:6,th:{},p:{},mode:{}}),progress=()=>{},renderThMap=progress,renderPMap=progress,redrawKeepingJournal=progress;
-  let S=fresh(),graded=new Set();${cut(page('matan'),'const INTERVALS=TrainerShared.intervals;','function chunks(')}
+  let S=fresh(),graded=new Set(),unsavedDrafts=new Map();${cut(page('matan'),'const INTERVALS=TrainerShared.intervals;','function chunks(')}
   const key='p:A1:problem';
   return {open(){graded=new Set()},grade:(g,hints=0)=>Boolean(rateCard('p','A1','problem',g,hints)),undo:undoMatanGrade,
    attempts:()=>Object.values(study().attempts).filter(a=>a.key===key).map(a=>[a.grade,a.hints]),
