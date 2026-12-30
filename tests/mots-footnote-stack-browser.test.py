@@ -108,6 +108,7 @@ def run(size):
                 load('Z40')
                 p40='#paper [data-ticket-entry="p:З40"]'
                 expand(p40+' .solution')
+                expand(p40+' [data-trainer-fold=steps]')
                 heading=p40+' .solution h3:has(sup [aria-label="Градиент"])'
                 geom=js(r"""const h=document.querySelector(arguments[0]),b=h.querySelector('sup button'),r=document.createRange(),t=b.closest('sup').previousSibling;r.selectNodeContents(t);const word=r.getBoundingClientRect(),note=b.getBoundingClientRect();return {display:getComputedStyle(h).display,wordBottom:word.bottom,noteBottom:note.bottom,wordRight:word.right,noteLeft:note.left,wordHeight:word.height,noteHeight:note.height}""",heading)
                 assert geom['display']=='block' and geom['noteBottom']<geom['wordBottom']-2 and geom['noteHeight']<geom['wordHeight'] and abs(geom['noteLeft']-geom['wordRight'])<6,geom

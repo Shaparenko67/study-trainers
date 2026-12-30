@@ -127,6 +127,8 @@ def run(size):
                 click('.proof-note-content [data-proof-note="1"][aria-label="Градиент"]')
                 assert js("return document.querySelector('.proof-note-title').textContent==='Градиент'")
                 click('.proof-note-close')
+                assert js("return document.querySelector('.proof-note-dialog').open && document.querySelector('.proof-note-title').textContent.includes('Аналитическая')")
+                click('.proof-note-close')
                 click(prefix+' [data-trainer-fold=steps] [aria-label="Матрица Гессе (гессиан)"]')
                 click('.proof-note-content [data-mots-note-card="Т37"]')
                 assert js("return !document.querySelector('#study').hidden && document.querySelector('#view .meta').textContent.includes('Т37')")
