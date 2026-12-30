@@ -80,7 +80,7 @@ def run(size):
                     wait("window.TrainerView?.ready && !document.getElementById('exam').hidden")
 
                 def history():
-                    return js("return JSON.parse(localStorage.getItem(arguments[0]))", HISTORY)
+                    return js("return TrainerVariants.create({slug:'mots',resolveEntry:e=>e,codeFor:es=>es.map(e=>e.id).join('-')}).state", HISTORY)
 
                 def journal():
                     return js("return JSON.parse(localStorage.getItem(arguments[0])||'{}')", JOURNAL)
@@ -158,7 +158,7 @@ def run(size):
                 click("#tabs button:nth-child(1)")
                 js("document.querySelector('#search').value='Т38';document.querySelector('#search').dispatchEvent(new Event('input',{bubbles:true}));")
                 assert js("return document.querySelector('#view [data-score=\"3\"]').getAttribute('aria-pressed')==='true'")
-                click("#tabs button:nth-child(4)")
+                click("#tabs button[data-mode='3']")
                 click("#new")
                 assert len(entries())==5 and sum(x.startswith("p:") for x in entries())==3
                 assert history()["active"]["results"]=={} and history()["active"]["source"]=="random"
@@ -182,7 +182,7 @@ def run(size):
                 assert js("return document.querySelector('#view .hint summary').firstChild.textContent.trim()==='Подсказка'")
                 assert js("return document.querySelector('#view .answer').innerHTML")==variant_answer
                 assert js("return document.querySelector('#view .solution').innerHTML")==variant_steps
-                click("#tabs button:nth-child(4)")
+                click("#tabs button[data-mode='3']")
 
                 # Browser back/forward resolve actual attempt IDs rather than copying progress.
                 previous_id=history()["active"]["id"]
@@ -238,7 +238,7 @@ def run(size):
                      "entries":[{"kind":"statement","id":"Т2"},{"kind":"p","id":"З5"}],
                      "results":{"statement:Т2":{"grade":1,"at":1700000000001,"attemptId":"pre-module-legacy"}}}
                 saved=history();saved["active"]=old;saved.pop("viewClosed",None)
-                js("localStorage.setItem(arguments[0],JSON.stringify(arguments[1]))",HISTORY,saved)
+                js("const key=arguments[0];Object.keys(localStorage).filter(k=>k===key||k.startsWith(key+':')).forEach(k=>localStorage.removeItem(k));localStorage.setItem(key,JSON.stringify(arguments[1]))",HISTORY,saved)
                 load("T:T2-Z5")
                 assert history()["active"]["id"]==old["id"]
                 assert history()["active"]["results"]==old["results"]
