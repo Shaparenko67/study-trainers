@@ -11,6 +11,7 @@ node --test \
   tests/trainer-template.test.cjs \
   tests/trainer-utilities.test.cjs \
   tests/trainer-modules.test.cjs \
+  tests/trainer-domain.test.cjs \
   tests/trainer-pages.test.cjs \
   tests/trainer-audit.test.cjs
 
