@@ -96,7 +96,7 @@ html body button.study-picker-item{display:grid;width:100%;min-height:44px;paddi
 html body button.study-picker-item:hover{background:var(--tint)}
 .study-picker-title{min-width:0}
 </style><link rel="stylesheet" href="../shared/trainer-overview.css?v=3">
-<link rel="stylesheet" href="../shared/trainer-variants.css?v=1"><script src="../shared/trainer-view.js?v=3"></script></head>
+<link rel="stylesheet" href="../shared/trainer-variants.css?v=2"><script src="../shared/trainer-view.js?v=3"></script><link rel="stylesheet" href="../shared/trainer-card.css?v=1"><script src="../shared/trainer-card.js?v=1"></script></head>
 <body><nav class="trainer-nav" data-quiet-sync-success data-close-to-title aria-label="Навигация по тренажёрам"><a href="../">← Все тренажёры</a><a href="../account/">Аккаунт и синхронизация</a></nav>
 <div class="wrap">
 <h1>Scilab: тренажёр к экзамену</h1>
@@ -125,7 +125,7 @@ html body button.study-picker-item:hover{background:var(--tint)}
 </div>
 <script src="../shared/sync.js?v=2"></script>
 <script src="../shared/study.js?v=5"></script>
-<script src="../shared/trainer-variants.js?v=1"></script>
+<script src="../shared/trainer-variants.js?v=2"></script>
 <script>
 (async () => {
 const trainerStorage = window.TrainerSync ?? localStorage;
@@ -351,13 +351,12 @@ function thGrid(){
 }
 function renderQ(box,id,attempt=null){
   const q=TH.find(x=>x.id===id);
-  box.innerHTML=`<h3>${q.id}. ${q.q}</h3><p class="meta">Теория · вопрос из списка на сессию в СДО</p>
-  <button class="reveal" data-show=".ans">Показать ответ</button>
-  <div class="ans" hidden><h4>План ответа</h4><ul class="pts">${q.plan.map(p=>`<li>${p}</li>`).join('')}${q.list?q.list.map(p=>`<li style="margin-left:18px">${p}</li>`).join(''):''}</ul>
+  TrainerCard.begin(box,id);box.innerHTML=`<h3>${q.id}. ${q.q}</h3><p class="meta">Теория · вопрос из списка на сессию в СДО</p>
+  ${TrainerCard.fold('answer',`<div class="ans"><h4>План ответа</h4><ul class="pts">${q.plan.map(p=>`<li>${p}</li>`).join('')}${q.list?q.list.map(p=>`<li style="margin-left:18px">${p}</li>`).join(''):''}</ul>
   ${q.code?`<h4>Пример</h4>${codeBox(q.code)}`:''}
-  <p class="say"><b>Скажи так:</b> ${q.say}</p></div>
+  <p class="say"><b>Скажи так:</b> ${q.say}</p></div>`,{className:"task-fold"})}
   ${resRow('th',id,'Знаю','Повторить',attempt)}`;
-  wire(box,attempt?()=>rememberTicketReveal(box,attempt.id,'th',id):undefined);wireRes(box,'th',id,()=>{thGrid();prog()},attempt);TrainerShared.mountJournal(box,'scilab:theory:'+id);
+  TrainerCard.end(box);wire(box,attempt?()=>rememberTicketReveal(box,attempt.id,'th',id):undefined);wireRes(box,'th',id,()=>{thGrid();prog()},attempt);TrainerShared.mountJournal(box,'scilab:theory:'+id);
 }
 /* code */
 let curT=TK.some(t=>t.id===savedPosition.task)?savedPosition.task:TK[0].id;
@@ -369,14 +368,13 @@ function renderT(box,id,attempt=null){
   const t=TK.find(x=>x.id===id),tp=TOP.find(p=>p.k===t.id[0]),ex=!!t.ex,isX=t.id[0]==='X';
   const steps=t.st.map(s=>ex?`<li><div class="body">${s}</div></li>`:`<li class="hid"><button class="reveal">Открыть подсказку</button><div class="body">${s}</div></li>`).join('');
   const ref=isX?`<pre>${esc(t.xc)}</pre>`:codeBox(CODE[t.id]);
-  box.innerHTML=`<h3>${t.id}. ${t.t}</h3><p class="meta">${tp.name} · ${tp.src} · ${ex?'полный разбор':'решаешь сам'}</p>
+  TrainerCard.begin(box,id);box.innerHTML=`<h3>${t.id}. ${t.t}</h3><p class="meta">${tp.name} · ${tp.src} · ${ex?'полный разбор':'решаешь сам'}</p>
   <div class="cond">${t.cond}</div>
-  <details class="task-fold" ${ex?'open':''}><summary>${ex?'Ход решения':'Подсказки'}</summary><ol class="steps">${steps}</ol>
-    ${ex?'':'<button class="reveal all">Открыть все подсказки</button>'}</details>
-  <details class="task-fold refbox" ${ex?'open':''}><summary>${isX?'Схема':'Эталон'}</summary>${ref}</details>
-  <details class="task-fold task-output" ${ex?'open':''}><summary>Что должно получиться</summary><p class="out">${t.out}</p></details>
+  ${TrainerCard.fold('answer',`<h4>${isX?'Схема':'Эталон'}</h4>${ref}<h4>Что должно получиться</h4><p class="out">${t.out}</p>`,{className:'task-fold refbox'})}
+  ${TrainerCard.fold('solution',`<ol class="steps">${steps}</ol>
+    ${ex?'':'<button class="reveal all">Открыть все подсказки</button>'}`,{className:'task-fold'})}
   ${resRow('tk',id,ex?'Повторил сам':'Написал сам','С ошибкой',attempt)}`;
-  if(window.renderMathInElement)renderMathInElement(box.querySelector('.cond'),{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false});
+  TrainerCard.end(box);if(window.renderMathInElement)renderMathInElement(box.querySelector('.cond'),{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false});
   wire(box,attempt?()=>rememberTicketReveal(box,attempt.id,'tk',id):undefined);wireRes(box,'tk',id,()=>{tkGrid();prog()},attempt);TrainerShared.mountJournal(box,'scilab:task:'+id);
 }
 /* cheat */
@@ -442,17 +440,17 @@ function wireTicketRating(box,kind,id,attemptId,after){
 function rememberTicketReveal(box,attemptId,kind,id){
   if(!box.isConnected||!ticketStore.reload()||ticketStore.view?.id!==attemptId)return;
   const a=ticketStore.view,key=ticketKey(kind,id),ui={
-    answer:!!box.querySelector(".ans:not([hidden])"),
+    answer:!!box.querySelector('details[data-trainer-fold="answer"][open]'),
     hints:[...box.querySelectorAll("ol.steps>li")].map(li=>!li.classList.contains("hid")),
-    folds:[...box.querySelectorAll("details.task-fold")].map(d=>d.open)};
+    sections:TrainerCard.read(box)};
   a.reveals={...a.reveals,[key]:ui};ticketStore.save();
 }
 function restoreTicketReveal(box,a,kind,id){
   const ui=a.reveals?.[ticketKey(kind,id)];
-  if(ui?.answer){const ans=box.querySelector(".ans");if(ans){ans.hidden=false;box.querySelector(".reveal[data-show]")?.remove()}}
+  if(ui?.sections)TrainerCard.apply(box,ui.sections);else if(ui){TrainerCard.apply(box,kind==="th"?[["answer",!!ui.answer]]:[["answer",!!(ui.folds?.[1]||ui.folds?.[2])],["solution",!!ui.folds?.[0]]]);}
   box.querySelectorAll("ol.steps>li").forEach((li,i)=>{if(ui?.hints?.[i]){li.classList.remove("hid");li.querySelector(".reveal")?.remove()}});
   if(!box.querySelector("ol.steps>li.hid"))box.querySelector(".reveal.all")?.remove();
-  box.querySelectorAll("details.task-fold").forEach((d,i)=>{if(typeof ui?.folds?.[i]==="boolean")d.open=ui.folds[i];d.addEventListener("toggle",()=>rememberTicketReveal(box,a.id,kind,id))});
+  box.querySelectorAll("details.task-fold").forEach(d=>d.addEventListener("toggle",()=>rememberTicketReveal(box,a.id,kind,id)));
 }
 function syncTicketURL(){TrainerVariants.replaceTicketURL($("t4").getAttribute("aria-selected")==="true"?ticketStore.view:null,{stateKey:ticketStateKey})}
 function paper(){

@@ -175,7 +175,7 @@ html:not([data-compact-picker]) .compact-picker>summary{display:none}
  html:not([data-compact-picker]) body #tgrid:not(.th-results)> .trainer-topic:nth-child(3){grid-column:3}
  html:not([data-compact-picker]) body #tgrid:not(.th-results)> .trainer-topic:nth-child(4){grid-column:4}
 }
-</style><link rel="stylesheet" href="../shared/trainer-overview.css?v=3"><link rel="stylesheet" href="../shared/trainer-variants.css?v=1"><script src="../shared/trainer-view.js?v=3"></script><style>.trainer-ref-highlight{background-color:color-mix(in srgb,var(--ink) 10%,transparent);border-radius:3px}</style></head>
+</style><link rel="stylesheet" href="../shared/trainer-overview.css?v=3"><link rel="stylesheet" href="../shared/trainer-variants.css?v=2"><script src="../shared/trainer-view.js?v=3"></script><style>.trainer-ref-highlight{background-color:color-mix(in srgb,var(--ink) 10%,transparent);border-radius:3px}</style><link rel="stylesheet" href="../shared/trainer-card.css?v=1"><script src="../shared/trainer-card.js?v=1"></script></head>
 <body><nav class="trainer-nav" data-quiet-sync-success data-close-to-title aria-label="Навигация по тренажёрам"><a href="../">← Все тренажёры</a><a href="../account/">Аккаунт и синхронизация</a></nav>
 <div class="wrap">
 <h1>ДУ: тренажёр к экзамену</h1>
@@ -1502,7 +1502,7 @@ $$y_2=y_1\int\frac{W}{y_1^2}\,dx=x^{k_1}\int x^{-a-2k_1}dx.$$
 <script src="../shared/vendor/katex-0.16.9/katex.min.js"></script>
 <script src="../shared/vendor/katex-0.16.9/contrib/auto-render.min.js"></script>
 <script src="../shared/sync.js?v=2"></script>
-<script src="../shared/study.js?v=5"></script><script src="../shared/theorem-search.js?v=1"></script><script src="../shared/trainer-variants.js?v=1"></script>
+<script src="../shared/study.js?v=5"></script><script src="../shared/theorem-search.js?v=1"></script><script src="../shared/trainer-variants.js?v=2"></script>
 <script>
 (async () => {
 const trainerStorage = window.TrainerSync ?? localStorage;
@@ -1854,17 +1854,17 @@ function problemAnswerMarkup(item){
  const last=item.steps.length-1, special={D1:[0,last],D2:[0,2,last],D3:[0,last],D4:[0,1,last],F5:[0,2,last]};
  const indices=special[item.id]||((item.tr==='C'||item.tr==='F')?[last-1,last]:[last]);
  const answer=indices.map(i=>'<div class="stage"><h4>'+item.steps[i][0]+'</h4>'+readable(item.steps[i][1])+'</div>').join('');
- return '<details class="ticket-answer problem-answer u-details"><summary>Ответ</summary><div class="answer">'+answer+'</div></details>';
+ return TrainerCard.fold('answer',answer,{className:'ticket-answer problem-answer u-details',bodyClass:'answer'});
 }
-const problemSolutionMarkup=(p,from=0)=>`<details class="u-details problem-solution"><summary>Разбор</summary><div><button type="button" class="reveal all" aria-expanded="${from===p.steps.length}">${from===p.steps.length?'Скрыть все шаги':'Показать все шаги'}</button>
-  <ol class="steps">${p.steps.map((s,i)=>`<li class="${i>=from?'hid':''}"><div class="sh"><span class="neutral-heading">${neutralHeading(p,i)}</span><span class="answer-heading">${s[0]}</span></div><button type="button" class="reveal" aria-expanded="${i<from}">${i>=from?'Подсказка':'Скрыть подсказку'}</button><div class="body"><div>${readable(s[1])}</div>${s[2]?'<p class="why">'+s[2]+'</p>':''}</div></li>`).join('')}</ol></div></details>`;
+const problemSolutionMarkup=(p,from=0)=>TrainerCard.fold('solution',`<button type="button" class="reveal all" aria-expanded="${from===p.steps.length}">${from===p.steps.length?'Скрыть все шаги':'Показать все шаги'}</button>
+  <ol class="steps">${p.steps.map((s,i)=>`<li class="${i>=from?'hid':''}"><div class="sh"><span class="neutral-heading">${neutralHeading(p,i)}</span><span class="answer-heading">${s[0]}</span></div><button type="button" class="reveal" aria-expanded="${i<from}">${i>=from?'Подсказка':'Скрыть подсказку'}</button><div class="body"><div>${readable(s[1])}</div>${s[2]?'<p class="why">'+s[2]+'</p>':''}</div></li>`).join('')}</ol>`,{className:'u-details problem-solution'});
 const show=n=>{
   const p=ALL.find(q=>q.id===cur[n]),from=0;
   const el=document.getElementById('prob'+n);
-  el.innerHTML=`<div class="ph"><h3>Задача ${p.id}</h3><span>${KIND(p)}</span></div>
+  TrainerCard.begin(el,p.id);el.innerHTML=`<div class="ph"><h3>Задача ${p.id}</h3><span>${KIND(p)}</span></div>
   <div class="cond">${p.cond}</div>${problemAnswerMarkup(p)}${problemSolutionMarkup(p,from)}
   <div class="res"><b>Как получилось?</b><button class="btn" data-r="clean" aria-pressed="${st[p.id]==='clean'}">Без ошибок</button><button class="btn" data-r="err" aria-pressed="${st[p.id]==='err'}">Были ошибки</button></div>`;
-  math(el);augmentProblem(el,p);
+  TrainerCard.end(el);math(el);augmentProblem(el,p);
 };
 function selectSearchedDU(id){
  if(compactPicker())document.getElementById('du-th-picker').open=false;
@@ -2019,7 +2019,7 @@ function broadAnswer(card){
 const broad=theorySource.filter(c=>!c.id.startsWith('qk')).map(c=>({id:'Q'+c.id.slice(1),title:c.querySelector('h4').innerHTML,tags:c.querySelector('.tags').innerHTML,answer:broadAnswer(c),star:!!c.dataset.star}));
 const items=[...TH.map(t=>({id:t.id,title:t.name,kind:'theorem',star:t.star})),...broad.map(t=>({id:t.id,title:t.title,kind:'theory',star:t.star})),...ALL.map(p=>({id:p.id,title:neutralTile(p),kind:'problem'}))];
 const btn=(text,action,attrs='')=>`<button type="button" class="u-btn" data-act="${action}" ${attrs}>${text}</button>`;
-function details(title,body){const copy=/^(Формулировка|Доказательство(?: асимптотической устойчивости)?)$/.test(title)?`<button type="button" class="theorem-copy" title="Копировать" data-copy-title="${title}" aria-label="Копировать: ${title}" aria-live="polite">Копировать</button>`:"";return `<details class="u-details"><summary>${title}${copy}</summary><div>${body}</div></details>`;}
+function details(title,body){const kind=title.startsWith('Формулировка')?'statement':title.startsWith('Доказательство')?'proof':title==='Идея доказательства'?'idea':'answer';return TrainerCard.fold(kind,body,{title,className:'u-details',copy:/^(Формулировка|Доказательство(?: асимптотической устойчивости)?)$/.test(title)});}
 const dlabel=(id,d)=>{const a=stats(id,d);return !a.last?'не проверено':`${['ошибка','с помощью','самостоятельно'][a.last.grade]} · ${a.due<=Date.now()?'пора повторить':new Date(a.due).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'})}`;};
 
 function dictate(target,status,button){TrainerShared.dictate(target,button,status,{continuous:false})}
@@ -2033,13 +2033,13 @@ function showEnhancedT(){
  const d=theoremDim(t.id),hasProof=d==='proof',exam=mode==='exam';let done=false,unlocked=!exam;
  const reference=details(hasProof?'Доказательство':'Доказательство асимптотической устойчивости',t.proof);
  const assessment='<div class="u-grade compact-assessment"><b>Самооценка</b><div class="u-row">'+[['0','Не получилось'],['1','Частично'],['2','Самостоятельно']].map(([v,l])=>btn(l,'simple-grade','data-grade="'+v+'"')).join('')+(exam?'':btn('Новая попытка','simple-retry'))+undoGradeHTML(t.id)+'</div><p class="u-result" role="status"></p></div>';
- el.innerHTML='<div class="ph"><h3>'+t.id+'. '+esc(t.heading)+(t.cardReworked?'<small class="card-reworked" title="Карточка переработана относительно источника">Переработано</small>':'')+'</h3><span>'+t.src+'</span></div><p class="mode">Уровень '+level(t.id)+' / 5 · '+dlabel(t.id,d)+'</p><div class="enhance u-work">'+(exam?btn('Завершить ответ и открыть проверку','simple-unlock'):'')+'<div id="simpleReference" '+(exam?'hidden':'')+'>'+details('Формулировка',t.f)+reference+(t.idea?details('Идея доказательства',t.idea):'')+assessment+'</div>'+(exam?'<div class="u-row">'+btn('Новая попытка','simple-retry')+'</div>':'')+'</div>'+noteMarkup(t.id);
- math(el);wireNotes(el,t.id);
+ TrainerCard.begin(el,t.id);el.classList.add('trainer-theory-card');el.innerHTML='<div class="trainer-theory-tag">'+t.id+'</div><h3 class="trainer-theory-heading">'+esc(t.heading)+(t.cardReworked?'<small class="card-reworked" title="Карточка переработана относительно источника">Переработано</small>':'')+'</h3><div class="trainer-theory-source">'+t.src+'</div><p class="mode">Уровень '+level(t.id)+' / 5 · '+dlabel(t.id,d)+'</p><div class="enhance u-work">'+(exam?btn('Завершить ответ и открыть проверку','simple-unlock'):'')+'<div id="simpleReference" '+(exam?'hidden':'')+'>'+details('Формулировка',t.f)+reference+(t.idea?details('Идея доказательства',t.idea):'')+assessment+'</div>'+(exam?'<div class="u-row">'+btn('Новая попытка','simple-retry')+'</div>':'')+'</div>'+noteMarkup(t.id);
+ TrainerCard.end(el);math(el);wireNotes(el,t.id);
  el.onclick=e=>{
   const b=e.target.closest('[data-act]');if(!b||b.closest('.u-notes'))return;
   const act=b.dataset.act;
   if(act==='undo-grade'){handleUndoDU(b,t.id,showEnhancedT);return}
-  if(act==='simple-retry'){mode='learn';showEnhancedT();return}
+  if(act==='simple-retry'){mode='learn';TrainerCard.forget(el,t.id);showEnhancedT();return}
   if(act==='simple-unlock'){unlocked=true;$('simpleReference').hidden=false;b.disabled=true;return}
   if(act==='simple-grade'&&unlocked&&!done){const grade=+b.dataset.grade;
    if(!rememberGrade(t.id,{dim:d,grade,hints:0,mode:exam?'exam':'proof'},{after:grade===2?'know':'rep'})){el.querySelector('.u-result').textContent='Не удалось сохранить оценку. Повторите попытку.';return;}done=true;showUndo(el,t.id,'.u-grade .u-row');
@@ -2068,7 +2068,7 @@ function wireTheoryAssessment(el,id){
  };
 }
 let curQ=broad.some(q=>q.id===savedPosition.broad)?savedPosition.broad:'Q1';
-function showBroad(){const q=broad.find(x=>x.id===curQ)||broad[0],el=$('broadCard');$('broadSelect').value=q.id;el.innerHTML=`<div class="ph"><h3>${q.id}. ${q.title}</h3><span>${q.tags}</span></div><div class="enhance u-work"><p>Старая отметка: ${esc(read('du-theory-v1',{})[q.id.slice(1)]||'нет')} (не считается новым освоением).</p>${details('Ответ',q.answer)}${grading(q.id)}</div>${noteMarkup(q.id)}`;math(el);wireNotes(el,q.id);wireTheoryAssessment(el,q.id);}
+function showBroad(){const q=broad.find(x=>x.id===curQ)||broad[0],el=$('broadCard');$('broadSelect').value=q.id;TrainerCard.begin(el,q.id);el.innerHTML=`<div class="ph"><h3>${q.id}. ${q.title}</h3><span>${q.tags}</span></div><div class="enhance u-work"><p>Старая отметка: ${esc(read('du-theory-v1',{})[q.id.slice(1)]||'нет')} (не считается новым освоением).</p>${details('Ответ',q.answer)}${grading(q.id)}</div>${noteMarkup(q.id)}`;TrainerCard.end(el);math(el);wireNotes(el,q.id);wireTheoryAssessment(el,q.id);}
 function showDuNoteCard(nav){
  jump(nav.id,'proof',false);const card=$('prob3'),details=[...card.querySelectorAll('details.u-details')];
  if(nav.details){details.forEach((d,i)=>d.open=Boolean(nav.details[i]))}
@@ -2199,8 +2199,8 @@ function ensureTicketPanel(){
 }
 function ticketAnswer(entry,item){
  if(entry.kind==='p')return problemAnswerMarkup(item)+'<div class="ticket-solution">'+problemSolutionMarkup(item)+'</div>';
- if(entry.id.startsWith('Q'))return '<details class="ticket-answer u-details"><summary>Ответ</summary><div class="answer">'+item.answer+'</div></details>';
- return '<div data-book-card="'+esc(entry.id)+'"><details class="ticket-answer u-details"><summary>Формулировка</summary><div class="answer">'+item.f+'</div></details>'+(entry.kind==='proof'?'<details class="ticket-answer u-details"><summary>Доказательство</summary><div class="answer">'+item.proof+(item.idea?details('Идея доказательства',item.idea):'')+'</div></details>':'')+'</div>';
+ if(entry.id.startsWith('Q'))return TrainerCard.fold('answer',item.answer,{className:'ticket-answer u-details',bodyClass:'answer'});
+ return '<div data-book-card="'+esc(entry.id)+'">'+TrainerCard.fold('statement',item.f,{className:'ticket-answer u-details',bodyClass:'answer',copy:true})+(entry.kind==='proof'?TrainerCard.fold('proof',item.proof,{className:'ticket-answer u-details',bodyClass:'answer',copy:true})+(item.idea?details('Идея доказательства',item.idea):''):'')+'</div>';
 }
 function ticketAssessment(a,entry){
  const key=ticketEntryKey(entry),result=a.results[key],done=result&&[0,1,2].includes(result.grade);
@@ -2219,7 +2219,7 @@ function renderTicketStatus(){
 }
 function renderTicket(){
  const a=variants.view,box=$('tickets');if(!a)return;
- box.innerHTML=a.entries.map((entry,i)=>{
+ TrainerCard.begin(box,a.id);box.innerHTML=a.entries.map((entry,i)=>{
   const item=ticketItem(entry),task=entry.kind==='p',q=entry.id.startsWith('Q');
   if(!item){const result=a.results[ticketEntryKey(entry)];return '<article class="tk"><h3>'+String(i+1)+'. '+esc(entry.id)+'</h3><p class="note">Карточка недоступна в текущей версии банка. История сохранена; оценить её заново нельзя.</p>'+(result&&[0,1,2].includes(result.grade)?'<p>Сохранённая оценка: '+ticketResultLabels[result.grade]+'</p>':'')+'</article>';}
   const title=task?'Задача '+item.id:esc(item.id)+'. '+(q?item.title:esc(item.heading)+(item.cardReworked?'<small class="card-reworked" title="Карточка переработана относительно источника">Переработано</small>':''));
@@ -2227,7 +2227,7 @@ function renderTicket(){
   const source=!task&&!q?'<div class="mode">'+item.src+'</div>':'';
   return '<article class="tk" data-ticket-entry="'+i+'"><h3>'+String(i+1)+'. '+title+'</h3><div class="cond">'+prompt+'</div>'+source+ticketAnswer(entry,item)+ticketAssessment(a,entry)+noteMarkup(entry.id)+'</article>';
  }).join('');
- math(box);
+ TrainerCard.end(box);math(box);
  for(const card of box.querySelectorAll('[data-ticket-entry]')){const entry=a.entries[Number(card.dataset.ticketEntry)];if(entry.kind==='p')wireStepToggles(card);wireNotes(card,entry.id);}
  renderTicketStatus();
 }

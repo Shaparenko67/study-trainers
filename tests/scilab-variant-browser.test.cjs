@@ -39,7 +39,7 @@ const server=http.createServer((req,res)=>{
   await p.locator("#t4").click();await settle();assert.equal(await count(),"(0)");assert.deepEqual(await headings(),[]);assert.equal(code(),null);
   await p.reload({waitUntil:"domcontentloaded"});await ready(p);assert.equal(await selected(),"t4");assert.equal(await count(),"(0)");
   await p.locator("#newticket").click();await settle();const first=await headings(),firstCode=code();assert.equal(first.length,2);assert.ok(firstCode);assert.equal(await count(),"(1)");
-  await p.locator("#tq [data-show]").click();await p.locator("#tq [data-r=ok]").click();await p.locator("#tt details.task-fold").first().locator("summary").click();await p.locator("#tt ol.steps>li .reveal").first().click();await settle();
+  await p.locator("#tq [data-trainer-fold=answer] summary").click();await p.locator("#tq [data-r=ok]").click();await p.locator("#tt details[data-trainer-fold=solution]").first().locator("summary").click();await p.locator("#tt ol.steps>li .reveal").first().click();await settle();
   assert.match(await p.locator("#ticket-progress").innerText(),/1 из 2/);assert.equal(await p.locator("#tt ol.steps>li.hid").count()+1,await p.locator("#tt ol.steps>li").count());
   await p.reload({waitUntil:"domcontentloaded"});await ready(p);assert.equal(await selected(),"t4");assert.deepEqual(await headings(),first);assert.equal(code(),firstCode);assert.equal(await count(),"(1)");assert.match(await p.locator("#ticket-progress").innerText(),/1 из 2/);assert.equal(await p.locator("#tq .ans").isVisible(),true);assert.equal(await p.locator("#tt ol.steps>li.hid").count()+1,await p.locator("#tt ol.steps>li").count());
   await p.locator("#t1").click();await settle();assert.equal(code(),null);assert.equal(await selected(),"t1");
