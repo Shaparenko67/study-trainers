@@ -129,7 +129,7 @@ const storage=TrainerStorage.synced();
 try{await storage.start()}catch{$('warning').textContent='Синхронизация недоступна.'}
 function journal(){
  const j=JSON.parse(storage.getItem(key)||'{"notes":{},"drafts":{}}');
- if(!j?.notes||!j.drafts||Array.isArray(j))throw Error();
+ if(!TrainerStorage.shape('notes','drafts','motsRatings','motsRatingVersions')(j)||!j.notes||!j.drafts)throw Error();
  return j;
 }
 let scores={},last={},mode=0,list=[],current,reviewUndo;

@@ -447,7 +447,7 @@ function noteWorkedVisit(id,fromMock=false){
 // Legacy synchronized layout is a flat numeric status map plus __gradeEvents.
 // The adapter only encodes/decodes a single card and writes the freshly read map.
 const eventsKey='__gradeEvents';
-function readProgress(){const raw=JSON.parse(trainerStorage.getItem(key)||'{}');if(!raw||typeof raw!=='object'||Array.isArray(raw))throw Error('Неверный формат прогресса');return raw}
+function readProgress(){const raw=JSON.parse(trainerStorage.getItem(key)||'{}');if(!TrainerStorage.shape(eventsKey)(raw))throw Error('Неверный формат прогресса');return raw}
 function refreshGrades(){stats();tiles();refreshPracticeGrade()}
 function save(next=progress){
  try{trainerStorage.setItem(key,JSON.stringify(next));progress=readProgress();storage=true;return true}

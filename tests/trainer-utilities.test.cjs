@@ -32,6 +32,23 @@ test('повреждённая запись не затирается обычн
   for(const raw of ['','null']){localStorage.setItem('progress',raw);assert.equal(store.damaged(),false);store.write({a:4});assert.deepEqual(store.read({}),{a:4})}
   const strict=storage.guarded('progress',{env,valid:v=>Array.isArray(v.events)});assert.equal(strict.damaged(),true);
 });
+test('форма записи: перечисленные поля отсутствуют или сами обычные объекты',()=>{
+  const valid=storage.shape('p','study');
+  for(const good of [{},{p:{}},{p:null,study:{notes:[]}},{other:[]}])assert.equal(valid(good),true,JSON.stringify(good));
+  for(const bad of [null,[],'text',5,{p:[]},{p:'text'},{p:{},study:7}])assert.equal(valid(bad),false,JSON.stringify(bad));
+});
+test('несколько записей заменяются вместе или остаются прежними',()=>{
+  const localStorage=makeStorage(),write=localStorage.setItem,env={localStorage};
+  const [a,b,c]=['a','b','c'].map(key=>storage.guarded(key,{env,now:()=>7}));
+  const saved=()=>['a','b','c'].map(key=>localStorage.getItem(key));
+  write('a','{"old":1}');write('b','{broken');
+  localStorage.setItem=(key,value)=>{if(key==='c')throw Error('quota');write(key,value)};
+  assert.throws(()=>storage.replaceAll([[a,{n:1},{old:1}],[b,{n:2}],[c,{n:3}]]),/quota/);
+  assert.deepEqual(saved(),['{"old":1}','{broken',null]);assert.equal(localStorage.getItem('b:damaged:7'),null,'копия нужна только состоявшейся замене');
+  assert.throws(()=>storage.replaceAll([[c,{n:3}],[a,{n:1}]]),/quota/);assert.deepEqual(saved(),['{"old":1}','{broken',null]);
+  localStorage.setItem=write;storage.replaceAll([[a,{n:1},{old:1}],[b,{n:2}],[c,{n:3}]]);
+  assert.deepEqual(saved(),['{"n":1}','{"n":2}','{"n":3}']);assert.equal(localStorage.getItem('b:damaged:7'),'{broken');
+});
 test('неудачная запись видна вызывающему коду, замена без места не теряет старый текст',()=>{
   const localStorage=makeStorage(),TrainerSync=makeStorage(),write=localStorage.setItem;
   // TrainerSync keeps the same browser record as localStorage; only its writes may be refused.

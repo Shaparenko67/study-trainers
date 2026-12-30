@@ -76,8 +76,12 @@ const REFUSED=/Не удалось сохранить/,DAMAGED=/Сохранён
   const backup=file({version:3,events:{z:{key:'z',id:'Q1',kind:'note',time:1,text:'из файла'}},legacy:{A1:'know'},theoryLegacy:{},settings:{date:'2027-01-20',minutes:30}}),status=p.locator('#storeStatus');
   await p.locator('#importProgress').setInputFiles(backup);await p.waitForFunction(()=>/Не удалось/.test(document.getElementById('storeStatus').textContent));
   assert.doesNotMatch(await status.textContent(),/объединён/);assert.deepEqual(await saved(),['note:первая']);
-  await t.refuse();await p.locator('#importProgress').setInputFiles(backup);await p.waitForFunction(()=>/объединён/.test(document.getElementById('storeStatus').textContent));
-  assert.deepEqual((await saved()).sort(),['note:из файла','note:первая'].sort());assert.equal(JSON.parse(await t.raw(KEY)).A1,'know');await t.close();
+  // Only the last of the three records is refused: the first two return to what they were, and nothing leaks into the next save.
+  await t.refuse(EKEY);await p.locator('#storeStatus').evaluate(n=>{n.textContent=''});await p.locator('#importProgress').setInputFiles(backup);await p.waitForFunction(()=>/Не удалось/.test(document.getElementById('storeStatus').textContent));
+  assert.equal(JSON.parse(await t.raw(KEY)).A1,undefined);await t.refuse();await notes.locator('[data-act="note-save"]').click();
+  assert.deepEqual(await saved(),['note:первая','note:вторая']);assert.equal(JSON.parse(await t.raw(KEY)).A1,undefined);
+  await p.locator('#importProgress').setInputFiles(backup);await p.waitForFunction(()=>/объединён/.test(document.getElementById('storeStatus').textContent));
+  assert.deepEqual((await saved()).sort(),['note:вторая','note:из файла','note:первая']);assert.equal(JSON.parse(await t.raw(KEY)).A1,'know');await t.close();
  }
  { // ДУ: повреждённые записи не переписываются ни загрузкой, ни заметкой; «Начать заново» оставляет копии.
   const EKEY='du-learning-v3',KEY='du-exam-trainer-v1',events='{"events":{"a"',marks='{"A1":"kn',t=await open('diffeq/',{[EKEY]:events,[KEY]:marks}),p=t.p;
@@ -88,6 +92,29 @@ const REFUSED=/Не удалось сохранить/,DAMAGED=/Сохранён
   await notes.locator('textarea').fill('текст');await notes.locator('[data-act="note-save"]').click();await intact();
   await Promise.all([p.waitForNavigation({waitUntil:'domcontentloaded'}),p.locator('#storage-restart').click()]);await p.waitForFunction(()=>window.TrainerView?.ready===true);
   assert.equal(await p.locator('#storage-warning').isHidden(),true);assert.deepEqual([await t.copies(EKEY),await t.copies(KEY)],[[events],[marks]]);await t.close();
+ }
+ { // Верный JSON с неверной структурой: ключи массива JSON теряет молча, поэтому это тоже повреждение.
+  const KEY='matan-exam-trainer-2027-v1';
+  for(const broken of ['{"revision":6,"th":{},"p":[],"mode":{}}','{"revision":6,"th":{},"p":{},"mode":{},"study":{"attempts":[],"notes":{}}}','{"th":"text","p":{},"mode":{}}']){
+   const t=await open('matan/',{[KEY]:broken}),p=t.p;assert.match(await p.locator('#storage-warning').innerText(),DAMAGED,broken);
+   await p.locator('[data-tab="practice"]').click();await p.locator('[data-p="A1"]').click();await p.locator('#pcard [data-grade="p:A1:problem:2"]').click();
+   assert.equal(await t.raw(KEY),broken);await t.close();
+  }
+  const EKEY='du-learning-v3',note={key:'n',id:'Q1',kind:'note',time:1,text:'целая'},events={n:note,empty:null,text:'мусор',bare:{},late:{key:'late',id:'Q1',kind:'attempt',time:'x',dim:'theory',grade:9}};
+  const t=await open('diffeq/',{[EKEY]:JSON.stringify({events})}),p=t.p;assert.equal(await p.locator('#storage-warning').isHidden(),true);
+  await p.locator('#du-theory-tab').click();await p.locator('#t5').click();const notes=p.locator('#broadCard .u-notes');
+  await notes.evaluate(n=>{for(let d=n;d;d=d.parentElement)if(d.tagName==='DETAILS')d.open=true});
+  assert.match(await notes.innerText(),/целая/);await notes.locator('textarea').fill('новая');await notes.locator('[data-act="note-save"]').click();
+  const after=JSON.parse(await t.raw(EKEY)).events;for(const [k,v] of Object.entries(events))assert.deepEqual(after[k],v,'запись '+k+' не потеряна');
+  assert.equal(Object.keys(after).length,Object.keys(events).length+1);await t.close();
+  for(const broken of ['{"events":[]}','{"events":{},"settings":"text"}']){const t=await open('diffeq/',{[EKEY]:broken});assert.match(await t.p.locator('#storage-warning').innerText(),DAMAGED,broken);assert.equal(await t.raw(EKEY),broken);await t.close()}
+ }
+ { // Java: сброс двух записей целиком или никак.
+  const KEY='asds-credit-2026-v1',QKEY='asds-credit-2026-quiz-v2',state='{"0":"known"}',quiz='{"0":{"attempts":1,"correct":1,"last":true}}',t=await open('java/',{[KEY]:state,[QKEY]:quiz}),p=t.p;
+  await t.refuse(QKEY);await p.locator('#reset').click();assert.match(await p.locator('#storage').innerText(),/Прогресс не сброшен/);
+  assert.deepEqual([await t.raw(KEY),await t.raw(QKEY)],[state,quiz]);
+  await t.refuse();await p.locator('#quizMode').click();await p.locator('#qOptions button').first().click();assert.equal(await t.raw(KEY),state);
+  await p.locator('#reset').click();assert.deepEqual([await t.raw(KEY),await t.raw(QKEY)],['{}','{}']);await t.close();
  }
  { // Java: повреждённая запись квиза переживает ответ и уходит в копию при сбросе.
   const KEY='asds-credit-2026-quiz-v2',broken='{"0":{"n"',t=await open('java/',{[KEY]:broken}),p=t.p;

@@ -53,6 +53,10 @@ function mapChanges(base,next){
  }
  return changes;
 }
+// Browsers drop line breaks and tabs inside a URL, so the check reads the value without them.
+function unsafeAttribute(name,value){
+ return /^on/i.test(name)||/^srcdoc$/i.test(name)||/(?:java|vb)script:|^data:(?!image\/)/i.test(String(value).replace(/[\0-\x20]+/g,''));
+}
 function safeManifest(list){return list.map(({key,label,kind,format,value,val,markers,attr})=>({key,label,kind,format,value,val,markers:markers.map(({marker,value})=>({marker,value})),attr:attr&&{value:attr.value}}))}
-return Object.freeze({inspect,templateParts,mapChanges,safeManifest});
+return Object.freeze({inspect,templateParts,mapChanges,safeManifest,unsafeAttribute});
 });
