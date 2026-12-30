@@ -16,7 +16,7 @@ const PAGES = [...SUBJECTS.map(subject => `${subject}/index.html`), 'index.html'
 const TEMPLATE_PAGES = ['diffeq/index.html', 'matan/index.html', 'mots/index.html', 'electrical/index.html', 'scilab/index.html'];
 const TEMPLATE_MODULES = [
   'theme.css', 'escape.js', 'storage.js', 'dom.js', 'labels.js', 'trainer-overview.css', 'trainer-view.js', 'trainer-card.js', 'trainer-assessment.js',
-  'trainer-shell.js', 'trainer-journal.js', 'trainer-clipboard.js', 'trainer-variants.js', 'trainer-session.js', 'trainer-grade-store.js', 'voice.js', 'journal-store.js', 'journal-view.js', 'study.js', 'sync.js', 'editor-links.js', 'source-archive.js'
+  'trainer-shell.js', 'trainer-picker.js', 'trainer-journal.js', 'trainer-clipboard.js', 'trainer-variants.js', 'trainer-session.js', 'trainer-grade-store.js', 'voice.js', 'journal-store.js', 'journal-view.js', 'study.js', 'sync.js', 'editor-links.js', 'source-archive.js'
 ];
 
 // Vendor files are assembled by CI and may legitimately be preloaded and then executed.
@@ -134,6 +134,7 @@ const UTILITY_CONSUMERS = {
   'trainer-clipboard.js': ['escape.js', 'labels.js'],
   'trainer-journal.js': ['escape.js', 'labels.js'],
   'trainer-shell.js': ['escape.js', 'labels.js', 'dom.js'],
+  'trainer-picker.js': ['labels.js'],
   'trainer-variants.js': ['labels.js', 'dom.js'],
   'trainer-view.js': ['dom.js'],
   'journal-store.js': ['storage.js'],

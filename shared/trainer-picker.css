@@ -13,4 +13,6 @@ html body button.study-picker-item:hover{background:var(--tint)}
 .study-picker-title{min-width:0}
 .trainer-topic-note{margin:0 0 7px;font-size:13px;line-height:1.4;color:var(--soft)}
 body .trainer-topic header h3{margin-block-end:2px}
+.trainer-topic h3:has(>small){display:flex;justify-content:space-between;align-items:baseline;gap:5px}
+.trainer-topic h3>small{flex:none;font-weight:400;font-size:11px;color:var(--soft)}
 .th-results{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;max-height:min(46vh,24rem);overflow:auto;padding:3px}
