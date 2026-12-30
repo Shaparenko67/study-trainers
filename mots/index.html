@@ -237,7 +237,12 @@ function undoGrade(id,host){
  const undo=inTicket?ticketUndo.get(ticketStore.view?.id+':'+ticketEntryKey(c)):gradeUndo.get(id);
  if(!undo)return;
  try{
-  if(!TrainerGradeStore.same(gradeStore.snapshot(id),undo.receipt.after)){$('warning').textContent='Оценка уже изменилась. Отменить её не удалось.';gradeUndo.delete(id);return}
+  if(!TrainerGradeStore.same(gradeStore.snapshot(id),undo.receipt.after)){
+   $('warning').textContent='Оценка уже изменилась. Отменить её не удалось.';
+   if(inTicket)ticketUndo.delete(ticketStore.view.id+':'+ticketEntryKey(c));else gradeUndo.delete(id);
+   scores=journal().motsRatings||{};stats();if(host)syncGradeUndo(host,id);if(mode!==3)options();
+   return;
+  }
   if(inTicket){
    const k=ticketEntryKey(c),attemptId=ticketStore.view.id;
    if(!TrainerGradeStore.commitVariant(ticketStore,{applyCanonical:()=>setCanonical(id,undo.receipt.before.grade,undo.receipt.after),rollbackCanonical,change:a=>{if(undo.previous===undefined)delete a.results[k];else a.results[k]=undo.previous}})){if(!$('warning').textContent)$('warning').textContent='Не удалось отменить оценку.';return;}

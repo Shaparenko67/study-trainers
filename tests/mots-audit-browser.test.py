@@ -132,6 +132,7 @@ def run(size):
                 click('#view [data-score="3"]')
                 js("const j=JSON.parse(localStorage.getItem(arguments[0]));j.motsRatings['З40']=2;j.motsRatingVersions['З40']='other-tab-revision';localStorage.setItem(arguments[0],JSON.stringify(j))",JOURNAL)
                 click('#view [data-undo-grade]');assert journal()['motsRatings']['З40']==2
+                assert js("return document.querySelector('#view [data-score=\"2\"]').getAttribute('aria-pressed')==='true' && document.querySelector('#view [data-undo-grade]').hidden")
                 click('#tabs button[data-mode="3"]');wait("new URLSearchParams(location.search).has('ticket')")
                 score=p40+' [data-score="3"]';before=journal();attempt=history()['active']
                 def fail_history_once():
