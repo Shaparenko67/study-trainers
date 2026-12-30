@@ -1,0 +1,63 @@
+// Real-browser regression. Requires playwright and Katex dist (KATEX_DIST optional).
+const { chromium } = require('playwright');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const http = require('node:http');
+const path = require('node:path');
+const root = path.resolve(__dirname, '..');
+const mime = f => ({'.html':'text/html','.js':'application/javascript','.css':'text/css','.json':'application/json','.woff2':'font/woff2'}[path.extname(f)] || 'application/octet-stream');
+const server = http.createServer((req,res)=>{
+  const pathname = new URL(req.url,'http://127.0.0.1').pathname;
+  let file = path.resolve(root, pathname.replace(/^\/study-trainers\/session\//,''));
+  if (pathname.endsWith('/')) file = path.join(file,'index.html');
+  if (!file.startsWith(root+path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {res.writeHead(404);res.end();return;}
+  res.writeHead(200,{'content-type':mime(file),'cache-control':'no-store'});res.end(fs.readFileSync(file));
+});
+(async()=>{
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  const base=`http://127.0.0.1:${server.address().port}/study-trainers/session/electrical/`;
+  let browser;
+  try {
+    browser=await chromium.launch({executablePath:process.env.CHROMIUM || undefined,headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
+    const page=await browser.newPage({viewport:{width:390,height:850}}),errors=[];
+    page.on('pageerror',err=>errors.push(err.message));
+    await page.route('**/*',async r=>{
+      const u=new URL(r.request().url());if(u.hostname==='127.0.0.1')return r.continue();
+      if(u.pathname.includes('/katex@0.16.9/dist/')){
+        if(process.env.KATEX_DIST){const f=path.join(process.env.KATEX_DIST,u.pathname.split('/katex@0.16.9/dist/')[1]);if(fs.existsSync(f)&&fs.statSync(f).isFile())return r.fulfill({path:f,contentType:mime(f)});}
+        return r.continue();
+      }
+      return r.abort();
+    });
+    const history=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('trainer-ticket-history-v1:electrical')));
+    const progress=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('ee-exam-trainer-v1')||'{}'));
+    const ids=()=>page.locator('#mockbody .ticket-card').evaluateAll(nodes=>nodes.map(n=>n.id.slice(6)));
+    const code=page.locator('#ticket-code-disclosure');
+    const setCode=async value=>{if(!await code.evaluate(e=>e.open))await code.locator('summary').click();await page.locator('#ticket-code').fill(value);await page.locator('#ticket-code').press('Enter')};
+    await page.goto(base+'?ticket=1-59');await page.locator('#mockbody .ticket-card').first().waitFor();
+    assert.deepEqual(await ids(),['1','59']);assert.equal(await code.evaluate(e=>e.open),false);assert.equal(await page.locator('#ticket-code').isVisible(),false);assert.equal((await history()).completed.length,0);assert.deepEqual(await progress(),{});
+    const first=page.locator('#mcard-1');assert.equal(await first.locator('.ticket-answer').first().evaluate(e=>e.open),false);
+    assert.equal(await page.locator('#finishMock').isEnabled(),false);
+    const fields=first.locator('.fields input');for(const [i,v] of ['8.5','-2.1666666667','0.75','1.4166666667'].entries())await fields.nth(i).fill(v);
+    await first.locator('[data-ticket-check]').click();assert.equal((await history()).active.results['p:1'].grade,2);assert.equal((await progress())['1'],'ok');
+    // Real journal entry is available on the same canonical task, no extra scope.
+    await first.locator('.ticket-journal>summary').click();await first.locator('.trainer-journal textarea').fill('Контрольный тест: знак тока');await first.locator('[data-act=note-save]').click();
+    await page.locator('[data-tab=practice]').click();await page.locator('#tiles button[data-id="1"]').click();assert.equal(await page.locator('#task h3').textContent(),await first.locator('h3').textContent());assert.equal(await page.locator('#task .schematic').innerHTML(),await first.locator('.schematic').innerHTML());assert.equal(await page.locator('#practice-answer').evaluate(n=>n.open),false);await page.locator('#practice-answer summary').click();assert.equal(await page.locator('#practice-answer .formula').innerHTML(),await first.locator('.ticket-answer').first().locator('.formula').innerHTML());await page.locator('#task #show').click();const ordinarySteps=await page.locator('#task #steps .step').evaluateAll(nodes=>nodes.map(n=>n.innerHTML));await page.locator('[data-tab=mock]').click();await first.locator('.ticket-answer').last().locator('summary').click();assert.deepEqual(await first.locator('.ticket-answer').last().locator('.step').evaluateAll(nodes=>nodes.map(n=>n.innerHTML)),ordinarySteps);await page.locator('[data-tab=practice]').click();assert.match(await page.locator('#task .trainer-journal').innerText(),/Контрольный тест: знак тока/);await page.locator('[data-tab=mock]').click();
+    await setCode('59,61');assert.deepEqual(await ids(),['59','61']);let h=await history();assert.equal(h.paused[0].code,'1-59');assert.equal(h.paused[0].results['p:1'].grade,2);
+    const bad=page.locator('#ticket-code-error');await setCode('59-59');assert.match(await bad.innerText(),/повторяться/);assert.deepEqual(await ids(),['59','61']);await setCode('T:59');assert.match(await bad.innerText(),/Неизвестный/);await setCode('999');assert.match(await bad.innerText(),/Неизвестный/);
+    await setCode('1 59');assert.deepEqual(await ids(),['1','59']);assert.equal((await history()).active.results['p:1'].grade,2);assert.equal(await fields.nth(1).inputValue(),'-2.1666666667');
+    const second=page.locator('#mcard-59');await second.locator('[data-ticket-hint]').click();assert.equal(await second.locator('.ticket-hints .step').count(),1);await second.locator('.ticket-answer').last().locator('summary').click();assert.ok(await second.locator('.katex').count()>0);assert.equal(await second.locator('.katex-error').count(),0);await second.locator('[data-ticket-grade="1"]').click();assert.equal((await progress())['59'],'guided');assert.equal((await history()).active.results['p:59'].grade,1);
+    assert.equal(await page.locator('#finishMock').isEnabled(),true);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+    await page.reload();await page.locator('#mcard-59').waitFor();assert.equal((await history()).active.results['p:59'].grade,1);assert.equal(await page.locator('#finishMock').isEnabled(),true);
+    await page.locator('#finishMock').click();h=await history();assert.equal(h.active,null);assert.equal(h.completed.length,1);assert.equal(h.completed[0].code,'1-59');assert.ok(h.completed[0].finishedAt);assert.match(await page.locator('#mockresult').innerText(),/Вариант завершён/);assert.equal(await page.locator('#finishMock').isEnabled(),false);
+    await page.setViewportSize({width:1250,height:850});await page.goto(base+'?ticket=59-61');await page.locator('#mcard-61').waitFor();assert.equal((await history()).active.code,'59-61');assert.equal((await history()).completed.length,1);assert.equal(await code.evaluate(e=>e.open),false);
+    await page.locator('#newMock').click();assert.equal((await ids()).length,5);assert.equal(new Set(await ids()).size,5);assert.equal((await history()).paused[0].code,'59-61');assert.equal((await history()).completed.length,1);
+    await page.locator('#ticket-history summary').click();const historyList=page.locator('#ticket-history-list');assert.match(await historyList.innerText(),/1-59/);await historyList.locator('.ticket-history-entry').filter({hasText:'1-59'}).getByRole('button',{name:'Посмотреть'}).click();assert.deepEqual(await ids(),['1','59']);assert.equal(await page.locator('#mcard-59 [data-ticket-grade="0"]').isEnabled(),false);
+    // Reopening completed result is read-only and does not overwrite card grades or history.
+    assert.equal((await history()).completed.length,1);assert.equal((await progress())['1'],'ok');assert.equal((await progress())['59'],'guided');
+    for(const input of ['14','2-8-15','59-61-63-67-73','58-60-65-70-72']){await page.goto(base+'?ticket='+input);await page.locator('#mockbody .ticket-card').first().waitFor();assert.deepEqual(await ids(),input.split('-'));assert.equal(await code.evaluate(e=>e.open),false)}
+    await page.goto(base+'?ticket='+encodeURIComponent('<img src=x onerror=alert(1)>'));await page.locator('#ticket-code-error').waitFor();assert.equal((await ids()).length,0);assert.equal((await history()).active.code,'58-60-65-70-72');
+    const thirty=Array.from({length:30},(_,i)=>String(i+1));await setCode(thirty.join('-'));assert.deepEqual(await ids(),thirty);
+    assert.deepEqual(errors,[]);console.log('Electrical variants: mobile/desktop, real cards, code validation, numeric check, same journal, paused/resumed, reload, history, completed and random passed.');
+  } finally {if(browser)await browser.close();server.close();}
+})().catch(err=>{console.error(err);process.exit(1)});
