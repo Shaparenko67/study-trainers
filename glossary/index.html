@@ -1,21 +1,21 @@
 <!DOCTYPE html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="ru"><head><script src="../shared/escape.js?v=1"></script><script src="../shared/storage.js?v=1"></script><script src="../shared/dom.js?v=1"></script><script src="../shared/labels.js?v=1"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Глоссарий: определения по английскому для IT</title>
-<link rel="stylesheet" href="../shared/theme.css?v=3"><style>
+<link rel="stylesheet" href="../shared/theme.css"><style>
 
 
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 main{max-width:1280px;margin:0 auto;padding:18px 14px 60px}
-h1{font-size:20px;margin:0 0 4px}.sub{color:var(--mut);font-size:14px;margin-bottom:14px}
+h1{font-size:20px;margin:0 0 4px}.sub{color:var(--soft);font-size:14px;margin-bottom:14px}
 input[type=search]{width:100%;font:inherit;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
 .tabs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:6px 12px;border-radius:8px;cursor:pointer}
 button.on{border-color:var(--acc);color:var(--acc);font-weight:600}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:10px 0}
-.t{font-size:18px;font-weight:700}.ru{color:var(--mut);font-size:14px}
+.t{font-size:18px;font-weight:700}.ru{color:var(--soft);font-size:14px}
 .ref{border-left:4px solid var(--acc);padding:6px 12px;margin:8px 0;font-size:17px}
 .w{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.w span{background:var(--chip);border-radius:7px;padding:2px 8px;font-size:14px}
-.w b{font-weight:600}.note{font-size:14px;color:var(--mut);margin-top:6px}.gh{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);margin:18px 0 0}
+.w b{font-weight:600}.note{font-size:14px;color:var(--soft);margin-top:6px}.gh{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--soft);margin:18px 0 0}
 .hidden{display:none}
 
 body{background:var(--bg);color:var(--ink)}h1{font-size:clamp(30px,5vw,47px);line-height:1.07;letter-spacing:-.03em}.card,button,select,input,section,details{border-radius:0}button,select,input:not([type=checkbox]){min-height:44px}a{color:inherit}
@@ -28,7 +28,7 @@ html[data-compact-picker] #glossary-topics .trainer-topic-tile{min-height:36px;t
 #list{scroll-margin:12px}
 #glossary-all>summary{cursor:pointer;color:var(--soft);margin-top:12px}
 #glossary-all h2{margin-block:14px 0;font-size:15px}
-</style><link rel="stylesheet" href="../shared/trainer-overview.css?v=3"><script src="../shared/trainer-view.js?v=4"></script></head><body><nav class="trainer-nav" data-close-to-title aria-label="Навигация по тренажёрам"><a href="../">← Все тренажёры</a><a href="../account/">Аккаунт и синхронизация</a></nav><main>
+</style><link rel="stylesheet" href="../shared/trainer-overview.css?v=4"><script src="../shared/trainer-view.js?v=4"></script></head><body><nav class="trainer-nav" data-close-to-title aria-label="Навигация по тренажёрам"><a href="../">← Все тренажёры</a><a href="../account/">Аккаунт и синхронизация</a></nav><main>
 <h1>Глоссарий: определения по английскому для IT</h1>
 <div class="sub">Essential English for IT Students, часть 1 (Unit 6, Unit 7) и дополнительные термины, простыми словами. ОС можно назвать hidden software. Уровни OSI объясняются оборотом «is responsible for».</div>
 <input type="search" id="q" aria-label="Поиск по глоссарию" placeholder="Поиск по термину, переводу или определению">
@@ -52,7 +52,7 @@ const allList=document.getElementById('glossary-all-list');
 const empty=document.getElementById('glossary-empty');
 const tabs=document.getElementById('tabs');
 const toggle=document.getElementById('glossary-layout');
-const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const esc=TrainerEscape.text;
 let compact=false;
 try{compact=localStorage.getItem('glossary-overview-compact')==='1'}catch{}
 function layout(){

@@ -12,7 +12,7 @@ cp.execFileSync('node',['tools/build-live-trainers.cjs',session,revision],{cwd:r
 fs.writeFileSync(path.join(session,'fixture.html'),`<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="shared/theme.css"><link rel="stylesheet" href="shared/trainer-variants.css">
 <button id="new"></button><details id="code"><summary id="code-heading"></summary><form id="form"><input id="input"><button id="submit"></button></form></details>
 <details open id="history"><summary id="heading"><span id="counter"></span></summary><div id="rows"></div></details><div id="status"></div><button id="close"></button><button id="complete"></button>
-<script src="shared/trainer-assessment.js"></script><script src="shared/trainer-variants.js"></script><script>
+<script src="shared/escape.js"></script><script src="shared/storage.js"></script><script src="shared/dom.js"></script><script src="shared/labels.js"></script><script src="shared/trainer-assessment.js"></script><script src="shared/trainer-variants.js"></script><script>
 const store=TrainerVariants.create({slug:'fixture',resolveEntry:e=>true,codeFor:es=>es.map(e=>e.id).join('-')});
 const render=()=>controls.render();
 const controls=TrainerVariants.mountControls({random:'new',codeForm:'form',codeInput:'input',codeButton:'submit',codeSummary:'code-heading',historySummary:'heading',historyCounter:'counter',historyHost:'rows',store,close:'close',complete:'complete',status:'status',

@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="ru">
-<head>
+<head><script src="../shared/escape.js?v=1"></script><script src="../shared/storage.js?v=1"></script><script src="../shared/dom.js?v=1"></script><script src="../shared/labels.js?v=1"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Scilab: тренажёр к экзамену</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&family=JetBrains+Mono:wght@400;600&display=swap">
-<link rel="stylesheet" href="../shared/theme.css?v=3">
+<link rel="stylesheet" href="../shared/theme.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script><style>
@@ -95,8 +95,8 @@ html[data-compact-picker] .trainer-topic-grid{gap:4px}
 html body button.study-picker-item{display:grid;width:100%;min-height:44px;padding:5px 8px;grid-template-columns:3em minmax(0,1fr) 1.4em;align-items:center;gap:8px;text-align:left;overflow-wrap:anywhere;white-space:normal}
 html body button.study-picker-item:hover{background:var(--tint)}
 .study-picker-title{min-width:0}
-</style><link rel="stylesheet" href="../shared/trainer-overview.css?v=3">
-<link rel="stylesheet" href="../shared/trainer-variants.css?v=2"><script src="../shared/trainer-view.js?v=4"></script><link rel="stylesheet" href="../shared/trainer-card.css?v=6"><script src="../shared/trainer-card.js?v=3"></script><link rel="stylesheet" href="../shared/trainer-assessment.css?v=4"><script src="../shared/trainer-assessment.js?v=5"></script><link rel="stylesheet" href="../shared/trainer-shell.css?v=1"><script src="../shared/trainer-shell.js?v=1"></script><link rel="stylesheet" href="../shared/trainer-journal.css?v=2"><script src="../shared/trainer-journal.js?v=1"></script><link rel="stylesheet" href="../shared/trainer-clipboard.css?v=1"><script src="../shared/trainer-clipboard.js?v=1"></script></head>
+</style><link rel="stylesheet" href="../shared/trainer-overview.css?v=4">
+<link rel="stylesheet" href="../shared/trainer-variants.css?v=6"><script src="../shared/trainer-view.js?v=4"></script><link rel="stylesheet" href="../shared/trainer-card.css?v=6"><script src="../shared/trainer-card.js?v=4"></script><link rel="stylesheet" href="../shared/trainer-assessment.css?v=4"><script src="../shared/trainer-assessment.js?v=6"></script><link rel="stylesheet" href="../shared/trainer-shell.css?v=1"><link rel="stylesheet" href="../shared/trainer-journal.css?v=2"><link rel="stylesheet" href="../shared/trainer-clipboard.css?v=1"><script src="../shared/trainer-clipboard.js?v=2"></script></head>
 <body><nav class="trainer-nav" data-quiet-sync-success data-close-to-title aria-label="Навигация по тренажёрам"><a href="../">← Все тренажёры</a><a href="../account/">Аккаунт и синхронизация</a></nav>
 <div class="wrap">
 <h1>Scilab: тренажёр к экзамену</h1>
@@ -117,12 +117,12 @@ html body button.study-picker-item:hover{background:var(--tint)}
 </section>
 <footer>Отметки хранятся в этом браузере. Графические окна в эталонах проверялись без отрисовки; числа в задачах со случайными данными меняются от запуска.</footer>
 </div>
-<script src="../shared/sync.js?v=2"></script>
-<script src="../shared/study.js?v=5"></script>
-<script src="../shared/trainer-variants.js?v=6"></script>
+<script src="../shared/sync.js?v=4"></script>
+<script src="../shared/study.js?v=6"></script><script src="../shared/trainer-journal.js?v=2"></script>
+<script src="../shared/trainer-variants.js?v=7"></script><script src="../shared/trainer-shell.js?v=2"></script>
 <script>
 (async () => {
-const trainerStorage = window.TrainerSync ?? localStorage;
+const trainerStorage = TrainerStorage.synced();
 try {
   await window.TrainerSync?.start();
 } catch (error) {
@@ -280,8 +280,8 @@ function rollbackCanonical(receipt){
 }
 function gradeWarning(message){const el=document.getElementById("grade-warning");if(el){el.textContent=message;el.hidden=!message}}
 
-const $=id=>document.getElementById(id);
-const esc=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const $=TrainerDom.byId;
+const esc=TrainerEscape.text;
 const kind=t=>t.ex?'разбор':'сам';
 function prog(){
   const k=TH.filter(q=>gradeOf(S.th[q.id])===2).length,c=TK.filter(t=>gradeOf(S.tk[t.id])===2).length;
@@ -339,8 +339,7 @@ function wireRes(box,kind,id,after,attempt=null){
 }
 /* theory */
 const positionKey='study-position-scilab-v1';
-function readPosition(){try{const p=JSON.parse(localStorage.getItem(positionKey));return p&&typeof p==='object'&&!Array.isArray(p)?p:{}}catch{return {}}}
-function savePosition(key,value){try{localStorage.setItem(positionKey,JSON.stringify({...readPosition(),[key]:value}))}catch{}}
+const {read:readPosition,save:savePosition}=TrainerStorage.position(positionKey);
 const savedPosition=readPosition();
 let curQ=TH.some(q=>q.id===savedPosition.theory)?savedPosition.theory:TH[0].id;
 const compactOverview=()=>document.documentElement.hasAttribute('data-compact-picker');

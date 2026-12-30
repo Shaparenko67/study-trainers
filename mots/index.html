@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru"><head>
+<html lang="ru"><head><script src="../shared/escape.js?v=1"></script><script src="../shared/storage.js?v=1"></script><script src="../shared/dom.js?v=1"></script><script src="../shared/labels.js?v=1"></script>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>МОТС · Тренажёр к экзамену</title>
 <link rel="stylesheet" href="../shared/theme.css">
@@ -89,7 +89,7 @@ article code{white-space:pre-wrap;display:block}
 .optimization-steps{margin:8px 0 12px;padding-inline-start:24px}
 .optimization-steps li{padding-left:3px;margin:0 0 9px}
 .optimization-steps li p{margin:0;line-height:1.55}
-</style><link rel="stylesheet" href="../shared/proof-notes.css?v=9"><link rel="stylesheet" href="../shared/trainer-overview.css?v=1"><link rel="stylesheet" href="../shared/trainer-variants.css?v=2"><script src="../shared/trainer-view.js?v=4"></script><link rel="stylesheet" href="../shared/trainer-card.css?v=6"><script src="../shared/trainer-card.js?v=3"></script><link rel="stylesheet" href="../shared/trainer-assessment.css?v=4"><script src="../shared/trainer-assessment.js?v=5"></script><link rel="stylesheet" href="../shared/trainer-shell.css?v=1"><script src="../shared/trainer-shell.js?v=1"></script><link rel="stylesheet" href="../shared/trainer-journal.css?v=2"><script src="../shared/trainer-journal.js?v=1"></script><link rel="stylesheet" href="../shared/trainer-clipboard.css?v=1"><script src="../shared/trainer-clipboard.js?v=1"></script></head>
+</style><link rel="stylesheet" href="../shared/proof-notes.css?v=9"><link rel="stylesheet" href="../shared/trainer-overview.css?v=4"><link rel="stylesheet" href="../shared/trainer-variants.css?v=6"><script src="../shared/trainer-view.js?v=4"></script><link rel="stylesheet" href="../shared/trainer-card.css?v=6"><script src="../shared/trainer-card.js?v=4"></script><link rel="stylesheet" href="../shared/trainer-assessment.css?v=4"><script src="../shared/trainer-assessment.js?v=6"></script><link rel="stylesheet" href="../shared/trainer-shell.css?v=1"><link rel="stylesheet" href="../shared/trainer-journal.css?v=2"><link rel="stylesheet" href="../shared/trainer-clipboard.css?v=1"><script src="../shared/trainer-clipboard.js?v=2"></script></head>
 <body><nav class="trainer-nav" data-quiet-sync-success><a href="../">← Все тренажёры</a><a href="../account/">Аккаунт и синхронизация</a></nav>
 <main><h1>Математические основы теории систем</h1>
 <div id="stats" aria-live="polite"></div><progress max="109" value="0" aria-label="Самостоятельно"></progress>
@@ -111,7 +111,7 @@ article code{white-space:pre-wrap;display:block}
 <p>Задачи тренировочные. Номера параграфов относятся к практикуму Л. Д. Певзнера по математическим основам теории систем, 2013. Ссылки на занятия ведут к общим темам.</p>
 </details></footer></main>
 <script src="../shared/vendor/katex-0.16.9/katex.min.js"></script>
-<script src="../shared/sync.js?v=2"></script><script src="../shared/study.js?v=5"></script><script src="../shared/trainer-variants.js?v=6"></script><script type="module" src="../shared/proof-notes.js?v=9"></script>
+<script src="../shared/sync.js?v=4"></script><script src="../shared/study.js?v=6"></script><script src="../shared/trainer-journal.js?v=2"></script><script src="../shared/trainer-variants.js?v=7"></script><script src="../shared/trainer-shell.js?v=2"></script><script type="module" src="../shared/proof-notes.js?v=9"></script>
 <script>
 (async()=>{
 'use strict';
@@ -231,13 +231,13 @@ const taskMethod={"З11":"dichotomy","З12":"golden","З13":"fibonacci","З48":"
 const theoryMethod={"Т37":["analytic","lagrange","linear"],"Т38":["dichotomy","golden","fibonacci"],"Т39":["cauchyFixed","cauchyVariable","coordinate","newton"],"Т40":["functional"]};
 const lectures=[985870,985871,985872,985873,985875,987734,989719,992431,992432,994338,994339,996210,996211,997022], practices=[985876,985878,985879,985880,985882,987771,989720,992438,992440,994341,994342,996227,996228,997023];
 const bank=rows.map(([id,n,q,h,a,title,book,focus])=>({id,n,q,h,a,title,book,focus,type:id[0]}));
-const $=id=>document.getElementById(id), esc=TrainerShared.esc;
+const $=TrainerDom.byId, esc=TrainerShared.esc;
 const labels=['Теория','Задачи','Повторение','Варианты'];
 const focusNames=['','Эквивалентность автоматов','Алгоритм Форда','Метод Лагранжа','Из состояния в W','Из W в состояние','Минимизация функции'];
 const marks=['',...TrainerAssessment.labels];
 // Keep ratings in the shared journal so older stable clients preserve them on sync.
 const key='trainers-journal-v1', pos='study-position-mots-v1';
-const storage=window.TrainerSync;
+const storage=TrainerStorage.synced();
 try{await storage.start()}catch{$('warning').textContent='Синхронизация недоступна.'}
 function journal(){
  const j=JSON.parse(storage.getItem(key)||'{"notes":{},"drafts":{}}');
@@ -322,7 +322,7 @@ function loadReviewUndo(){
   reviewUndo=item.id;gradeUndo.set(item.id,item.undo);
  }catch{saveReviewUndo()}
 }
-try{scores=journal().motsRatings||{};last=JSON.parse(localStorage.getItem(pos)||'{}')||{};loadReviewUndo()}catch{$('warning').textContent='Не удалось прочитать прогресс.'}
+try{scores=journal().motsRatings||{};last=TrainerStorage.readJSON(localStorage,pos,{})||{};loadReviewUndo()}catch{$('warning').textContent='Не удалось прочитать прогресс.'}
 function stats(){
  const count=n=>bank.filter(c=>scores[c.id]===n).length;
  $('stats').textContent='Самостоятельно '+count(3)+' из '+bank.length+' · '+marks[2]+' '+count(2)+' · Повторить '+count(1);
@@ -819,7 +819,7 @@ function show(c){
  current=c;$('review-undo').hidden=mode!==2||!reviewUndo;$('layout').classList.toggle('empty',!c);options();$('move').hidden=!c;
  if(!c){TrainerCard.begin($('view'),'empty');$('view').textContent=mode===2&&!$('search').value?'Пока нечего повторять. Сюда попадают карточки с оценкой «Повторить» или «С подсказкой».':'Ничего не найдено.';return}
  TrainerCard.begin($('view'),mode+':'+c.id);$('view').replaceChildren(card(c));TrainerCard.end($('view'));last[mode]=c.id;
- try{localStorage.setItem(pos,JSON.stringify(last))}catch{}
+ try{TrainerStorage.writeJSON(localStorage,pos,last)}catch{}
 }
 function norm(s){return s.toLowerCase().replaceAll('ё','е').trim()}
 function refresh(){

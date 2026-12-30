@@ -4,7 +4,7 @@ const assert=require('node:assert/strict'),http=require('node:http'),path=requir
 const repo=path.resolve(__dirname,'..');
 const fixture=`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="/shared/theme.css"><link rel="stylesheet" href="/shared/trainer-shell.css"><link rel="stylesheet" href="/shared/trainer-card.css"><link rel="stylesheet" href="/shared/trainer-assessment.css"><link rel="stylesheet" href="/shared/trainer-journal.css"><link rel="stylesheet" href="/shared/trainer-clipboard.css">
-<script src="/shared/trainer-assessment.js"></script><script src="/shared/trainer-variants.js"></script><script src="/shared/trainer-shell.js"></script><script src="/shared/trainer-card.js"></script><script src="/shared/trainer-journal.js"></script><script src="/shared/trainer-clipboard.js"></script><script src="/shared/study.js"></script>
+<script src="/shared/escape.js"></script><script src="/shared/storage.js"></script><script src="/shared/dom.js"></script><script src="/shared/labels.js"></script><script src="/shared/trainer-assessment.js"></script><script src="/shared/trainer-variants.js"></script><script src="/shared/trainer-shell.js"></script><script src="/shared/trainer-card.js"></script><script src="/shared/trainer-journal.js"></script><script src="/shared/trainer-clipboard.js"></script><script src="/shared/study.js"></script>
 <nav id="tabs"></nav><div class="trainer-overview-bar"><button id="picker">Свернуть</button></div><div id="variants"></div><article id="card"></article><div id="journal"></div>
 <script>
 const $=id=>document.getElementById(id);

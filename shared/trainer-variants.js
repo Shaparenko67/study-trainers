@@ -5,14 +5,7 @@
   if(root)root.TrainerVariants=api;
 })(typeof window==='object'?window:globalThis,function(root){
   'use strict';
-  const labels=Object.freeze({
-    random:'Новый вариант',code:'Открыть по коду',history:'История вариантов',codeDisclosure:'Код варианта',
-    open:'Открыть',resume:'Продолжить',delete:'Удалить',close:'Закрыть вариант',
-    complete:'Завершить вариант',repeat:'Повторить',unfinished:'Незавершённые',finished:'Завершённые',
-    empty:'Пока нет вариантов.',emptyCurrent:'Нет открытого варианта. Создай новый или продолжи сохранённый.',
-    confirmDelete:'Удалить вариант из истории? Оценки карточек и журнал ошибок сохранятся.',
-    grades:(root.TrainerAssessment||(typeof module==='object'&&module.exports?require('./trainer-assessment.js'):null))?.labels
-  });
+  const labels=(typeof module==='object'&&module.exports?require('./labels.js'):root.TrainerLabels).variant;
   const errors=Object.freeze({
     size:'Укажи от 1 до 30 уникальных карточек.',
     unknown:'Неизвестный номер карточки. Проверь код варианта.',
@@ -346,7 +339,7 @@
       all,find,reload,save,count,grades,summary,start,open,pause,close,remove,complete,repeat,commitGrade,unavailableEntries,
       parse:(raw,opts)=>parse(raw,{codeFor,duplicateKey:identityKey,...opts}),renderHistory,setView,restore,beforeChange};
   }
-  const element=(value,doc=root.document)=>typeof value==='string'?doc.getElementById(value):value;
+  const element=(typeof module==='object'&&module.exports?require('./dom.js'):root.TrainerDom).resolveId;
   function renderHistoryRows({host,counter,attempts,count,summary,codeFor,onOpen,onDelete,onRepeat,repeatCompleted=false,unavailableEntries=()=>[]}){
     host=element(host);counter=element(counter);
     if(!host)return;

@@ -5,12 +5,10 @@
   if(root)root.TrainerShell=api;
 })(typeof window==='object'?window:null,function(root){
   'use strict';
-  const labels=Object.freeze({
-    theory:'Теория',practice:'Задачи',variants:'Варианты',review:'Повторение',progress:'Прогресс',
-    reference:'Шпаргалка',sources:'Источники',examples:'Разбор задач'
-  });
-  const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const get=(value,doc=root?.document)=>typeof value==='string'?doc?.querySelector(value):value;
+  const common=(typeof module==='object'&&module.exports?require('./labels.js'):root.TrainerLabels);
+  const labels=common.tabs,variant=common.variant;
+  const escape=(typeof module==='object'&&module.exports?require('./escape.js'):root.TrainerEscape).html;
+  const get=(typeof module==='object'&&module.exports?require('./dom.js'):root.TrainerDom).resolve;
   const label=tab=>tab.label||labels[tab.role]||tab.role;
   // New trainers can render their tabs directly; existing trainers may enhance their original DOM.
   function tabs(config){
@@ -45,21 +43,21 @@
     close:'ticket-close',complete:'ticket-finish',repeat:'ticket-repeat',status:'ticket-progress',current:null,empty:'ticket-empty',storageError:'ticket-storage-error'
   });
   const id=(ids,k)=>ids[k]?' id="'+escape(ids[k])+'"':'';
-  function variantHeader({ids:overrides={},settingsHTML='',extraHTML='',codeHelp='',codePlaceholder='Код варианта',randomLabel='Новый вариант'}={}){
+  function variantHeader({ids:overrides={},settingsHTML='',extraHTML='',codeHelp='',codePlaceholder=variant.codeDisclosure,randomLabel=variant.random}={}){
     const ids={...defaults,...overrides};
     return '<div class="trainer-variant-header">'+
       '<div class="trainer-variant-settings">'+settingsHTML+'<button type="button" class="btn primary"'+id(ids,'random')+'>'+escape(randomLabel)+'</button></div>'+
-      '<details class="ticket-code-disclosure trainer-variant-disclosure"'+id(ids,'codeDisclosure')+'><summary'+id(ids,'codeSummary')+'>Код варианта</summary><form class="trainer-variant-code-form controls"'+id(ids,'codeForm')+'><input type="text"'+id(ids,'codeInput')+' placeholder="'+escape(codePlaceholder)+'" aria-label="Код варианта" autocomplete="off" spellcheck="false" maxlength="512"'+((codeHelp&&ids.codeHelp)||ids.codeError?' aria-describedby="'+escape([codeHelp&&ids.codeHelp,ids.codeError].filter(Boolean).join(' '))+'"':'')+'><button type="submit" class="btn"'+id(ids,'codeButton')+'>Открыть вариант</button></form>'+
+      '<details class="ticket-code-disclosure trainer-variant-disclosure"'+id(ids,'codeDisclosure')+'><summary'+id(ids,'codeSummary')+'>'+escape(variant.codeDisclosure)+'</summary><form class="trainer-variant-code-form controls"'+id(ids,'codeForm')+'><input type="text"'+id(ids,'codeInput')+' placeholder="'+escape(codePlaceholder)+'" aria-label="'+escape(variant.codeDisclosure)+'" autocomplete="off" spellcheck="false" maxlength="512"'+((codeHelp&&ids.codeHelp)||ids.codeError?' aria-describedby="'+escape([codeHelp&&ids.codeHelp,ids.codeError].filter(Boolean).join(' '))+'"':'')+'><button type="submit" class="btn"'+id(ids,'codeButton')+'>'+escape(variant.openCode)+'</button></form>'+
       (codeHelp?'<p class="meta trainer-variant-help"'+id(ids,'codeHelp')+'>'+codeHelp+'</p>':'')+(ids.codeError?'<p role="alert" hidden'+id(ids,'codeError')+'></p>':'')+'</details>'+
-      '<details class="ticket-history trainer-variant-disclosure"'+id(ids,'historyDisclosure')+'><summary'+id(ids,'historySummary')+'>История вариантов <span class="ticket-history-count"'+id(ids,'historyCounter')+'>(0)</span></summary><div'+id(ids,'historyHost')+'></div></details>'+
+      '<details class="ticket-history trainer-variant-disclosure"'+id(ids,'historyDisclosure')+'><summary'+id(ids,'historySummary')+'>'+escape(variant.history)+' <span class="ticket-history-count"'+id(ids,'historyCounter')+'>(0)</span></summary><div'+id(ids,'historyHost')+'></div></details>'+
       (ids.storageError?'<p role="alert" hidden'+id(ids,'storageError')+'></p>':'')+
       '<div class="trainer-variant-current ticket-current"'+id(ids,'current')+'>'+
       (ids.status?'<div class="trainer-variant-status" aria-live="polite" hidden'+id(ids,'status')+'></div>':'')+
       '<div class="trainer-variant-actions controls">'+extraHTML+
-      (ids.close?'<button type="button" class="btn" hidden'+id(ids,'close')+'>Закрыть вариант</button>':'')+
-      (ids.complete?'<button type="button" class="btn primary" hidden disabled'+id(ids,'complete')+'>Завершить вариант</button>':'')+
-      (ids.repeat?'<button type="button" class="btn" hidden'+id(ids,'repeat')+'>Повторить вариант</button>':'')+
-      '</div></div>'+(ids.empty?'<p class="trainer-variant-empty" hidden'+id(ids,'empty')+'>Нет открытого варианта.</p>':'')+'</div>';
+      (ids.close?'<button type="button" class="btn" hidden'+id(ids,'close')+'>'+escape(variant.close)+'</button>':'')+
+      (ids.complete?'<button type="button" class="btn primary" hidden disabled'+id(ids,'complete')+'>'+escape(variant.complete)+'</button>':'')+
+      (ids.repeat?'<button type="button" class="btn" hidden'+id(ids,'repeat')+'>'+escape(variant.repeatVariant)+'</button>':'')+
+      '</div></div>'+(ids.empty?'<p class="trainer-variant-empty" hidden'+id(ids,'empty')+'>'+escape(variant.noCurrent)+'</p>':'')+'</div>';
   }
   function mountVariants(host,config={},controls={}){
     const target=get(host);if(!target)return null;

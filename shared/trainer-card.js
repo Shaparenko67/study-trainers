@@ -1,12 +1,12 @@
 /* Shared disclosure markup and transient UI state. Subject adapters own content and grades. */
 (function(root,factory){
-  const api=factory();
+  const api=factory(root);
   if(typeof module==='object'&&module.exports)module.exports=api;
   if(root)root.TrainerCard=api;
-})(typeof window==='undefined'?null:window,function(){
+})(typeof window==='undefined'?null:window,function(root){
   'use strict';
-  const labels=Object.freeze({answer:'Ответ',solution:'Разбор',hint:'Подсказка',statement:'Формулировка',proof:'Доказательство',idea:'Идея доказательства'});
-  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const labels=(typeof module==='object'&&module.exports?require('./labels.js'):root.TrainerLabels).folds;
+  const esc=(typeof module==='object'&&module.exports?require('./escape.js'):root.TrainerEscape).html;
   // The body and optional header controls are already rendered by the subject adapter.
   function fold(kind,body,options={}){
     const title=options.title??labels[kind]??kind;
