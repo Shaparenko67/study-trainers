@@ -8,7 +8,12 @@ html[data-compact-picker] #electrical-picker>.picker-body{padding:0 12px 12px;ma
 html[data-compact-picker] .electrical-picker-item{display:grid;grid-template-columns:3em minmax(0,1fr) auto;gap:8px;align-items:center;width:100%;min-height:44px;margin:0;padding:5px 8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:500 14px/1.3 system-ui,sans-serif;text-align:left;overflow-wrap:anywhere}
 .electrical-picker-item .picker-status{justify-self:end}
 .ticket-code-disclosure,.ticket-history{margin:0 0 12px}.ticket-code-disclosure>summary,.ticket-history>summary{cursor:pointer;color:var(--soft);font-size:.92rem;padding:5px 0}.ticket-code-disclosure .controls{margin:6px 0}.ticket-code-disclosure input{max-width:100%;min-width:0;flex:1}.ticket-source-only{display:flex;align-items:center;gap:8px;cursor:pointer;margin:8px 0}.ticket-source-only input[type=checkbox]{width:18px;height:18px;min-height:0;flex:none;padding:0;accent-color:var(--ink)}.ticket-answer{margin-block:10px}.ticket-answer>summary{cursor:pointer;font-weight:650}.ticket-card .controls{flex-wrap:wrap}[aria-label="Самооценка"] button,.ticket-card .mfeedback{font-weight:400}[aria-label="Самооценка"] [aria-pressed="true"]{border:2px solid var(--ink)}.ticket-current-code{overflow-wrap:anywhere}.ticket-current-code{font-variant-numeric:tabular-nums}.ticket-journal>summary{color:var(--soft)}.ee-inline-math{display:inline;overflow:visible;vertical-align:baseline;line-height:inherit}.ee-inline-math .katex{font-size:1em;white-space:normal}.ee-given-latex>.ee-inline-math{display:block;width:100%;min-width:0;max-width:100%;overflow-x:auto;overflow-y:hidden;vertical-align:top}.ee-given-latex>.ee-inline-math .katex{white-space:normal}.ee-condition-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:14px;align-items:start;margin:8px 0 15px}.ee-condition-data h4{margin:0 0 5px}.ee-condition-data h4:not(:first-child){margin-top:12px}.ee-given-values{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:3px 12px}.ee-given-values li{min-width:0}.ee-given-context,.ee-find-context{margin:5px 0}.ee-find-values{margin:3px 0;font-weight:600}.ee-card-meta{line-height:1.55;overflow-wrap:anywhere}.ee-card-meta .ee-method-source{color:inherit;text-decoration:underline;text-underline-offset:.18em;white-space:normal}.ee-tier{margin:14px 0}html:not([data-compact-picker]) #tiles.trainer-topic-panels{display:block}.ee-tier-body{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:8px;align-items:start}html[data-compact-picker] .ee-tier-body{display:block}#worked-list>h3{grid-column:1/-1}.ee-tier>h3{margin:6px 0;color:var(--ink)}.ee-tier-sub{color:var(--soft);font-size:.86rem}.ee-given-wide{grid-column:1/-1}.ee-condition-layout>.schematic{width:100%;margin:0;max-width:560px;align-self:start}@media(max-width:700px){.ee-condition-layout{grid-template-columns:minmax(0,1fr);gap:9px}.ee-given-values{grid-template-columns:repeat(auto-fit,minmax(115px,1fr))}}
-</style><link rel="stylesheet" href="../shared/trainer-overview.css?v=3"><script src="../shared/trainer-view.js?v=4"></script><link rel="stylesheet" href="../shared/math-layout.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+.ee-copy{float:right;display:inline-grid;place-items:center;margin-left:8px;width:36px;height:30px;padding:0;border:1px solid var(--line);border-radius:5px;background:var(--panel);color:var(--ink);font-size:0;cursor:pointer}
+.ee-copy::before{content:"";width:16px;height:16px;background:currentColor;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%228%22%20y%3D%228%22%20width%3D%2212%22%20height%3D%2212%22%20rx%3D%222%22%2F%3E%3Cpath%20d%3D%22M16%205a2%202%200%200%200-2-2H5a2%202%200%200%200-2%202v9a2%202%200%200%200%202%202%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat}
+.ee-copy[data-copy-state="ok"]::before{mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22m5%2012%204%204L19%206%22%2F%3E%3C%2Fsvg%3E")}
+.ee-copy[data-copy-state="error"]::before{mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22m6%206%2012%2012M18%206%206%2018%22%2F%3E%3C%2Fsvg%3E")}
+.ee-copy:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.ee-task-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}.ee-task-heading h3{margin:0 0 7px}.ee-copy{flex:none}.trainer-fold>summary>.ee-copy{margin-block:-3px 0}.ee-schematic-copy{display:flex;justify-content:flex-end;margin:0 4px 3px}.ee-schematic-copy .ee-copy{width:auto;padding:0 7px;display:inline-flex;gap:5px;font-size:12px}.ee-copy-status{min-height:0;font-size:13px;color:var(--soft);margin:0}.ee-copy-status:empty{display:none}</style><link rel="stylesheet" href="../shared/trainer-overview.css?v=3"><script src="../shared/trainer-view.js?v=4"></script><link rel="stylesheet" href="../shared/math-layout.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
 <style>@media(max-width:720px){nav.tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}nav.tabs button.tab{white-space:normal;min-width:0}}.ee-sub-note .proof-footnote{vertical-align:super;font-size:.75em;padding:0 2px;line-height:1}.example-link{color:inherit;text-decoration:underline;text-underline-offset:.18em;white-space:nowrap}.example-link:hover,.example-link:focus-visible{color:var(--ink);text-decoration-thickness:2px}.refcard{scroll-margin-top:5rem}#worked-list,#reference{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}.refcard summary{cursor:pointer;font-weight:650}.ee-math{max-width:100%;overflow-x:auto;padding:.2em 0;white-space:nowrap}.ee-math .katex-display{margin:.5em 0}.ee-circuit{display:block;width:min(100%,360px);margin:auto}.ee-circuit text{stroke:none;fill:currentColor;font:14px sans-serif}.step{min-width:0}.refcard .step{margin-top:12px}</style>
 <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script><link rel="stylesheet" href="../shared/proof-notes.css?v=9"><link rel="stylesheet" href="../shared/scan-viewer.css"><script src="../shared/scan-viewer.js?v=9" defer></script><link rel="stylesheet" href="../shared/trainer-card.css?v=1"><script src="../shared/trainer-card.js?v=1"></script></head><body><nav class="trainer-nav" data-quiet-sync-success data-close-to-title aria-label="Навигация по тренажёрам"><a href="../">← Все тренажёры</a><a href="../account/">Аккаунт и синхронизация</a></nav><main class="wrap"><h1>Электротехника: тренажёр к экзамену</h1><div class="note">Основные задачи — непосредственно из <a href="../archive/files/electrical/%D0%AD%D0%BA%D0%B7%D0%B0%D0%BC%D0%B5%D0%BD/%23%D0%9C%D0%B0%D1%82%D0%B5%D1%80%D0%B8%D0%B0%D0%BB%20%D0%B4%D0%BB%D1%8F%20%D0%BF%D0%BE%D0%B4%D0%B3%D0%BE%D1%82%D0%BE%D0%B2%D0%BA%D0%B8%20%D0%BA%20%D0%B7%D0%B0%D1%89%D0%B8%D1%82%D0%B0%D0%BC%202026%20%2824.11.2026%29.pdf#page=1" data-scan-pdf>методички к защитам от 24.11.2026</a>. Дополнительные тренировочные задачи — по темам СДО и ДЗ.</div><p class="note" id="answer-precision">Промежуточные значения не округляйте. Численные ответы вводите с точностью до 3 знаков после запятой (точка или запятая; сохраняйте знак отрицательного ответа). Допуск — 1% от модуля ответа или 0,001, берётся больший.</p><p id="overall" class="meter"></p><div class="progress" id="overallbar"></div><nav class="tabs" role="tablist"><button class="tab" data-tab="practice" aria-selected="true">Задачи<small>96 задач · 11 тем</small></button><button class="tab" data-tab="mock" aria-selected="false">Вариант<small>случайный или по коду</small></button><button class="tab" data-tab="ref" aria-selected="false">Шпаргалка<small>формулы и методы</small></button><button class="tab" data-tab="examples" aria-selected="false">Разбор задач<small id="worked-count"></small></button></nav><section id="practice"><div class="trainer-overview-bar"><button type="button" class="trainer-overview-toggle" id="picker-view-toggle" aria-pressed="false" aria-controls="electrical-picker">Свернуть</button></div><details id="electrical-picker" class="compact-picker" open><summary>Выбрать задачу</summary><div class="picker-body"><div class="controls"><label for="filter">Тема</label><select id="filter"></select><button class="btn" id="nextWeak">Следующая нерешённая</button></div><div class="trainer-progress-key" aria-label="Обозначения прогресса"><span data-progress-mark="3"><b>✓</b> Самостоятельно</span><span data-progress-mark="2"><b>◐</b> С подсказкой или разбором</span><span data-progress-mark="1"><b>↻</b> Повторить</span></div><div id="tiles" class="trainer-topic-panels"></div></div></details><div id="task" class="card" tabindex="-1"></div></section><section id="mock" hidden><div class="controls"><button class="btn primary" id="newMock">Новый вариант</button><label for="minutes">Минут:</label><select id="minutes"><option>45</option><option selected>60</option><option>90</option></select><label class="ticket-source-only"><input type="checkbox" id="ticket-source-only" checked> Только из методички</label></div><details class="ticket-code-disclosure" id="ticket-code-disclosure"><summary id="ticket-code-summary">Код варианта</summary><p class="subtext">Код открывает выбранные задачи из тренажёра. Используйте видимые номера с префиксом N у каждого элемента, например <code>N8-N9-N10</code>. До 30 задач через дефис, пробел или запятую. Ранее сохранённые коды и ссылки тоже продолжают работать.</p><form id="ticket-code-form" class="controls"><label for="ticket-code">Код</label><input id="ticket-code" type="text" autocomplete="off" maxlength="512" placeholder="N8-N9-N10" aria-describedby="ticket-code-error"><button class="btn" type="submit" id="ticket-code-open">Открыть по коду</button></form><p id="ticket-code-error" class="subtext" role="alert" hidden></p></details><details class="ticket-history" id="ticket-history"><summary id="ticket-history-summary">История вариантов <span id="ticket-history-count">(0)</span></summary><div id="ticket-history-list"></div></details><p id="ticket-storage-message" class="subtext" role="status" hidden></p><div id="ticket-current" hidden><div class="controls"><button type="button" class="btn" id="ticket-timer-toggle" disabled>Запустить таймер</button><button type="button" class="btn" id="ticket-timer-reset" disabled>Сбросить таймер</button><button class="btn" id="finishMock" disabled>Завершить вариант</button><button type="button" class="btn" id="closeMock">Закрыть вариант</button><b id="clock" class="counter"></b></div><p id="ticket-status" aria-live="polite"></p></div><div id="mockbody"></div><div id="mockresult" aria-live="polite"></div></section><section id="ref" hidden><h2>Шпаргалка</h2><div class="controls"><button type="button" class="btn" aria-controls="reference" id="ref-collapse">Свернуть всё</button><button type="button" class="btn" aria-controls="reference" id="ref-expand">Развернуть всё</button></div><div class="ref" id="reference"></div></section><section id="examples" hidden><h2>Разбор задач</h2><div class="controls"><button type="button" class="btn" aria-controls="worked-list" id="examples-collapse">Свернуть всё</button><button type="button" class="btn" aria-controls="worked-list" id="examples-expand">Развернуть всё</button></div><div class="ref" id="worked-list"></div></section><footer>Хранение прогресса локально; при запрете localStorage — только до закрытия страницы. <button class="btn" id="reset">Сбросить прогресс</button></footer></main><script src="../shared/sync.js?v=2"></script>
 <script src="../shared/proof-notes.js?v=9"></script><script src="../shared/study.js?v=5"></script><script src="../shared/trainer-variants.js?v=2"></script>
@@ -499,14 +504,181 @@ function eeTaskPrompt(t,givens){
  }
  return {context:targets.length?context:[],target:targets.length?targets.join(' '):t.desc};
 }
-function taskCondition(t){
+const copyLabels={condition:'условие',answer:'ответ',solution:'разбор',scheme:'схему'};
+function copyButton(kind){const label='Копировать '+copyLabels[kind];return '<button type="button" class="ee-copy" data-ee-copy="'+kind+'" title="'+label+'" aria-label="'+label+'">'+(kind==='scheme'?label:'')+'</button>'}
+function taskCondition(t,{copy=false}={}){
  const givens=t.given?.length?[]:eeTaskGivens(t),provided=(t.given||[]).filter(tex=>tex!=='G_k=1/R_k'),prompt=eeTaskPrompt(t,provided.length?provided:givens),targets=t.answers.map(a=>escPicker(a.label)).join('; ');
  const givenHTML=provided.length?'<ul class="ee-given-values">'+provided.map(tex=>`<li class="ee-given-latex ${tex.length>55?'ee-given-wide':''}"><span class="ee-inline-math" data-source="${escPicker(tex)}">${window.katex?katex.renderToString(tex.replace(/\\text\{(Ом|В|А|мГн|мкФ|Гц|Вт|ВА|вар)\}/g,'\\text{[$1]}'),{displayMode:false,throwOnError:false,trust:false}):escPicker(tex)}</span></li>`).join('')+'</ul>':givens.length?`<ul class="ee-given-values">${givens.map(v=>`<li data-variable="${escPicker(v.name)}" data-value="${escPicker(v.value)}" data-unit="${escPicker(v.unit)}">${escPicker(v.name)} = ${escPicker(v.value)} ${escPicker(v.unit)}</li>`).join('')}</ul>`:'<p>Исходные данные приведены на схеме.</p>';
- return `<section class="ee-condition" data-source="${escPicker(t.desc)}"><div class="ee-condition-layout"><div class="ee-condition-data"><h4>Дано:</h4>${givenHTML}${prompt.context.map(line=>`<p class="ee-given-context">${escPicker(line)}</p>`).join('')}<h4>${t.manualAnswer?'Задание':'Найти'}:</h4>${targets?`<p class="ee-find-values">${targets} — ?</p>`:''}<p class="ee-find-context">${escPicker(prompt.target)}</p></div><div class="schematic">${t.svg}</div></div></section>`;
+ return `<section class="ee-condition" data-source="${escPicker(t.desc)}"><div class="ee-condition-layout"><div class="ee-condition-data"><h4>Дано:</h4>${givenHTML}${prompt.context.map(line=>`<p class="ee-given-context">${escPicker(line)}</p>`).join('')}<h4>${t.manualAnswer?'Задание':'Найти'}:</h4>${targets?`<p class="ee-find-values">${targets} — ?</p>`:''}<p class="ee-find-context">${escPicker(prompt.target)}</p></div><div class="schematic">${t.svg}${copy?'<div class="ee-schematic-copy">'+copyButton('scheme')+'</div>':''}</div></div></section>`;
 }
 
-function question(t,prefix,showTitle=true){return `${showTitle?`<h3>${escPicker(t.title)}</h3>`:''}${taskCondition(t)}${field(t,prefix)}`}
+function question(t,prefix,showTitle=true){return `${showTitle?`<div class="ee-task-heading"><h3>${escPicker(t.title)}</h3>${copyButton('condition')}</div>`:''}${taskCondition(t,{copy:true})}${field(t,prefix)}<p class="ee-copy-status" role="status" aria-live="polite"></p>`}
 function grade(t,prefix,reveal=false){if(!t.answers.length)return {all:false,missing:true};let all=true,missing=false;t.answers.forEach((a,i)=>{let el=$(`#${prefix}-${t.id}-${i}`);let raw=el.value.trim(),good=!!raw&&matches(num(raw),a.value);if(!raw)missing=true;all=all&&good;el.classList.toggle('correct',good);el.classList.toggle('wrong',!good);if(reveal)el.disabled=true;});return {all,missing}}
+// Clipboard contains a real text alternative as well as HTML with inline PNG diagrams.
+// An image-only clipboard is available separately for targets that don't paste rich HTML.
+// Branch topology below is keyed to the existing schematic templates, not inferred
+// from answers. Values stay in the original condition / SVG labels; no duplicated bank.
+// For uncommon symbolic diagrams without a checked mapping, export original SVG XML.
+function eeTopology(t){
+ const families={
+  two:'a→b: [R1, E1 (+ к a)]; [R2, E2 (+ к a)]; [R3]. I1, I2, I3: a→b.',
+  thev:'a→b: [R1, E1 (+ к a)]; [R2, E2 (+ к a)]; [R3 (нагрузка)]. I1, I2, I3: a→b.',
+  super:'a→b: [R1, E1 (+ к a)]; [R2, E2 (+ к a)]; [R3]. I1, I2, I3: a→b.',
+  mesh:'Узлы a (верх общей ветви), b (низ): a→b: [R1,E1 (+ к a)]; [R3]; [R2,E2 (+ к a)]. J1 — левый контур, J2 — правый, оба по часовой. I3: a→b.',
+  node:'0 — нижний провод. a→0: [R1,E1 (+ к a)], [R4]; b→0: [R2,E2 (+ к b)], [R5]; a→b: [R3]. Ток R3: a→b.',
+  basic:'Узлы p (+ E), b (− E), a (после R1). E: b→p; R1: p→a; R2: a→b; R3: a→b.',
+  ac:'Один контур: источник U~ и последовательно R, L (jXL), C (−jXC). I по верхней ветви вправо.',
+  acparallel:'a→b: [R=Z1]; [L: Z2=jXL]; [C: Z3=−jXC]. I1, I2, I3 и общий ток: a→b; Uab приложено к узлам.',
+  power:'Один контур: источник U~ и последовательно R, L (jXL), C (−jXC). I по верхней ветви вправо.',
+  res:'Один контур: источник U~ и последовательно R, L, C. I по верхней ветви вправо.'
+ };
+ const unique={
+  57:'a→b: [R1,E1 (+ к a)]; [R2,E2 (+ к b)]; [R3]. Все токи a→b.',
+  58:'a→b: [R1,E1 (+ к a)]; [R2,E2 (+ к b)]; [R3]; [R4,E4 (+ к a)]. Все токи a→b.',
+  59:'a→b: [R1,E1 (+ к a)]; [R2,E2 (+ к a)]; [R3,E3 (+ к b)]. Контуры J1,J2 слева направо по часовой, I2: a→b.',
+  60:'a→b: [R1,E1 (+ к a)]; [R2,E2 (+ к a)]; [R3]; [R4,E4 (+ к b)]. Контуры J1,J2,J3 слева направо по часовой, I2: a→b.',
+  61:'0 — нижний провод. a→0: [R1,E1 (+ к a)], [R4]; b→0: [R3,E2 (+ к 0)], [R5]; a→b: [R2]. Искомый ток R2: b→a.',
+  62:'0 — нижний провод. Межузловые ветви: a–b: R2; b–c: R3; a–0: R5; b–0: R6; c–0: R7; a–0: R1 с E1 (+ к a); c–0: R4 с E2 (+ к c). Искомый ток: b→c.',
+  63:'a→b: [R1,E1 (+ к a)]; [R2,E2 (+ к b)]; [R3 (нагрузка)]. I3: a→b.',
+  64:'Узлы p (+ E), b (− E), a (после R1). E: b→p; R1: p→a; R2: a→b; R3 (нагрузка): a→b.',
+  65:'a→b: [R1,E1 (+ к a)]; [R2,E2 (+ к b)]; [R3]. I3: a→b.',
+  66:'a→b: [R1,E1 (+ к a)]; [R2,E2 (+ к b)]; [R3,E3 (+ к a)]; [R4]. I4: a→b.',
+  67:'Один контур: источник U~ и последовательно R, L (jXL), C (−jXC).',
+  68:'Один контур: источник U~ и последовательно R, C (−jXC).',
+  69:'Две параллельные ветви a→b: Z1, Z2. Uab приложено к a,b; общий ток a→b.',
+  70:'Две параллельные ветви a→b: Z1, Z2. Uab приложено к a,b; общий ток a→b.',
+  71:'Две параллельные ветви a→b: Z1, Z2. U приложено к a,b.',
+  72:'Источник U~ и нагрузка образуют замкнутый контур; параметры фазы и тока в условии.',
+  73:'Один контур: источник U~ и последовательно R, L, C (искомая).',
+  74:'Три параллельные ветви a–b: R, L, C. U приложено к a,b.',
+  75:'Узлы a (+ E), b (− E), c (между R2 и R3). E: b→a; R1: a→b; R2: a→c; R3: c→b.',
+  76:'Узлы a (+ E), b (− E), c (между группами). E: b→a; R1,R2: a→c; R3,R4: c→b.',
+  77:'Узлы A,B,C (после R4). R3: A–B; R4: A–C; R1,R2: C–B. UAB=φA−φB; I2: C→B.',
+  78:'Узлы A (левый), B (правый). A→B: [R4,R3,R2] последовательно; [идеальный амперметр A,R1]; [E1 (+ к B)]. I3: B→A; U_R3: плюс справа, минус слева.',
+  79:'Узлы a (верх R2,R4), b (низ). a–b: [R4]; [R2]; [R3, идеальный V]; [R1,E (+ к b)]. I4: b→a.',
+  81:'Узлы A (левая верхняя точка), B (правая верхняя), C (центр), D (нижняя). A→B: [E3 (+ к B),R3], I3; D→A: [E2 (+ к A),R2], I2; D→B: [E1 (+ к B),R1], I1; A→C: R5,I5; C→B: R4,I4; C→D: R6,I6. I11 — верхний, I22 — правый, I33 — левый контур, все по часовой.',
+  82:'Узлы a,b,c,d; φd=0. a–d: R1; b–a: [R5,E1 (+ к a)]; a–c: R6; c–d: R2; b–c: R4; b–d: [E3 (+ к d),R3,E2 (+ к b)]. Локальные токи считаются выходящими из соответствующих ненулевых узлов.',
+  83:'Узлы L=a, P (верх E2), b. L–b: R2 и ветвь [R1,E1 (+ к L)]; P–b: E2 (+ к P); L–P: R3 (нагрузка). I3: L→P.',
+  84:'Клеммы A,B; узел C. A→B: [R2,R1,E1 (+ к A)]; A–C: R3 и R4 параллельно; C→B: [E2 (+ к C),R5]. Eэ=φA−φB.',
+  85:'Узлы a,b. Левая ветвь a–b: R3 с E2 (+ к b); средняя: R2 с E1 (+ к a); правая: R1. I1: b→a.',
+  86:'Участок из последовательных R,C,L.',
+  87:'Узлы b (нижний), p (верх источника), a (после L). E: b→p; L: p–a; R,C: a–b. I_R: a→b.',
+  89:'a→b: [C1,E3 (+ к a),C2,E2 (+ к a)]; [R3,L2]; [E1 (+ к b),R1,L1,R2]. Uab=φa−φb.',
+  90:'Клеммы A,B,C (после R4). R3: A–B; R4: A–C; R1,R2: C–B. I2: C→B.',
+  91:'Узлы a (верх R2,R4), b (низ). a–b: [R4]; [R2]; [R3, идеальный V]; [R1,E (+ к b)]. I0 по стрелке источника к b.',
+  92:'Клеммы A,B; узел C. A→B: [E1,R1,E2] (обе ЭДС + к B); A–C: R2; C–B: R3,R4 параллельно. Eэ=φB−φA.',
+  94:'Узлы a,b,c,d; φa=0. a–d: R1; b–a: [R5,E1 (+ к a)]; a–c: R6; c–d: R2; b–c: R4; b–d: [E3 (+ к d),R3,E2 (+ к b)]. Локальные токи выходят из ненулевых узлов.',
+  95:'a→b: [E1 (+ к a),R1,R2]; [R3]; [R4,R5,E2 (+ к b)]. I3: a→b.',
+  96:'Клеммы a,b, промежуточный c. R1: a–c; R2 и L1 параллельно: c–b.'
+ };
+ return t.variant?unique[t.id]||null:families[t.group]||null;
+}
+function eeCopyRoot(t,kind){
+ const host=document.createElement('div'),title='Задача №'+displayNo(t.id)+': '+t.title;
+ host.innerHTML='<h3>'+escPicker(title)+'</h3>'+(
+  kind==='condition'?taskCondition(t):
+  kind==='answer'?'<h4>Ответ</h4>'+answer(t):
+  taskCondition(t)+'<h4>Разбор</h4>'+t.steps.map((_,i)=>'<div class="step">'+worked(t,i)+'</div>').join('')+'<h4>Ответ</h4>'+answer(t));
+ formatElectricalProse(host);
+ if(kind!=='answer'){
+  const topology=eeTopology(t);
+  const section=host.querySelector('.ee-condition');
+  const label=host.querySelector('.ee-condition svg');
+  const source=section.querySelector('.schematic');
+  if(topology)source.insertAdjacentHTML('beforeend','<p><b>Схема (ветви и узлы; номиналы в «Дано»):</b> '+escPicker(topology)+'</p>');
+  if((!topology||t.manualAnswer)&&label)source.insertAdjacentHTML('beforeend','<p class="ee-svg-fallback"><b>Схема (исходный SVG XML):</b><br>'+escPicker(new XMLSerializer().serializeToString(label))+'</p>');
+ }
+ return host;
+}
+const eeCopyBlocks='h3,h4,p,div,section,ul,ol';
+function eeCopyMath(node){
+ const tex=node.querySelector('annotation[encoding="application/x-tex"]')?.textContent;
+ if(tex)return node.matches('.ee-math,.katex-display')?'\n$$\n'+tex+'\n$$\n':'$'+tex+'$';
+ return node.textContent;
+}
+function eeDiagramLabel(node){
+ return [node.getAttribute('aria-label')||'Схема цепи',[...node.querySelectorAll('text')].map(e=>e.textContent).filter(Boolean).join(', ')].filter(Boolean).join('. ');
+}
+function eeCopyPlain(node){
+ if(node.nodeType===Node.TEXT_NODE)return node.nodeValue;
+ if(node.nodeType!==Node.ELEMENT_NODE)return '';
+ if(node.matches('svg'))return '\n[Схема: '+eeDiagramLabel(node)+']\n';
+ if(node.matches('.ee-math,.ee-inline-math,.katex-display,.katex'))return eeCopyMath(node);
+ if(node.matches('button,script,style,[hidden]'))return '';
+ if(node.matches('br'))return '\n';
+ const body=[...node.childNodes].map(eeCopyPlain).join('');
+ return node.matches('li')?'\n- '+body.trim():node.matches(eeCopyBlocks)?'\n'+body.trim()+'\n':body;
+}
+function eeDiagramPng(svg){
+ const clone=svg.cloneNode(true),vb=svg.viewBox.baseVal;
+ if(!vb.width||!vb.height)throw Error('Размер схемы неизвестен');
+ clone.setAttribute('xmlns','http://www.w3.org/2000/svg');
+ clone.setAttribute('width',String(vb.width));clone.setAttribute('height',String(vb.height));
+ clone.setAttribute('color','#171717');clone.setAttribute('font-family','Arial, sans-serif');
+ clone.style.color='#171717';clone.style.setProperty('--ink','#171717');clone.style.setProperty('--panel','#fff');
+ if(clone.classList.contains('ee-circuit'))for(const t of clone.querySelectorAll('text')){t.setAttribute('stroke','none');t.setAttribute('fill','#171717');t.setAttribute('font-size','14')}
+ const source=new XMLSerializer().serializeToString(clone),url=URL.createObjectURL(new Blob([source],{type:'image/svg+xml;charset=utf-8'}));
+ return new Promise((resolve,reject)=>{
+  const img=new Image();
+  img.onload=()=>{
+   try{const scale=Math.min(3,1800/Math.max(vb.width,vb.height)),canvas=document.createElement('canvas');canvas.width=Math.ceil(vb.width*scale);canvas.height=Math.ceil(vb.height*scale);
+    const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
+    const data=canvas.toDataURL('image/png');canvas.toBlob(blob=>blob?resolve({blob,data}):reject(Error('Не удалось создать PNG')),'image/png');
+   }catch(e){reject(e)}finally{URL.revokeObjectURL(url)}
+  };
+  img.onerror=()=>{URL.revokeObjectURL(url);reject(Error('Не удалось открыть схему'))};img.src=url;
+ });
+}
+async function eeCopyHtml(node){
+ if(node.nodeType===Node.TEXT_NODE)return escPicker(node.nodeValue);
+ if(node.nodeType!==Node.ELEMENT_NODE)return '';
+ if(node.matches('svg')){const png=await eeDiagramPng(node);return '<p><img src="'+png.data+'" alt="'+escPicker(eeDiagramLabel(node))+'" width="'+Math.min(600,node.viewBox.baseVal.width)+'" style="max-width:100%;height:auto"></p>'}
+ if(node.matches('.ee-math,.ee-inline-math,.katex-display,.katex'))return '<span>'+escPicker(eeCopyMath(node)).replace(/\n/g,'<br>')+'</span>';
+ if(node.matches('button,script,style,[hidden],.ee-svg-fallback'))return '';
+ if(node.matches('br'))return '<br>';
+ const body=(await Promise.all([...node.childNodes].map(eeCopyHtml))).join('');
+ const tag=node.tagName.toLowerCase();return /^(h3|h4|p|div|section|ul|ol|li|b|strong|em|i)$/.test(tag)?'<'+tag+'>'+body+'</'+tag+'>':body;
+}
+async function eeCopyText(text){
+ if(navigator.clipboard?.writeText)try{await navigator.clipboard.writeText(text);return}catch{}
+ const field=document.createElement('textarea'),previous=document.activeElement,selection=getSelection(),ranges=Array.from({length:selection?.rangeCount||0},(_,i)=>selection.getRangeAt(i).cloneRange());
+ field.value=text;field.readOnly=true;field.style.cssText='position:fixed;left:0;top:0;opacity:0;pointer-events:none';document.body.append(field);
+ try{field.select();if(!document.execCommand('copy'))throw Error('Буфер обмена недоступен')}finally{field.remove();previous?.focus({preventScroll:true});if(selection){selection.removeAllRanges();for(const range of ranges)selection.addRange(range)}}
+}
+async function eeCopyContent(t,kind,card){
+ if(kind==='scheme'){
+  if(!navigator.clipboard?.write||typeof ClipboardItem==='undefined')throw Error('Копирование изображения недоступно');
+  const png=eeDiagramPng(card.querySelector('.ee-condition svg'));
+  await navigator.clipboard.write([new ClipboardItem({'image/png':png.then(x=>x.blob)})]);return 'Схема скопирована как PNG.';
+ }
+ const root=eeCopyRoot(t,kind),text=eeCopyPlain(root).trim().replace(/ +\n/g,'\n').replace(/\n{3,}/g,'\n\n'),hasDiagram=!!root.querySelector('svg');
+ if(navigator.clipboard?.write&&typeof ClipboardItem!=='undefined'){
+  try{
+   const html=eeCopyHtml(root).then(s=>new Blob([s],{type:'text/html'}));
+   await navigator.clipboard.write([new ClipboardItem({'text/plain':new Blob([text],{type:'text/plain'}),'text/html':html})]);
+   return hasDiagram?'Скопировано с изображением для форматированной вставки. Только текст — в простом редакторе.':'Скопировано.';
+  }catch{}
+ }
+ await eeCopyText(text);return hasDiagram?'Скопирован текст. Изображение можно скопировать отдельно.':'Скопировано.';
+}
+const eeCopyTimers=new WeakMap();
+document.addEventListener('click',async event=>{
+ const button=event.target.closest?.('[data-ee-copy]');if(!button)return;
+ event.preventDefault();event.stopPropagation();
+ const card=button.closest('.ticket-card,#task');if(!card)return;
+ const t=taskById(card.id==='task'?selected:card.id.slice(6));if(!t)return;
+ const kind=button.dataset.eeCopy,status=card.querySelector('.ee-copy-status');
+ clearTimeout(eeCopyTimers.get(button));clearTimeout(eeCopyTimers.get(status));button.disabled=true;
+ try{
+  const result=await eeCopyContent(t,kind,card);button.dataset.copyState='ok';status.textContent=result;
+  // Copying a hidden answer/solution is a reveal, not a grade. Keep panels closed.
+  if(kind==='answer'||kind==='solution'){
+   if(card.id==='task'&&selected===t.id)persistExposure(t.id,true);
+   else{const a=ticketStore.view;if(a&&!a.finishedAt&&a.entries.some(e=>String(e.id)===String(t.id))){a.revealed??={};a.revealed[t.id]=true;saveTicketHistory();updateTicketGrade(t)}}
+  }
+ }catch{button.dataset.copyState='error';status.textContent='Не удалось скопировать. Проверьте разрешение на буфер обмена.'}
+ finally{button.disabled=false;eeCopyTimers.set(button,setTimeout(()=>{delete button.dataset.copyState},1800));eeCopyTimers.set(status,setTimeout(()=>{if(status.isConnected)status.textContent=''},3200))}
+},true);
 function answer(t){if(t.manualAnswer)return math(t.manualAnswer);return '<p class="formula">'+t.answers.map(a=>`<span class="ee-answer-value">${escPicker(a.label)} = ${fmt(a.value)} ${escPicker(a.unit)}</span>`).join(' · ')+'</p>'}
 let refreshPracticeGrade=()=>{};
 function mark(t,status,explicit=false){
@@ -552,7 +724,7 @@ function chooseTask(id){
 let restorePracticeSteps=()=>{};
 function openTask(id){
  const t=BANK.find(t=>t.id===id);if(!t)return;selected=t.id;savePosition('problem',selected);level=0;practiceAnswerSeen=!!exposures[id];tiles();const count=t.steps.length,manual=!!t.manualAnswer;
- TrainerCard.begin($('#task'),id);$('#task').innerHTML=`${taskMeta(t)}${question(t,'p')}<div class="controls">${manual?'':`<button class="btn primary" id="check">Проверить</button>`}<button class="btn" id="next">Следующая</button>${taskRefLink(t)}</div>${TrainerCard.fold('answer',answer(t),{className:'ticket-answer',attrs:'id="practice-answer"'})}${TrainerCard.fold('solution',`<div class="controls"><button class="btn" id="hint">Подсказка 1/${count}</button><button class="btn" id="show">Показать все шаги</button></div><div id="steps"></div>`,{className:'ticket-answer',attrs:'id="practice-solution"'})}<div class="controls" id="practice-rating" aria-label="Самооценка">${[2,1,0].map(g=>`<button type="button" class="btn" data-manual-grade="${g}" aria-pressed="false">${ticketLabels[g]}</button>`).join('')}<button type="button" class="btn" id="practice-undo" hidden>Отменить отметку</button><button type="button" class="btn" id="practice-reset-hints" hidden>Сбросить просмотр подсказок</button></div><p id="practice-grade-status" class="subtext" aria-live="polite"></p><div id="feedback" role="status"></div>`;
+ TrainerCard.begin($('#task'),id);$('#task').innerHTML=`${taskMeta(t)}${question(t,'p')}<div class="controls">${manual?'':`<button class="btn primary" id="check">Проверить</button>`}<button class="btn" id="next">Следующая</button>${taskRefLink(t)}</div>${TrainerCard.fold('answer',answer(t),{className:'ticket-answer',attrs:'id="practice-answer"',controls:copyButton('answer')})}${TrainerCard.fold('solution',`<div class="controls"><button class="btn" id="hint">Подсказка 1/${count}</button><button class="btn" id="show">Показать все шаги</button></div><div id="steps"></div>`,{className:'ticket-answer',attrs:'id="practice-solution"',controls:copyButton('solution')})}<div class="controls" id="practice-rating" aria-label="Самооценка">${[2,1,0].map(g=>`<button type="button" class="btn" data-manual-grade="${g}" aria-pressed="false">${ticketLabels[g]}</button>`).join('')}<button type="button" class="btn" id="practice-undo" hidden>Отменить отметку</button><button type="button" class="btn" id="practice-reset-hints" hidden>Сбросить просмотр подсказок</button></div><p id="practice-grade-status" class="subtext" aria-live="polite"></p><div id="feedback" role="status"></div>`;
  TrainerCard.end($('#task'));formatElectricalProse($('#task'));TrainerShared.mountJournal($('#task'),'electrical:'+id);
  if(!manual)$('#check').onclick=()=>{let g=grade(t,'p');if(g.missing){$('#feedback').textContent='Заполни все поля.';return}const saved=mark(t,g.all?(level||practiceAnswerSeen||directAnswer.open?'guided':'ok'):'bad');if(!saved){$('#feedback').textContent='Не удалось сохранить отметку. Повторите попытку.';return}$('#feedback').textContent=g.all?(level||practiceAnswerSeen?'Верно, с подсказкой. Повтори позже самостоятельно.':'Все ответы верны!'):'Есть ошибка. Проверь знаки, формулу и единицы; можно открыть подсказку.'};
  const buttons=$('#practice-rating').querySelectorAll('[data-manual-grade]'),directAnswer=$('#practice-answer');
@@ -664,7 +836,7 @@ function ticketJournals(){if(ticketStore.view)for(const e of ticketStore.view.en
 function renderTicket(a){
  $('#ticket-code').value=visibleTicketCode(a);ticketError('');$('#minutes').value=String(a.durationMinutes||60);$('#clock').textContent='';
  const finished=!!a.finishedAt;
- TrainerCard.begin($('#mockbody'),a.id);$('#mockbody').innerHTML=a.entries.map((e,i)=>{const t=taskById(e.id);return `<article class="ticket-card" id="mcard-${t.id}" data-trainer-fold-scope="${t.id}">${taskMeta(t,`${i+1} из ${a.entries.length}`)}${question(t,'m')}<div class="controls">${t.answers.length?`<button type="button" class="btn primary" data-ticket-check ${finished?'disabled':''}>Проверить</button>`:''}${taskRefLink(t)}</div>${TrainerCard.fold('answer',answer(t),{className:'ticket-answer'})}${TrainerCard.fold('solution',`<div class="controls"><button type="button" class="btn" data-ticket-hint ${finished?'disabled':''}>Подсказка 1/${t.steps.length}</button><button type="button" class="btn" data-ticket-full>Показать все шаги</button></div><div class="ticket-hints"></div>`,{className:'ticket-answer'})}<div class="controls" aria-label="Самооценка">${[2,1,0].map(g=>`<button type="button" class="btn" aria-pressed="false" data-ticket-grade="${g}" ${finished?'disabled':''}>${ticketLabels[g]}</button>`).join('')}<button type="button" class="btn" data-ticket-undo hidden>Отменить отметку</button><button type="button" class="btn" data-ticket-reset-hints hidden>Сбросить просмотр подсказок</button></div><p class="mfeedback result" role="status"></p><details class="ticket-journal"><summary>Журнал ошибок</summary></details></article>`}).join('');
+ TrainerCard.begin($('#mockbody'),a.id);$('#mockbody').innerHTML=a.entries.map((e,i)=>{const t=taskById(e.id);return `<article class="ticket-card" id="mcard-${t.id}" data-trainer-fold-scope="${t.id}">${taskMeta(t,`${i+1} из ${a.entries.length}`)}${question(t,'m')}<div class="controls">${t.answers.length?`<button type="button" class="btn primary" data-ticket-check ${finished?'disabled':''}>Проверить</button>`:''}${taskRefLink(t)}</div>${TrainerCard.fold('answer',answer(t),{className:'ticket-answer',controls:copyButton('answer')})}${TrainerCard.fold('solution',`<div class="controls"><button type="button" class="btn" data-ticket-hint ${finished?'disabled':''}>Подсказка 1/${t.steps.length}</button><button type="button" class="btn" data-ticket-full>Показать все шаги</button></div><div class="ticket-hints"></div>`,{className:'ticket-answer',controls:copyButton('solution')})}<div class="controls" aria-label="Самооценка">${[2,1,0].map(g=>`<button type="button" class="btn" aria-pressed="false" data-ticket-grade="${g}" ${finished?'disabled':''}>${ticketLabels[g]}</button>`).join('')}<button type="button" class="btn" data-ticket-undo hidden>Отменить отметку</button><button type="button" class="btn" data-ticket-reset-hints hidden>Сбросить просмотр подсказок</button></div><p class="mfeedback result" role="status"></p><details class="ticket-journal"><summary>Журнал ошибок</summary></details></article>`}).join('');
  TrainerCard.end($('#mockbody'));formatElectricalProse($('#mockbody'));a.inputs=a.inputs||{};a.revealed=a.revealed||{};a.hintLevels=a.hintLevels||{};
  for(const e of a.entries){const t=taskById(e.id),id=String(t.id),card=$('#mcard-'+id),fields=[...card.querySelectorAll('.fields input')];
   fields.forEach((f,i)=>{if(typeof a.inputs[id]?.[i]==='string')f.value=a.inputs[id][i];f.disabled=finished;f.addEventListener('input',()=>{if(a.finishedAt||ticketStore.view!==a)return;a.inputs[id]=fields.map(x=>x.value);saveTicketHistory()})});
