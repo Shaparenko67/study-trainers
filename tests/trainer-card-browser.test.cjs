@@ -19,26 +19,41 @@ const server=http.createServer((req,res)=>{
   p.on('pageerror',e=>error.push(e.message));
   await p.route('**/*',async r=>{
     const u=new URL(r.request().url());if(u.hostname==='127.0.0.1')return r.continue();
-    if(vendor&&u.pathname.includes('/katex@0.16.9/dist/')){
-      const f=path.join(vendor,u.pathname.split('/katex@0.16.9/dist/')[1]);if(fs.existsSync(f)&&fs.statSync(f).isFile())return r.fulfill({path:f,contentType:mime(f)});
+    const katexPath=u.pathname.includes('/katex@0.16.9/dist/')?u.pathname.split('/katex@0.16.9/dist/')[1]:u.pathname.includes('/ajax/libs/KaTeX/0.16.9/')?u.pathname.split('/ajax/libs/KaTeX/0.16.9/')[1]:null;
+    if(vendor&&katexPath){
+      const f=path.join(vendor,katexPath);if(fs.existsSync(f)&&fs.statSync(f).isFile())return r.fulfill({path:f,contentType:mime(f)});
     }return r.abort();
   });
   const go=async path=>{await p.goto(root+path,{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>window.TrainerView?.ready===true);};
   const shot=async(card,name)=>{if(shots){fs.mkdirSync(shots,{recursive:true});await card.screenshot({path:path.join(shots,name+'-'+width+'.png')})}};
   const fold=(card,kind)=>card.locator('details[data-trainer-fold="'+kind+'"]').first();
   const open=async d=>{if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click()};
+  const unifiedVariant=async(name)=>{
+    const tab=p.locator('[data-trainer-tab=variants]');assert.equal(await tab.count(),1,name+' canonical variant tab');
+    assert.equal(await tab.evaluate(e=>[...e.childNodes].find(n=>n.nodeType===3&&n.textContent.trim())?.textContent.trim()),'Варианты',name+' canonical caption');
+    const header=p.locator('.trainer-variant-header:visible');assert.equal(await header.count(),1,name+' common header');
+    const finish=p.getByRole('button',{name:'Завершить вариант',exact:true});assert.equal(await finish.count(),1,name+' sole finish');assert.equal(await finish.isEnabled(),false,name+' incomplete disabled');
+    assert.ok(await header.getByRole('button',{name:'Закрыть вариант',exact:true}).isVisible(),name+' close in common header');
+    assert.equal(await p.getByRole('button',{name:'Свернуть',exact:true}).count()>0?await p.getByRole('button',{name:'Свернуть',exact:true}).first().isVisible():false,false,name+' no redundant picker toggle');
+    await shot(header,name+'-variant-header');
+  };
   const compact=async(card,name)=>{
     const a=fold(card,'answer'),s=fold(card,'solution');await a.waitFor();await s.waitFor();
     assert.equal(await a.evaluate(e=>e.open),false,name+' fresh answer closed');
     assert.equal(await s.evaluate(e=>e.open),false,name+' fresh breakdown closed');
     assert.equal(await s.locator('.trainer-fold-body').first().isVisible(),false,name+' all controls hidden');
     assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),true,name+' no page overflow');
-    assert.equal(await card.locator('.katex-error').count(),0,name+' valid math');
+    assert.equal(await card.locator('.katex-error').count(),0,name+' valid math');assert.equal(await p.evaluate(()=>!!window.katex),true,name+' KaTeX actually loaded');
     await shot(card,name+'-compact');
     await open(a);assert.equal(await s.evaluate(e=>e.open),false,name+' separate answer');
     await a.locator(':scope > summary').click();await open(s);
     assert.equal(await a.evaluate(e=>e.open),false,name+' separate breakdown');
-    assert.equal(await s.locator('.trainer-fold-body').first().isVisible(),true,name+' full breakdown visible');const gradeButtons=card.locator('[data-grade],[data-ticket-grade],[data-tgrade],[data-score],[data-manual-grade],[data-r]');const texts=await gradeButtons.allTextContents();assert.ok(texts.length>=2,name+' assessment available');assert.equal(await gradeButtons.evaluateAll(nodes=>nodes.every(n=>n.classList.contains('trainer-assessment-button'))),true,name+' shared module renders controls');assert.ok(texts.every(t=>['Самостоятельно','С подсказкой или разбором','Повторить'].includes(t.trim())),name+' consistent labels: '+texts.join('|'));assert.equal(await s.locator('button').filter({hasText:/Показать (все )?шаги?|Открыть все подсказки|Скрыть все шаги/}).count(),0,name+' no step control');
+    assert.equal(await s.locator('.trainer-fold-body').first().isVisible(),true,name+' full breakdown visible');
+    const gradeButtons=card.locator('[data-assessment-grade]');const labels=await gradeButtons.allTextContents();
+    assert.deepEqual(labels.map(t=>t.trim()).sort(),['Повторить','С подсказкой','Самостоятельно'].sort(),name+' exact three common grades');
+    assert.equal(await gradeButtons.evaluateAll(nodes=>nodes.every(n=>n.classList.contains('trainer-assessment-button'))),true,name+' shared module renders controls');
+    assert.equal(await s.locator('button').filter({hasText:/Показать (все )?шаги?|Открыть все подсказки|Скрыть все шаги/}).count(),0,name+' no step control');
+
   };
   await go('matan/');
   await p.locator('[data-th="31"]').click();const mt=p.locator('#thcard');
@@ -46,19 +61,19 @@ const server=http.createServer((req,res)=>{
   await shot(mt,'matan-theory');await open(fold(mt,'statement'));assert.equal(await fold(mt,'proof').evaluate(e=>e.open),false);
   await p.locator('[data-tab="practice"]').click();await p.locator('[data-p="A1"]').click();const mp=p.locator('#pcard');
   await compact(mp,'matan-practice');assert.ok(await mp.locator('.step').count()>1);assert.equal(await fold(mp,'solution').evaluate(e=>e.open),true);await shot(mp,'matan-breakdown');
-  await go('matan/?ticket=I9-E8');await compact(p.locator('#tickets [data-ticket-card]').first(),'matan-variant');
-  await go('diffeq/');await p.locator('#t3').click();const dt=p.locator('#prob3');
+  await go('matan/?ticket=I9-E8');await unifiedVariant('matan');await compact(p.locator('#tickets [data-ticket-card]').first(),'matan-variant');
+  await go('diffeq/');await p.locator('[data-trainer-tab=theory]').click();await p.locator('#t3').click();const dt=p.locator('#prob3');
   assert.equal(await fold(dt,'statement').evaluate(e=>e.open),false);assert.equal(await fold(dt,'proof').evaluate(e=>e.open),false);
   await shot(dt,'diffeq-theory');await open(fold(dt,'statement'));assert.equal(await fold(dt,'proof').evaluate(e=>e.open),false);await shot(dt,'diffeq-theory-formulation');
-  await p.locator('#t1').click();await compact(p.locator('#prob1'),'diffeq-practice');
-  await go('diffeq/?ticket=E3-F5-T:K7');await compact(p.locator('#tickets [data-ticket-entry]').first(),'diffeq-variant');
+  await p.locator('[data-trainer-tab=practice]').click();await p.locator('#t1').click();await compact(p.locator('#prob1'),'diffeq-practice');
+  await go('diffeq/?ticket=E3-F5-T:K7');await unifiedVariant('diffeq');await compact(p.locator('#tickets [data-ticket-entry]').first(),'diffeq-variant');
   await go('mots/');await p.locator('#tabs button').filter({hasText:'Задачи'}).click();await p.locator('#search').fill('40');const m=p.locator('#view article');await compact(m,'mots-practice');
   assert.equal(await fold(m,'hint').evaluate(e=>e.open),false);assert.ok(await fold(m,'solution').locator('.work').count()>0);await shot(m,'mots-breakdown');
-  await go('mots/?ticket=Z40');await compact(p.locator('#paper article').first(),'mots-variant');
-  await go('electrical/');await p.locator('#tiles button[data-id="19"]').click();const ep=p.locator('#task');await compact(ep,'electrical-practice');assert.ok(await ep.locator('#steps .step').count()>1);assert.equal(await ep.locator('.ee-card-meta a').filter({hasText:'Шпаргалка'}).count(),1);await shot(ep,'electrical-breakdown');await ep.locator('[data-manual-grade="2"]').click();assert.equal(await ep.locator('#practice-grade-status').textContent(),'Оценка: Самостоятельно');assert.equal(await ep.locator('#feedback').textContent(),'');assert.equal(await ep.locator('#practice-undo').textContent(),'Отменить оценку');assert.ok(await ep.locator('#practice-rating #practice-grade-status').count());await ep.locator('#practice-undo').click();assert.equal(await ep.locator('#practice-grade-status').textContent(),'Не оценено');
-  await go('electrical/?ticket=N48');await compact(p.locator('#mcard-19'),'electrical-variant');const ecard=p.locator('#mcard-19');await ecard.locator('[data-ticket-grade="2"]').click();assert.equal(await ecard.locator('.mfeedback').textContent(),'Оценка: Самостоятельно');assert.equal(await ecard.locator('[data-ticket-undo]').textContent(),'Отменить оценку');assert.ok(await ecard.locator('.trainer-assessment-panel .mfeedback').count());await ecard.locator('[data-ticket-undo]').click();assert.equal(await ecard.locator('.mfeedback').textContent(),'Не оценено');
+  await go('mots/?ticket=Z40');await unifiedVariant('mots');await compact(p.locator('#paper article').first(),'mots-variant');
+  await go('electrical/');await p.locator('#tiles button[data-id="19"]').click();const ep=p.locator('#task');await compact(ep,'electrical-practice');assert.ok(await ep.locator('#steps .step').count()>1);assert.equal(await ep.locator('.ee-card-meta a').filter({hasText:'Шпаргалка'}).count(),1);await shot(ep,'electrical-breakdown');await ep.locator('[data-manual-grade="1"]').click();assert.equal(await ep.locator('#practice-grade-status').textContent(),'Оценка: С подсказкой');assert.equal(await ep.locator('#feedback').textContent(),'');assert.equal(await ep.locator('#practice-undo').textContent(),'Отменить оценку');assert.ok(await ep.locator('#practice-rating #practice-grade-status').count());await ep.locator('#practice-undo').click();assert.equal(await ep.locator('#practice-grade-status').textContent(),'Не оценено');
+  await go('electrical/?ticket=N48');await unifiedVariant('electrical');await compact(p.locator('#mcard-19'),'electrical-variant');const ecard=p.locator('#mcard-19');await ecard.locator('[data-ticket-grade="1"]').click();assert.equal(await ecard.locator('.mfeedback').textContent(),'Оценка: С подсказкой');assert.equal(await ecard.locator('[data-ticket-undo]').textContent(),'Отменить оценку');assert.ok(await ecard.locator('.trainer-assessment-panel .mfeedback').count());await ecard.locator('[data-ticket-undo]').click();assert.equal(await ecard.locator('.mfeedback').textContent(),'Не оценено');
   await go('scilab/');await p.locator('#t2').click();await compact(p.locator('#tkcard'),'scilab-practice');
-  await go('scilab/?ticket=B1-G2');await compact(p.locator('#tt'),'scilab-variant');
+  await go('scilab/?ticket=B1-G2');await unifiedVariant('scilab');await compact(p.locator('#tt'),'scilab-variant');
   assert.deepEqual(error,[],width+' page errors');await ctx.close();
   console.log('Compact card parity, all five trainers: '+width+'px');
  }

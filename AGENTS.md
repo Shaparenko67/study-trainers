@@ -5,6 +5,11 @@
 
 - **Reuse existing patterns first**: Before adding a similar link, badge, popup, control, or content block, find its closest existing example in the trainers. Reuse its component, style, clickable area, and behavior unless the user asks for a difference. For source citations, make the whole author-and-reference label one link with the established themed styling and scan viewer; leave the label «Источник» outside it. Compare the new and existing examples in `/session/`.
 
+## Shared trainer template
+
+- Build new trainers with `shared/trainer-shell.js/css` for the canonical section names and variant header; `trainer-card.js/css` for condition, answer and full-solution cards; `trainer-assessment.js/css` for all three canonical grades (0 «Повторить», 1 «С подсказкой», 2 «Самостоятельно»); `trainer-journal.js/css` for a collapsed error journal; and `trainer-clipboard.js/css` for copying condition, answer and solution. Use `trainer-variants.js` for variant history and lifecycle, and existing `trainer-view.js`, `study.js`, and `sync.js` for navigation and progress. Subject adapters retain the bank, special input/settings, source links, and compatible persistence; do not duplicate shared UI or change IDs/old marks on a style edit. See `tests/trainer-template-browser.test.cjs` for a runnable minimal configuration.
+- Keep an answer and full breakdown collapsed independently by default. Opening the breakdown shows the complete solution. All three self-assessment choices must be available in ordinary and variant cards; merely revealing or copying help must never change a grade automatically. Use the same labels and layout for identical actions. A variant has one common top lifecycle block; completion is visibly disabled until every card has an evaluation. The error journal is collapsed by default and retains notes and drafts.
+
 ## Content revisions and the «Переработано» badge
 
 - Compare with the cited source, not with the previous version of the trainer. Mark a card «Переработано» only when the owner has substantively changed the statement or proof relative to that source (including changes made at the owner’s direction). Choosing a new source, bringing a card in line with it, or making editorial clarifications is not a reason to add the badge.

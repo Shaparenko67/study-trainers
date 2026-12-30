@@ -1860,7 +1860,7 @@ const show=n=>{
   const p=ALL.find(q=>q.id===cur[n]),from=0;
   const el=document.getElementById('prob'+n);
   TrainerCard.begin(el,p.id);el.innerHTML=`<div class="ph"><h3>Задача ${p.id}</h3><span>${KIND(p)}</span></div>
-  <div class="cond" data-copy-section><div data-copy-heading>${TrainerClipboard.button('condition',{title:'Условие'})}</div>${p.cond}</div>${problemAnswerMarkup(p)}${problemSolutionMarkup(p,from)}
+  <div class="cond" data-copy-section><div data-copy-heading><b>Условие</b>${TrainerClipboard.button('condition',{title:'Условие'})}</div>${p.cond}</div>${problemAnswerMarkup(p)}${problemSolutionMarkup(p,from)}
   <div class="res trainer-assessment-panel"><b>Самооценка</b><div class="trainer-assessment-actions">${TrainerAssessment.buttons(grade=>({className:"btn",attrs:{"data-r":grade},pressed:gradeFor(p.id,'problem')===grade}))}</div><p role="status" class="u-result">${dlabel(p.id,'problem')}</p></div>`;
   TrainerCard.end(el);math(el);augmentProblem(el,p);
 };
@@ -2231,7 +2231,7 @@ function renderTicket(){
   const title=task?'Задача '+item.id:esc(item.id)+'. '+(q?item.title:esc(item.heading)+(item.cardReworked?'<small class="card-reworked" title="Карточка переработана относительно источника">Переработано</small>':''));
   const prompt=task?item.cond:entry.kind==='proof'?'Сформулируйте и докажите.':q?'Ответьте на вопрос.':'Сформулируйте.';
   const source=!task&&!q?'<div class="mode">'+item.src+'</div>':'';
-  return '<article class="tk" data-ticket-entry="'+i+'"><h3>'+String(i+1)+'. '+title+'</h3><div class="cond" data-copy-section><div data-copy-heading>'+TrainerClipboard.button('condition',{title:'Условие'})+'</div>'+prompt+'</div>'+source+ticketAnswer(entry,item)+ticketAssessment(a,entry)+noteMarkup(entry.id)+'</article>';
+  return '<article class="tk" data-ticket-entry="'+i+'"><h3>'+String(i+1)+'. '+title+'</h3><div class="cond" data-copy-section><div data-copy-heading><b>Условие</b>'+TrainerClipboard.button('condition',{title:'Условие'})+'</div>'+prompt+'</div>'+source+ticketAnswer(entry,item)+ticketAssessment(a,entry)+noteMarkup(entry.id)+'</article>';
  }).join('');
  TrainerCard.end(box);math(box);
  for(const card of box.querySelectorAll('[data-ticket-entry]')){const entry=a.entries[Number(card.dataset.ticketEntry)];if(entry.kind==='p')wireStepToggles(card,a.id+':'+ticketEntryKey(entry));wireNotes(card,entry.id);}
