@@ -74,6 +74,13 @@ table.cheat th,table.cheat td{text-align:left;vertical-align:top;padding:8px 12p
 table.cheat th{width:24%;font-weight:700}
 .tkhead{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;max-width:860px}
 .tkhead p{margin:0;color:var(--soft);flex:1 1 300px}
+.ticket-code-disclosure,.ticket-history{margin:12px 0;max-width:860px}
+.ticket-code-disclosure>summary,.ticket-history>summary{cursor:pointer;color:var(--soft);padding:5px 0}
+.ticket-code-disclosure input{flex:1 1 200px;min-width:0;width:100%;padding:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit}
+.ticket-current{display:flex;flex-wrap:wrap;align-items:center;gap:8px;max-width:860px;margin:12px 0}
+.ticket-current [hidden]{display:none}#ticket-code-error,#ticket-warning{color:var(--brick)}
+#ticket-progress{color:var(--soft);font-size:14px}.ticket-current .btn:disabled{opacity:.5;cursor:default}
+#ticket code{overflow-wrap:anywhere}
 .part{font:800 13px "Schibsted Grotesk",sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--soft);margin:24px 0 -14px}
 footer{margin-top:28px;font-size:14px;color:var(--soft);max-width:860px}
 @media(max-width:600px){ol.steps>li{padding-left:38px}table.cheat th,table.cheat td{display:block;width:auto}table.cheat td{border-top:none;padding-top:0}}
@@ -89,7 +96,7 @@ html body button.study-picker-item{display:grid;width:100%;min-height:44px;paddi
 html body button.study-picker-item:hover{background:var(--tint)}
 .study-picker-title{min-width:0}
 </style><link rel="stylesheet" href="../shared/trainer-overview.css?v=3">
-<script src="../shared/trainer-view.js?v=3"></script></head>
+<link rel="stylesheet" href="../shared/trainer-variants.css?v=1"><script src="../shared/trainer-view.js?v=3"></script></head>
 <body><nav class="trainer-nav" data-quiet-sync-success data-close-to-title aria-label="Навигация по тренажёрам"><a href="../">← Все тренажёры</a><a href="../account/">Аккаунт и синхронизация</a></nav>
 <div class="wrap">
 <h1>Scilab: тренажёр к экзамену</h1>
@@ -105,13 +112,20 @@ html body button.study-picker-item:hover{background:var(--tint)}
 <section role="tabpanel" id="p2" aria-labelledby="t2" hidden><div class="trainer-overview-bar"><button type="button" class="trainer-overview-toggle" data-study-overview-toggle aria-pressed="false" aria-controls="tk-picker">Свернуть</button></div><details class="compact-picker" open id="tk-picker"><summary>Выбрать задачу</summary><div class="picker-body"><div class="trainer-progress-key" aria-label="Обозначения прогресса"><span data-progress-mark="3"><b aria-hidden="true">✓</b> Самостоятельно</span><span data-progress-mark="1"><b aria-hidden="true">↻</b> Повторить</span></div><div class="trainer-topic-panels" id="topics"></div></div></details><article class="card" id="tkcard" tabindex="-1" aria-live="polite"></article></section>
 <section role="tabpanel" id="p3" aria-labelledby="t3" hidden><table class="cheat" id="cheat"></table></section>
 <section role="tabpanel" id="p4" aria-labelledby="t4" hidden>
-<div class="tkhead"><button class="btn primary" id="newticket">Новый билет</button></div>
+<div class="tkhead"><button class="btn primary" id="newticket">Новый вариант</button><p>Один вопрос и одна задача.</p></div>
+<details class="ticket-code-disclosure" id="ticket-code-disclosure"><summary id="ticket-code-summary">Код варианта</summary>
+<form class="tkhead" id="ticket-code-form"><input id="ticket-code" type="text" placeholder="В1-G2" aria-label="Код варианта" autocomplete="off" spellcheck="false" maxlength="64" aria-describedby="ticket-code-help ticket-code-error"><button class="btn" id="ticket-code-submit" type="submit">Открыть</button></form>
+<p id="ticket-code-help" class="meta">Например, <code>В1-G2</code>: вопрос В1 и задача G2. Можно вводить латинскую B вместо В.</p><p id="ticket-code-error" role="alert" hidden></p></details>
+<details class="ticket-history" id="ticket-history"><summary id="ticket-history-summary">История вариантов <span id="ticket-history-count"></span></summary><div id="ticket-history-list"></div></details>
+<p id="ticket-warning" role="alert" hidden></p>
+<div class="ticket-current"><span id="ticket-progress" aria-live="polite" hidden></span><button class="btn" id="ticket-finish" hidden>Завершить вариант</button><button class="btn" id="ticket-repeat" hidden>Повторить</button><button class="btn" id="ticket-close" hidden>Закрыть вариант</button></div>
 <div id="ticket"></div>
 </section>
 <footer>Отметки хранятся в этом браузере. Графические окна в эталонах проверялись без отрисовки; числа в задачах со случайными данными меняются от запуска.</footer>
 </div>
 <script src="../shared/sync.js?v=2"></script>
 <script src="../shared/study.js?v=5"></script>
+<script src="../shared/trainer-variants.js?v=1"></script>
 <script>
 (async () => {
 const trainerStorage = window.TrainerSync ?? localStorage;
@@ -238,7 +252,7 @@ const CODE={"M1": "// СЛАУ тремя способами и проверка
 const KEY='scilab-exam-trainer-v1';
 let S;try{S=JSON.parse(trainerStorage.getItem(KEY))||{}}catch(e){S={}}
 S.th=S.th||{};S.tk=S.tk||{};
-const save=()=>{try{trainerStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const save=()=>{try{trainerStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){return false}};
 const $=id=>document.getElementById(id);
 const esc=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 const kind=t=>t.ex?'разбор':'сам';
@@ -250,7 +264,7 @@ function prog(){
 function codeBox(txt){
   return `<div class="codebox"><pre>${esc(txt)}</pre><button class="copy" type="button" aria-label="Копировать код" title="Копировать код"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g data-sheets><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M4 16V6a2 2 0 0 1 2-2h10"/></g><path data-check d="m5 12 4 4L19 6"/></svg></button></div>`;
 }
-function wire(box){
+function wire(box,onReveal=()=>{}){
   box.querySelectorAll('.copy').forEach(b=>b.onclick=()=>{
     const t=b.previousElementSibling.textContent;
     (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{b.dataset.status='copied';b.title=b.ariaLabel='Код скопирован'},()=>{
@@ -258,21 +272,24 @@ function wire(box){
     setTimeout(()=>{delete b.dataset.status;b.title=b.ariaLabel='Копировать код'},1500);
   });
   box.querySelectorAll('.reveal[data-show]').forEach(b=>b.onclick=()=>{
-    const el=box.querySelector(b.dataset.show);el.hidden=false;b.remove();
+    const el=box.querySelector(b.dataset.show);el.hidden=false;b.remove();onReveal();
   });
   box.querySelectorAll('ol.steps>li.hid').forEach(li=>{
     li.querySelector('.reveal').onclick=()=>{li.classList.remove('hid');li.querySelector('.reveal').remove();
-      if(!box.querySelector('ol.steps>li.hid')){const a=box.querySelector('.reveal.all');if(a)a.remove()}};
+      if(!box.querySelector('ol.steps>li.hid')){const a=box.querySelector('.reveal.all');if(a)a.remove()}onReveal()};
   });
   const all=box.querySelector('.reveal.all');
-  if(all)all.onclick=()=>{box.querySelectorAll('ol.steps>li.hid').forEach(li=>{li.classList.remove('hid');const r=li.querySelector('.reveal');if(r)r.remove()});all.remove()};
+  if(all)all.onclick=()=>{box.querySelectorAll('ol.steps>li.hid').forEach(li=>{li.classList.remove('hid');const r=li.querySelector('.reveal');if(r)r.remove()});all.remove();onReveal()};
 }
 const gradeUndo=new Map();
-function resRow(kindKey,id,okT,badT){
-  const st=S[kindKey][id];
-  return `<div class="res"><b>Как получилось?</b><button class="btn" data-r="ok" aria-pressed="${st==='ok'}">${okT}</button><button class="btn" data-r="bad" aria-pressed="${st==='bad'}">${badT}</button><button type="button" class="btn" data-undo-grade ${gradeUndo.has(kindKey+":"+id)?"":"hidden"}>Отменить оценку</button></div>`;
+function resRow(kindKey,id,okT,badT,attempt=null){
+  const st=attempt?ticketRating(attempt,kindKey,id):S[kindKey][id];
+  const canUndo=attempt?!!attempt.results[kindKey+':'+id]:gradeUndo.has(kindKey+':'+id);
+  const disabled=attempt?.finishedAt?' disabled':'';
+  return `<div class="res"><b>Как получилось?</b><button class="btn" data-r="ok" aria-pressed="${st==='ok'}"${disabled}>${okT}</button><button class="btn" data-r="bad" aria-pressed="${st==='bad'}"${disabled}>${badT}</button><button type="button" class="btn" data-undo-grade ${canUndo&&!disabled?"":"hidden"}>Отменить оценку</button></div>`;
 }
-function wireRes(box,kindKey,id,after){
+function wireRes(box,kindKey,id,after,attempt=null){
+  if(attempt){wireTicketRating(box,kindKey,id,attempt.id,after);return}
   const k=kindKey+':'+id, row=box.querySelector('.res'), undo=row.querySelector('[data-undo-grade]');
   const choices=row.querySelectorAll('[data-r]');
   const refresh=()=>{
@@ -332,15 +349,15 @@ function thGrid(){
  const box=$('thgrid');box.replaceChildren();
  for(const [name,ids] of theoryTopics)studyTopic(box,name,ids.map(n=>TH[n-1]).map(q=>({id:q.id,title:q.q,current:q.id===curQ,...scilabMark(S.th[q.id])})),item=>{curQ=item.id;savePosition('theory',curQ);thGrid();renderQ($('thcard'),curQ)});
 }
-function renderQ(box,id){
+function renderQ(box,id,attempt=null){
   const q=TH.find(x=>x.id===id);
   box.innerHTML=`<h3>${q.id}. ${q.q}</h3><p class="meta">Теория · вопрос из списка на сессию в СДО</p>
   <button class="reveal" data-show=".ans">Показать ответ</button>
   <div class="ans" hidden><h4>План ответа</h4><ul class="pts">${q.plan.map(p=>`<li>${p}</li>`).join('')}${q.list?q.list.map(p=>`<li style="margin-left:18px">${p}</li>`).join(''):''}</ul>
   ${q.code?`<h4>Пример</h4>${codeBox(q.code)}`:''}
   <p class="say"><b>Скажи так:</b> ${q.say}</p></div>
-  ${resRow('th',id,'Знаю','Повторить')}`;
-  wire(box);wireRes(box,'th',id,()=>{thGrid();prog()});TrainerShared.mountJournal(box,'scilab:theory:'+id);
+  ${resRow('th',id,'Знаю','Повторить',attempt)}`;
+  wire(box,attempt?()=>rememberTicketReveal(box,attempt.id,'th',id):undefined);wireRes(box,'th',id,()=>{thGrid();prog()},attempt);TrainerShared.mountJournal(box,'scilab:theory:'+id);
 }
 /* code */
 let curT=TK.some(t=>t.id===savedPosition.task)?savedPosition.task:TK[0].id;
@@ -348,7 +365,7 @@ function tkGrid(){
  const box=$('topics');box.replaceChildren();
  for(const p of TOP)studyTopic(box,p.name,TK.filter(t=>t.id[0]===p.k).map(t=>({id:t.id,title:t.t,current:t.id===curT,...scilabMark(S.tk[t.id]),label:(t.ex?'Разбор · ':'')+scilabMark(S.tk[t.id]).label})),item=>{curT=item.id;savePosition('task',curT);tkGrid();renderT($('tkcard'),curT)});
 }
-function renderT(box,id){
+function renderT(box,id,attempt=null){
   const t=TK.find(x=>x.id===id),tp=TOP.find(p=>p.k===t.id[0]),ex=!!t.ex,isX=t.id[0]==='X';
   const steps=t.st.map(s=>ex?`<li><div class="body">${s}</div></li>`:`<li class="hid"><button class="reveal">Открыть подсказку</button><div class="body">${s}</div></li>`).join('');
   const ref=isX?`<pre>${esc(t.xc)}</pre>`:codeBox(CODE[t.id]);
@@ -358,9 +375,9 @@ function renderT(box,id){
     ${ex?'':'<button class="reveal all">Открыть все подсказки</button>'}</details>
   <details class="task-fold refbox" ${ex?'open':''}><summary>${isX?'Схема':'Эталон'}</summary>${ref}</details>
   <details class="task-fold task-output" ${ex?'open':''}><summary>Что должно получиться</summary><p class="out">${t.out}</p></details>
-  ${resRow('tk',id,ex?'Повторил сам':'Написал сам','С ошибкой')}`;
+  ${resRow('tk',id,ex?'Повторил сам':'Написал сам','С ошибкой',attempt)}`;
   if(window.renderMathInElement)renderMathInElement(box.querySelector('.cond'),{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false});
-  wire(box);wireRes(box,'tk',id,()=>{tkGrid();prog()});TrainerShared.mountJournal(box,'scilab:task:'+id);
+  wire(box,attempt?()=>rememberTicketReveal(box,attempt.id,'tk',id):undefined);wireRes(box,'tk',id,()=>{tkGrid();prog()},attempt);TrainerShared.mountJournal(box,'scilab:task:'+id);
 }
 /* cheat */
 $('cheat').innerHTML=CHEAT.map(r=>`<tr><th scope="row">${r[0]}</th><td>${r[1]}</td></tr>`).join('');
@@ -370,30 +387,126 @@ function pick(arr,st){
   const tot=arr.reduce((a,x)=>a+w(x),0);let r=Math.random()*tot;
   for(const x of arr){r-=w(x);if(r<0)return x}return arr[arr.length-1];
 }
-function ticket(){
-  const q=pick(TH,S.th),t=pick(TK.filter(x=>!x.ex),S.tk);
-  $('ticket').innerHTML=`<p class="part">Вопрос</p><article class="card" id="tq"></article><p class="part">Задача</p><article class="card" id="tt"></article>`;
-  renderQ($('tq'),q.id);renderT($('tt'),t.id);
+const ticketStateKey="scilabTicketAttemptId";
+const ticketWarning=message=>{const el=$("ticket-warning");el.textContent=message;el.hidden=!message};
+const ticketStore=TrainerVariants.create({slug:"scilab",resolveEntry:e=>
+  e.kind==="th"?TH.find(q=>q.id===e.id):e.kind==="tk"?TK.find(t=>t.id===e.id):null,
+  codeFor:entries=>entries.map(e=>e.id).join("-"),uid:TrainerShared.uid,
+  onStorageError:()=>ticketWarning("Не удалось прочитать или сохранить историю вариантов. Прежние записи не изменены.")});
+const ticketKey=(kind,id)=>TrainerVariants.entryKey({kind,id});
+function ticketRating(attempt,kind,id){const g=attempt?.results[ticketKey(kind,id)]?.grade;return g===2?"ok":g===0?"bad":undefined}
+function codeError(message){const el=$("ticket-code-error");el.textContent=message;el.hidden=!message;$("ticket-code").setAttribute("aria-invalid",String(Boolean(message)));if(message)$("ticket-code-disclosure").open=true}
+function parseTicket(raw){
+  const parsed=ticketStore.parse(raw,{resolveToken:token=>{
+    const theory=token.replace(/^B/u,"В");
+    if(TH.some(q=>q.id===theory))return {kind:"th",id:theory};
+    if(TK.some(t=>t.id===token))return {kind:"tk",id:token};
+    return null;
+  }});
+  if(parsed.entries.length!==2||parsed.entries[0].kind!=="th"||parsed.entries[1].kind!=="tk")throw Error("Укажите один вопрос, затем одну задачу. Например, В1-G2.");
+  return parsed;
 }
-$('newticket').onclick=ticket;
+function validTicket(a){return a&&a.entries.length===2&&a.entries[0].kind==="th"&&TH.some(q=>q.id===a.entries[0].id)&&a.entries[1].kind==="tk"&&TK.some(t=>t.id===a.entries[1].id)}
+function ticketCommit(attemptId,kind,id,next){
+  if(!ticketStore.reload())return false;
+  const a=ticketStore.view;
+  if(a?.id!==attemptId||a.finishedAt||ticketStore.state.active?.id!==attemptId){ticketWarning("Этот вариант больше не активен. Откройте его снова из истории.");return false;}
+  const key=ticketKey(kind,id),prior=a.results[key];
+  // Read the latest canonical progress before mutating, preserving marks from other cards/tabs.
+  try{const current=JSON.parse(trainerStorage.getItem(KEY));if(current&&typeof current==="object"&&!Array.isArray(current)){S=current;S.th=S.th||{};S.tk=S.tk||{}}}catch{ticketWarning("Не удалось прочитать прежние оценки. Они не изменены.");return false}
+  const globalBefore=S[kind][id];
+  const globalNext=next===undefined?(globalBefore===ticketRating(a,kind,id)?prior?.globalBefore??undefined:globalBefore):next;
+  if(globalNext===undefined)delete S[kind][id];else S[kind][id]=globalNext;
+  if(!save()){if(globalBefore===undefined)delete S[kind][id];else S[kind][id]=globalBefore;ticketWarning("Не удалось сохранить оценку. Попробуйте снова.");return false}
+  if(next===undefined)delete a.results[key];else a.results[key]={grade:next==="ok"?2:0,globalBefore:prior?prior.globalBefore:globalBefore??null};
+  if(!ticketStore.save()){
+    if(prior===undefined)delete a.results[key];else a.results[key]=prior;
+    if(globalBefore===undefined)delete S[kind][id];else S[kind][id]=globalBefore;
+    save();return false;
+  }
+  ticketWarning("");return true;
+}
+function wireTicketRating(box,kind,id,attemptId,after){
+  const choices=box.querySelectorAll("[data-r]"),undo=box.querySelector("[data-undo-grade]");
+  const refresh=()=>{
+    const a=ticketStore.view,selected=ticketRating(a,kind,id);
+    choices.forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.r===selected)));undo.hidden=selected===undefined||!!a.finishedAt;
+    // Update the separate regular card without resetting its open answer or hints.
+    const regular=$(kind==="th"?"thcard":"tkcard");
+    if((kind==="th"?curQ:curT)===id)regular.querySelectorAll("[data-r]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.r===S[kind][id])));
+    after();ticketControls.render();
+  };
+  choices.forEach(b=>b.onclick=()=>{const r=b.dataset.r,selected=ticketRating(ticketStore.view,kind,id);if(ticketCommit(attemptId,kind,id,r===selected?undefined:r))refresh()});
+  undo.onclick=()=>{if(ticketCommit(attemptId,kind,id,undefined))refresh()};
+}
+function rememberTicketReveal(box,attemptId,kind,id){
+  if(!box.isConnected||!ticketStore.reload()||ticketStore.view?.id!==attemptId)return;
+  const a=ticketStore.view,key=ticketKey(kind,id),ui={
+    answer:!!box.querySelector(".ans:not([hidden])"),
+    hints:[...box.querySelectorAll("ol.steps>li")].map(li=>!li.classList.contains("hid")),
+    folds:[...box.querySelectorAll("details.task-fold")].map(d=>d.open)};
+  a.reveals={...a.reveals,[key]:ui};ticketStore.save();
+}
+function restoreTicketReveal(box,a,kind,id){
+  const ui=a.reveals?.[ticketKey(kind,id)];
+  if(ui?.answer){const ans=box.querySelector(".ans");if(ans){ans.hidden=false;box.querySelector(".reveal[data-show]")?.remove()}}
+  box.querySelectorAll("ol.steps>li").forEach((li,i)=>{if(ui?.hints?.[i]){li.classList.remove("hid");li.querySelector(".reveal")?.remove()}});
+  if(!box.querySelector("ol.steps>li.hid"))box.querySelector(".reveal.all")?.remove();
+  box.querySelectorAll("details.task-fold").forEach((d,i)=>{if(typeof ui?.folds?.[i]==="boolean")d.open=ui.folds[i];d.addEventListener("toggle",()=>rememberTicketReveal(box,a.id,kind,id))});
+}
+function syncTicketURL(){TrainerVariants.replaceTicketURL($("t4").getAttribute("aria-selected")==="true"?ticketStore.view:null,{stateKey:ticketStateKey})}
+function paper(){
+  const a=ticketStore.view;
+  $("ticket-code").value=a?.code||"";
+  if(!validTicket(a)){$("ticket").textContent=TrainerVariants.labels.emptyCurrent;ticketControls.render(null);return}
+  $("ticket").innerHTML=`<p class="part">Вопрос</p><article class="card" id="tq"></article><p class="part">Задача</p><article class="card" id="tt"></article>`;
+  const [q,t]=a.entries;
+  renderQ($("tq"),q.id,a);renderT($("tt"),t.id,a);
+  restoreTicketReveal($("tq"),a,"th",q.id);restoreTicketReveal($("tt"),a,"tk",t.id);ticketControls.render();
+}
+function showTicket(){codeError("");paper();syncTicketURL()}
+function randomTicket(){
+  if(!ticketStore.reload())return;
+  const q=pick(TH,S.th),t=pick(TK.filter(x=>!x.ex),S.tk);
+  if(ticketStore.start([{kind:"th",id:q.id},{kind:"tk",id:t.id}],{source:"random",fresh:true})){showTicket();$("ticket-code-disclosure").open=false}
+}
+function loadTicketCode(raw){
+  try{const {entries}=parseTicket(raw);if(!ticketStore.reload()||!ticketStore.start(entries))throw Error("Не удалось открыть вариант.");showTicket();$("ticket-code-disclosure").open=false;return true}
+  catch(e){codeError(e.message);return false}
+}
+function openTicket(id){if(ticketStore.reload()&&ticketStore.open(id)){showTicket();$("ticket-history").open=false}}
+function deleteTicket(id){if(ticketStore.reload()&&ticketStore.remove(id))showTicket()}
+function finishTicket(){if(ticketStore.reload()&&ticketStore.complete())showTicket()}
+function repeatTicket(){if(ticketStore.reload()&&ticketStore.repeat())showTicket()}
+function closeTicket(){if(ticketStore.reload()){ticketStore.close();showTicket()}}
+const ticketControls=TrainerVariants.mountControls({random:"newticket",codeForm:"ticket-code-form",codeInput:"ticket-code",codeButton:"ticket-code-submit",codeSummary:"ticket-code-summary",historySummary:"ticket-history-summary",historyCounter:"ticket-history-count",historyHost:"ticket-history-list",close:"ticket-close",complete:"ticket-finish",repeat:"ticket-repeat",status:"ticket-progress",store:ticketStore,onRandom:randomTicket,onCode:loadTicketCode,onClose:closeTicket,onComplete:finishTicket,onRepeat:repeatTicket,historyOptions:{onOpen:openTicket,onDelete:deleteTicket}});
 /* tabs */
-const tabs=[...document.querySelectorAll('[role=tab]')];
-function sel(tab){if(['t1','t2','t3'].includes(tab.id))savePosition('tab',tab.id);tabs.forEach(t=>{const on=t===tab;t.setAttribute('aria-selected',on);t.tabIndex=on?0:-1;$(t.getAttribute('aria-controls')).hidden=!on});
-  if(tab.id==='t4'&&!$('ticket').innerHTML)ticket();}
-tabs.forEach((t,i)=>{t.onclick=()=>sel(t);t.onkeydown=e=>{const d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(d){const n=tabs[(i+d+tabs.length)%tabs.length];n.focus();sel(n)}}});
-initStudyOverview();sel(tabs[0]);
-thGrid();renderQ($('thcard'),curQ);tkGrid();renderT($('tkcard'),curT);prog();sel(tabs.find(t=>t.id===savedPosition.tab&&t.id!=='t4')??tabs[0]);
+const tabs=[...document.querySelectorAll("[role=tab]")];
+function sel(tab,{updateURL=true}={}){savePosition("tab",tab.id);tabs.forEach(t=>{const on=t===tab;t.setAttribute("aria-selected",on);t.tabIndex=on?0:-1;$(t.getAttribute("aria-controls")).hidden=!on});if(tab.id==="t4")paper();if(updateURL)syncTicketURL()}
+tabs.forEach((t,i)=>{t.onclick=()=>sel(t);t.onkeydown=e=>{const d=e.key==="ArrowRight"?1:e.key==="ArrowLeft"?-1:0;if(d){e.preventDefault();const n=tabs[(i+d+tabs.length)%tabs.length];n.focus();sel(n)}}});
+initStudyOverview();thGrid();renderQ($("thcard"),curQ);tkGrid();renderT($("tkcard"),curT);prog();
+const initialCode=new URLSearchParams(location.search).get("ticket"),savedView=history.state?.trainerViewV2?.view?.extra;
+const initialAttemptId=history.state?.[ticketStateKey];
+if(ticketStore.state.active&&!ticketStore.state.viewClosed)ticketStore.setView(ticketStore.state.active);
+if(initialCode!==null&&!savedView){
+  sel(tabs[3],{updateURL:false});
+  if(initialAttemptId){ticketStore.restore(initialAttemptId);showTicket()}
+  else if(!loadTicketCode(initialCode)){ticketStore.setView(null);paper();$("ticket-code").value=initialCode.slice(0,64)}
+}else sel(tabs.find(t=>t.id===savedPosition.tab)??tabs[0],{updateURL:!savedView});
 window.TrainerView?.mount({
- capture:()=>({tab:tabs.find(t=>t.getAttribute('aria-selected')==='true')?.id,curQ,curT}),
- route:v=>[v.tab,v.tab==='t1'?v.curQ:v.tab==='t2'?v.curT:null],
+ capture:()=>({tab:tabs.find(t=>t.getAttribute("aria-selected")==="true")?.id,curQ,curT,attemptId:ticketStore.view?.id??null}),
+ route:v=>[v.tab,v.tab==="t1"?v.curQ:v.tab==="t2"?v.curT:v.tab==="t4"?v.attemptId:null],
  restore:v=>{
    const tab=tabs.find(t=>t.id===v.tab);if(!tab)return;
-   if(v.tab==='t1'&&TH.some(q=>q.id===v.curQ)&&curQ!==v.curQ){curQ=v.curQ;thGrid();renderQ($('thcard'),curQ);}
-   if(v.tab==='t2'&&TK.some(t=>t.id===v.curT)&&curT!==v.curT){curT=v.curT;tkGrid();renderT($('tkcard'),curT);}
+   if(v.tab==="t1"&&TH.some(q=>q.id===v.curQ)&&curQ!==v.curQ){curQ=v.curQ;thGrid();renderQ($("thcard"),curQ)}
+   if(v.tab==="t2"&&TK.some(t=>t.id===v.curT)&&curT!==v.curT){curT=v.curT;tkGrid();renderT($("tkcard"),curT)}
+   if(v.tab==="t4"){
+     ticketStore.reload();
+     if(v.attemptId)ticketStore.restore(v.attemptId);else if(v.attemptId===null)ticketStore.setView(null);
+   }
    sel(tab);
  }
 });
-
 }
 
 })();
