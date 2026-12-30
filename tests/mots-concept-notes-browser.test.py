@@ -110,7 +110,7 @@ def run(size):
                 for area in ['.solution','[data-trainer-fold=steps]','.hint']:
                     found=js("return [...document.querySelectorAll(arguments[0])] .map(e=>[e.textContent,e.getAttribute('aria-label')])",prefix+' '+area+' button[data-proof-note]')
                     assert ['1','Градиент'] in found and ['2','Матрица Гессе (гессиан)'] in found,found
-                click(prefix+' .solution [aria-label="Матрица Гессе (гессиан)"]')
+                click(prefix+' [data-trainer-fold=steps] [aria-label="Матрица Гессе (гессиан)"]')
                 assert js("return document.querySelector('.proof-note-dialog').open && document.querySelector('.proof-note-title').textContent.includes('Матрица Гессе')")
                 assert js("return document.querySelectorAll('.proof-note-dialog .katex').length>=3 && document.querySelector('.proof-note-content').textContent.includes('В этой задаче:')")
                 assert js("return document.querySelector('.proof-note-dialog').getBoundingClientRect().width <= innerWidth && document.querySelector('.proof-note-dialog').getBoundingClientRect().height <= innerHeight")
@@ -119,7 +119,7 @@ def run(size):
                 click(prefix+' .hint [aria-label="Градиент"]')
                 assert js("return !document.querySelector('.proof-note-content').textContent.includes('В этой задаче:')")
                 click('.proof-note-close')
-                click(prefix+' .solution [aria-label="Градиент"]')
+                click(prefix+' [data-trainer-fold=steps] [aria-label="Градиент"]')
                 assert js("return document.querySelector('.proof-note-content').textContent.includes('В этой задаче:')")
                 click('.proof-note-close')
                 click(prefix+' .optimization-note > .proof-footnote')
@@ -127,13 +127,13 @@ def run(size):
                 click('.proof-note-content [data-proof-note="1"][aria-label="Градиент"]')
                 assert js("return document.querySelector('.proof-note-title').textContent==='Градиент'")
                 click('.proof-note-close')
-                click(prefix+' .solution [aria-label="Матрица Гессе (гессиан)"]')
+                click(prefix+' [data-trainer-fold=steps] [aria-label="Матрица Гессе (гессиан)"]')
                 click('.proof-note-content [data-mots-note-card="Т37"]')
                 assert js("return !document.querySelector('#study').hidden && document.querySelector('#view .meta').textContent.includes('Т37')")
                 time.sleep(.25)
                 request("POST",endpoint+"/back",{})
                 wait("!document.querySelector('#exam').hidden && document.querySelectorAll('#paper article').length===23")
-                saved={k:js("return document.querySelector(arguments[0]).innerHTML",prefix+' '+k) for k in ['.hint','.answer','.solution']}
+                saved={k:js("return document.querySelector(arguments[0]).innerHTML",prefix+' '+k) for k in ['.hint','.answer','[data-trainer-fold=steps]']}
                 js("Array.from(document.querySelectorAll('#tabs button')).find(b=>b.textContent==='Задачи').click();document.querySelector('#search').value='З40';document.querySelector('#search').dispatchEvent(new Event('input',{bubbles:true}))")
                 assert js("return document.querySelector('#view .meta').textContent.includes('№40')")
                 assert saved=={k:js("return document.querySelector(arguments[0]).innerHTML",'#view article '+k) for k in saved}

@@ -109,7 +109,7 @@ def run(size):
                 p40='#paper [data-ticket-entry="p:З40"]'
                 expand(p40+' .solution');expand(p40+' [data-trainer-fold=steps]')
                 for name,label in [('gradient','Градиент'),('hessian','Матрица Гессе (гессиан)')]:
-                    click(p40+' .solution [aria-label="'+label+'"]')
+                    click(p40+' [data-trainer-fold=steps] [aria-label="'+label+'"]')
                     assert js("return document.querySelector('.proof-note-dialog').open")
                     shot(name);click('.proof-note-close')
                 p37='#paper [data-ticket-entry="statement:Т37"]'
