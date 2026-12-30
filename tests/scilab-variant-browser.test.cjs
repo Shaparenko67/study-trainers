@@ -15,7 +15,7 @@ if(process.env.SCILAB_CORE_REVISION){
   const coreArchive=path.join(temp,"core.tar");cp.execFileSync("git",["archive","--output="+coreArchive,core,"shared"],{cwd:repo});cp.execFileSync("tar",["-xf",coreArchive,"-C",session]);fs.unlinkSync(coreArchive);
 }
 // Overlay our working files as well, so it can also prove a patch before committing it.
-for(const name of ["index.html","scilab/index.html"])fs.copyFileSync(path.join(repo,name),path.join(session,name));
+for(const name of ["index.html","scilab/index.html","scilab/bank.js","scilab/adapter.js"])if(fs.existsSync(path.join(repo,name)))fs.copyFileSync(path.join(repo,name),path.join(session,name));
 cp.execFileSync("node",["tools/build-live-trainers.cjs",session,revision],{cwd:repo,stdio:"inherit"});
 // Serve the same pinned local KaTeX dist supplied by Pages/local-preview.
 const vendor=path.join(session,"shared/vendor/katex-0.16.9");

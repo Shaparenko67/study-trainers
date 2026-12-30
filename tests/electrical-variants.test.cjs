@@ -94,7 +94,9 @@ const server = http.createServer((req,res)=>{
     await page.goto(base+'?ticket=N48');await page.locator('#mcard-19').waitFor();assert.equal((await history()).active.id,'legacy-stable19');assert.equal((await history()).active.results['p:19'].grade,2);assert.equal((await progress())['19'],'ok');assert.equal((await progress())['48'],undefined);await page.locator('#mcard-19 .ticket-journal>summary').click();assert.match(await page.locator('#mcard-19 .trainer-journal').innerText(),/Старая ошибка №19/);assert.match(await page.locator('#mcard-19 .ee-card-meta').innerText(),/задача №48/);
 
     // All original conditions retain their literal text while electrical symbols, expressions and units are rendered in KaTeX.
-    const source=fs.readFileSync(path.resolve(__dirname,'../electrical/index.html'),'utf8'),bank=JSON.parse(source.match(/const BANK=(\[.*\]);/)[1]);
+    const index=fs.readFileSync(path.join(root,'electrical/index.html'),'utf8');
+    const source=/<meta name="trainer-card-source" content="bank.js">/.test(index)?fs.readFileSync(path.join(root,'electrical/bank.js'),'utf8'):index;
+    const bank=JSON.parse(source.match(/const BANK=(\[[\s\S]*?\]);(?:\r?\n|$)/)[1]);
     await page.setViewportSize({width:390,height:850});await page.locator('[data-tab=practice]').click();
     const all=await page.evaluate(ids=>ids.map(id=>{
       document.querySelector('#tiles button[data-id="'+id+'"]').click();
