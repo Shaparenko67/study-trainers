@@ -1959,12 +1959,12 @@ const persist=()=>{try{trainerStorage.setItem(EKEY,JSON.stringify(data));return 
 function event(kind,id,payload={}){const e={key:uid(),kind,id,time:Date.now(),...payload};data.events[e.key]=e;persist();return e;}
 let lastGradeUndo=null;
 const attemptSignature=(list,id)=>JSON.stringify(Object.entries(list||{}).filter(([,x])=>x?.kind==='attempt'&&x.id===id).sort(([k],[l])=>k.localeCompare(l)));
-const undoGradeHTML=id=>lastGradeUndo?.id===id?btn('Отменить оценку','undo-grade'):'';
+const undoGradeHTML=id=>lastGradeUndo?.id===id&&lastGradeUndo.origin!=='ticket'?btn('Отменить оценку','undo-grade'):'';
 function showUndo(el,id,selector){const target=el.querySelector(selector);if(target&&!target.querySelector('[data-act="undo-grade"]'))target.insertAdjacentHTML('beforeend',undoGradeHTML(id))}
 function rememberGrade(id,payload,legacy){
  const before=legacy?st[id]:undefined,previousUndo=lastGradeUndo;
  const e={key:uid(),kind:'attempt',id,time:Date.now(),...payload};
- const receipt={id,key:e.key,before,legacy,previousUndo,signature:null};
+ const receipt={id,key:e.key,before,legacy,previousUndo,signature:null,origin:payload.mode};
  data.events[e.key]=e;
  if(legacy){if(legacy.after===undefined)delete st[id];else st[id]=legacy.after;}
  try{
@@ -1998,7 +1998,7 @@ function undoDUGrade(id){
  }
  lastGradeUndo=null;grid();refreshDashboard();return true;
 }
-function handleUndoDU(button,id,refresh){if(undoDUGrade(id))refresh();else{button.disabled=true;button.textContent='Оценка уже изменилась'}}
+function handleUndoDU(button,id,refresh){if(lastGradeUndo?.origin!=='ticket'&&undoDUGrade(id))refresh();else{button.disabled=true;button.textContent='Оценка уже изменилась'}}
 const events=()=>Object.values(data.events).sort((a,b)=>a.time-b.time||a.key.localeCompare(b.key));
 const history=(id,kind)=>events().filter(e=>e.id===id&&(!kind||e.kind===kind));
 const dimensions={statement:'Формулировка',meaning:'Смысл',idea:'Идея',structure:'Структура',reason:'Обоснование переходов',proof:'Доказательство',recall:'Отсроченное воспроизведение',problem:'Решение',theory:'Теоретический вопрос'};
