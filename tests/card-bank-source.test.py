@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-import base64, json, sys, tempfile, unittest
+import base64, io, json, sys, tempfile, unittest
 from pathlib import Path
 from unittest.mock import patch
 sys.dont_write_bytecode=True
@@ -55,4 +55,10 @@ class Tests(unittest.TestCase):
   with patch.object(cards,"github_request",return_value={"errors":[{"type":"STALE_DATA","message":"Expected head changed"}]}) as remote:
    with self.assertRaises(cards.Conflict):cards.commit_bank("matan","matan/bank.js",COMMIT,BANK,"[editor] fixture")
    self.assertEqual(remote.call_count,1);self.assertEqual(remote.call_args.args[0],cards.API+"/graphql")
+ def test_github_json_post_sets_content_type_and_method(self):
+  with patch.object(cards,"token",return_value="fixture"),patch.object(cards.urllib.request,"urlopen",return_value=io.BytesIO(b'{"data":{}}')) as open_url:
+   cards.github_request("https://api.github.com/graphql",{"query":"fixture"},method="POST")
+   req=open_url.call_args.args[0]
+   self.assertEqual(req.get_method(),"POST");self.assertEqual(req.get_header("Content-type"),"application/json")
+   self.assertEqual(json.loads(req.data),{"query":"fixture"})
 if __name__=="__main__":unittest.main(verbosity=2)

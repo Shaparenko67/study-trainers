@@ -439,9 +439,10 @@ def card_source_path(subject, index):
 
 
 def github_request(url, body=None, method=None):
-    req = urllib.request.Request(url, data=json.dumps(body).encode() if body else None, method=method or ("PUT" if body else "GET"),
-                                 headers={"Authorization": "Bearer " + token(), "Accept": "application/vnd.github+json",
-                                          "User-Agent": "study-cards"})
+    headers={"Authorization": "Bearer " + token(), "Accept": "application/vnd.github+json", "User-Agent": "study-cards"}
+    if body is not None: headers["Content-Type"]="application/json"
+    req = urllib.request.Request(url, data=json.dumps(body).encode() if body is not None else None,
+                                 method=method or ("PUT" if body is not None else "GET"),headers=headers)
     try:
         with urllib.request.urlopen(req, timeout=60) as answer:
             return json.load(answer)
