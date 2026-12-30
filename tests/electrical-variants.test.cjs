@@ -7,7 +7,7 @@ const path = require('node:path');
 const root = process.env.TRAINER_ROOT ? path.resolve(process.env.TRAINER_ROOT) : path.resolve(__dirname, '..');
 const mime = f => ({'.html':'text/html','.js':'application/javascript','.css':'text/css','.json':'application/json','.woff2':'font/woff2','.pdf':'application/pdf'}[path.extname(f)] || 'application/octet-stream');
 const server = http.createServer((req,res)=>{
-  const pathname = new URL(req.url,'http://127.0.0.1').pathname;
+  const pathname = decodeURIComponent(new URL(req.url,'http://127.0.0.1').pathname);
   let file = path.resolve(root, pathname.replace(/^\/study-trainers\/session\//,''));
   if (pathname.endsWith('/')) file = path.join(file,'index.html');
   if (!file.startsWith(root+path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {res.writeHead(404);res.end();return;}
@@ -21,14 +21,15 @@ const server = http.createServer((req,res)=>{
   let browser;
   try {
     browser=await chromium.launch({executablePath:process.env.CHROMIUM || undefined,headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
-    const page=await browser.newPage({viewport:{width:390,height:850}}),errors=[];
-    page.on('pageerror',err=>errors.push(err.message));
+    const page=await browser.newPage({viewport:{width:390,height:850}}),errors=[],requests=[];
+    page.on('pageerror',err=>errors.push(err.message));page.on('request',req=>requests.push(req.url()));
     await page.route('**/*',async r=>{
-      const u=new URL(r.request().url());if(u.hostname==='127.0.0.1')return r.continue();
-      if(u.pathname.includes('/katex@0.16.9/dist/')){
-        if(process.env.KATEX_DIST){const f=path.join(process.env.KATEX_DIST,u.pathname.split('/katex@0.16.9/dist/')[1]);if(fs.existsSync(f)&&fs.statSync(f).isFile())return r.fulfill({path:f,contentType:mime(f)});}
-        return r.continue();
+      const u=new URL(r.request().url());
+      if(u.hostname==='127.0.0.1'&&u.pathname.includes('/shared/vendor/katex-0.16.9/')&&process.env.KATEX_DIST){
+        const f=path.join(process.env.KATEX_DIST,u.pathname.split('/shared/vendor/katex-0.16.9/')[1]);
+        if(fs.existsSync(f)&&fs.statSync(f).isFile())return r.fulfill({path:f,contentType:mime(f)});
       }
+      if(u.hostname==='127.0.0.1')return r.continue();
       return r.abort();
     });
     const history=()=>page.evaluate(()=>TrainerVariants.create({slug:'electrical',resolveEntry:()=>true,codeFor:es=>es.map(e=>e.id).join('-')}).state);
@@ -40,6 +41,10 @@ const server = http.createServer((req,res)=>{
     await page.goto(base+'?ticket=1-59');await page.locator('#mockbody .ticket-card').first().waitFor();
     assert.deepEqual(await ids(),['1','59']);
     assert.deepEqual(await page.locator('#ee-tabs .tab').evaluateAll(nodes=>nodes.map(n=>n.firstChild.textContent.trim())),['Задачи','Варианты','Шпаргалка','Разбор задач']);
+    assert.deepEqual(await page.locator('#ee-tabs [role=tab]').evaluateAll(nodes=>nodes.map(n=>[n.getAttribute('aria-controls'),document.getElementById(n.getAttribute('aria-controls')).getAttribute('aria-labelledby')])),[['practice','ee-tab-practice'],['mock','ee-tab-mock'],['ref','ee-tab-ref'],['examples','ee-tab-examples']]);
+    assert.ok(await page.evaluate(()=>typeof TrainerGradeStore.create==='function'&&typeof TrainerSession.create==='function'&&typeof katex.renderToString==='function'));
+    assert.ok(requests.some(url=>url.includes('/shared/vendor/katex-0.16.9/katex.min.js')));
+    assert.ok(!requests.some(url=>/katex/i.test(url)&&new URL(url).hostname!=='127.0.0.1'));
     assert.equal(await page.locator('#finishMock').count(),1);assert.equal(await page.locator('#mockbody #finishMock').count(),0);
     assert.deepEqual(await page.locator('#mcard-1 [data-ticket-grade]').allTextContents(),['Повторить','С подсказкой','Самостоятельно']);assert.equal(await code.evaluate(e=>e.open),false);assert.match(await page.locator('#answer-precision').innerText(),/3 знаков после запятой/);assert.match(await page.locator('#answer-precision').innerText(),/1%.*0,001/);assert.equal(await page.locator('#answer-precision').isVisible(),true);assert.equal(await page.locator('#ticket-code').inputValue(),ncode([1,59]));assert.equal((await history()).active.code,'1-59');assert.equal(await page.evaluate(()=>Object.isFrozen(window.ElectricalDisplayOrder)),true);assert.deepEqual(await page.evaluate(()=>window.ElectricalDisplayOrder),expectedOrder);
     const timer=page.locator('#ticket-timer-toggle'),clock=page.locator('#clock');
@@ -81,7 +86,7 @@ const server = http.createServer((req,res)=>{
     // reopening under the new code resumes the same attempt, not a second result.
     for(const stable of [[19],[20],[83],[80,81,82],[90,93,92,88,89],[91,94,95,96,87]]){
       await page.goto(base+'?ticket='+stable.join('-'));await page.locator('#mockbody .ticket-card').first().waitFor();assert.deepEqual(await ids(),stable.map(String));const before=(await history()).active;assert.equal(before.code,stable.join('-'));
-      await page.goto(base+'?ticket='+ncode(stable));await page.locator('#mockbody .ticket-card').first().waitFor();assert.deepEqual(await ids(),stable.map(String));assert.equal((await history()).active.id,before.id);assert.equal((await history()).active.code,before.code);assert.equal(await page.locator('#ticket-code').inputValue(),ncode(stable));assert.ok((await page.locator('#ticket-status').innerText()).includes(ncode(stable)));
+      await page.goto(base+'?ticket='+ncode(stable));await page.locator('#mockbody .ticket-card').first().waitFor();assert.deepEqual(await ids(),stable.map(String));assert.equal((await history()).active.id,before.id);assert.equal((await history()).active.code,before.code);assert.equal(await page.locator('#ticket-code').inputValue(),ncode(stable));assert.equal(await page.evaluate(()=>new URL(location.href).searchParams.get('ticket')),ncode(stable));assert.match(await page.locator('#ticket-status').innerText(),/Оценено/);
       assert.deepEqual(await page.locator('#mockbody .ee-card-meta').evaluateAll(nodes=>nodes.map(el=>Number(el.dataset.displayNo))),stable.map(n));
     }
     // Simulate an existing pre-numbering assessment and error for permanent card 19.
@@ -113,7 +118,7 @@ const server = http.createServer((req,res)=>{
     assert.ok(fs.existsSync(path.join(root,'archive/files/electrical/Экзамен/#Материал для подготовки к защитам 2026 (24.11.2026).pdf')));
     for(const id of [80,81,82,93,94])assert.equal((await progress())[String(id)],undefined,'symbolic answer display cannot grade '+id);
     await page.locator('#tiles button[data-id="80"]').click();assert.equal(await page.locator('#task #check').count(),0);assert.equal(await page.locator('#task .fields input').count(),0);assert.equal(await page.locator('#practice-answer').evaluate(n=>n.open),false);await page.locator('#practice-answer summary').click();assert.equal((await progress())['80'],undefined);await page.locator('#task [data-manual-grade="2"]').click();assert.equal((await progress())['80'],'ok');
-    const sourceLink=page.locator('#task a[data-scan-pdf]');assert.equal(await sourceLink.evaluate(a=>a.parentElement.classList.contains('ee-card-meta')),true);assert.equal(await page.locator('#task a[data-scan-pdf]').count(),1);assert.equal(await page.locator('#task .ee-condition a[data-scan-pdf]').count(),0);await sourceLink.click();await page.locator('dialog.fv-dialog[open]').waitFor();assert.match(await page.locator('dialog.fv-dialog iframe').getAttribute('src'),/#page=10/);await page.locator('dialog.fv-dialog .fv-close').click();
+    const sourceLink=page.locator('#task a[data-scan-pdf]');assert.equal(await sourceLink.evaluate(a=>a.parentElement.classList.contains('ee-card-meta')),true);assert.equal(await page.locator('#task a[data-scan-pdf]').count(),1);assert.equal(await page.locator('#task .ee-condition a[data-scan-pdf]').count(),0);const pdfURL=await sourceLink.evaluate(a=>a.href.split('#')[0]),pdfResponse=await page.request.get(pdfURL);assert.equal(pdfResponse.ok(),true);assert.match(pdfResponse.headers()['content-type'],/application\/pdf/);assert.match((await pdfResponse.body()).subarray(0,5).toString(),/%PDF-/);await sourceLink.click();await page.locator('dialog.fv-dialog[open]').waitFor();assert.match(await page.locator('dialog.fv-dialog iframe').getAttribute('src'),/#page=10/);await page.locator('dialog.fv-dialog .fv-close').click();
     await page.locator('#tiles button[data-id="78"]').click();assert.match(await page.locator('#task .ee-card-meta').innerText(),/задача №9 · Разбор №9 · Шпаргалка · Методичка, с. 6–7/);assert.match(await page.locator('#task .ee-method-source').getAttribute('href'),/#page=6$/);assert.equal(await page.locator('#task .ee-condition .ee-method-source').count(),0);await page.setViewportSize({width:390,height:850});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
     await page.goto(base+'?ticket=80-77');await page.locator('#mcard-80').waitFor();assert.equal(await timer.textContent(),'Запустить таймер');assert.equal(await page.locator('#mcard-80 .ee-card-meta a[data-scan-pdf]').count(),1);assert.equal(await page.locator('#mcard-80 .ee-condition a[data-scan-pdf]').count(),0);assert.equal(await page.locator('#mcard-80 [data-ticket-check]').count(),0);await page.locator('#mcard-80 .ticket-answer').first().locator('summary').click();assert.equal((await history()).active.results['p:80'],undefined);assert.equal((await progress())['80'],'ok');await page.locator('#mcard-80 [data-ticket-grade="0"]').click();assert.equal((await history()).active.results['p:80'].grade,0);assert.equal((await progress())['80'],'bad');await page.locator('#mcard-77 .fields input').fill(String(3/7));await page.locator('#mcard-77 [data-ticket-check]').click();assert.equal((await progress())['77'],'ok');assert.equal(await page.locator('#finishMock').isEnabled(),true);
     await page.locator('[data-tab=examples]').click();assert.equal(await page.locator('#worked-list details[id^="examples-source-"]').count(),13);assert.match(await page.locator('#examples-thev>summary').innerText(),/№4 · Учебный разбор/);assert.ok(await page.evaluate(()=>Boolean(document.querySelector('#examples-thev').compareDocumentPosition(document.querySelector('#examples-source-83'))&Node.DOCUMENT_POSITION_FOLLOWING)));assert.ok(await page.evaluate(()=>Boolean(document.querySelector('#examples-source-84').compareDocumentPosition(document.querySelector('#examples-thev-19'))&Node.DOCUMENT_POSITION_FOLLOWING)));assert.equal(await page.locator('#examples-thev').count(),1);
@@ -250,6 +255,18 @@ const server = http.createServer((req,res)=>{
       assert.equal(await page.locator('#steps .ee-math').first().evaluate(n=>getComputedStyle(n).overflowX),'auto');
       if(process.env.EE_SCREENSHOT_DIR)await page.locator('#task .ee-condition').screenshot({path:process.env.EE_SCREENSHOT_DIR+'/ee-audit-'+width+'.png'});
     }
+    // Repeating a finished attempt through the shared session makes a fresh attempt,
+    // without modifying the original grade metadata or canonical marks.
+    await page.goto(base+'?ticket=N9');await page.locator('#mcard-78').waitFor();
+    await page.locator('#mcard-78 [data-ticket-grade="2"]').click();
+    const completedId=(await history()).active.id;await page.locator('#finishMock').click();
+    const completed=(await history()).completed.find(a=>a.id===completedId),canonical=await progress();
+    assert.ok(completed.finishedAt);assert.match(await page.locator('#ticket-status').innerText(),/Вариант завершён/);
+    if(!await page.locator('#ticket-history').evaluate(n=>n.open))await page.locator('#ticket-history>summary').click();
+    await page.locator('[data-ticket-repeat="'+completedId+'"]').click();const replay=(await history()).active;
+    assert.notEqual(replay.id,completedId);assert.deepEqual(replay.entries,completed.entries);assert.deepEqual(replay.results,{});
+    assert.deepEqual((await history()).completed.find(a=>a.id===completedId),completed);
+    assert.deepEqual(await progress(),canonical);assert.equal(await page.evaluate(()=>new URL(location.href).searchParams.get('ticket')),'N9');
     assert.deepEqual(errors,[]);console.log('Electrical: 96 cards, 20 sourced tasks, all original task conditions, all worked solutions, source links, manual systems and existing variant/progress/journal/timer verified in mobile+desktop Chromium.');
   } finally {if(browser)await browser.close();server.close();}
 })().catch(err=>{console.error(err);process.exit(1)});
