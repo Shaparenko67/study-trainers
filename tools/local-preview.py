@@ -57,6 +57,9 @@ def vendors():
     assert "shared/vendor/supabase-2.120.0/supabase.js" in result
     return result
 
+def public_asset(path):
+    return bool(path.split("/")[0] in PUBLIC and not path.startswith(("shared/vendor/","archive/files/")) and re.fullmatch(r"(?:[\w.-]+/)+[\w.-]+\.(?:js|css)",path))
+
 class Snapshot:
     def __init__(self,repo):
         self.repo=repo
@@ -93,7 +96,7 @@ class Snapshot:
             if rev!=self.revision:
                 # A page may finish loading after a parallel tab has refreshed origin/main.
                 # Serve the exact historical public asset, never a private or unrelated revision.
-                if not re.fullmatch(r"[a-f0-9]{40}",rev) or not re.fullmatch(r"shared/(?:[\w.-]+/)*[\w.-]+\.(?:js|css)",path):return None,self.revision
+                if not re.fullmatch(r"[a-f0-9]{40}",rev) or not public_asset(path):return None,self.revision
                 if rev not in self.pinned:
                     try:self.git("merge-base","--is-ancestor",rev,self.revision)
                     except (OSError,subprocess.SubprocessError):return None,self.revision
@@ -130,7 +133,7 @@ def pin_shared_assets(source,path,revision):
             parsed=urlsplit(html.unescape(value))
             if parsed.scheme or parsed.netloc or not parsed.path or parsed.path.startswith("/"):return m[0]
             target=posixpath.normpath(posixpath.join(posixpath.dirname(path),unquote(parsed.path)))
-            if not re.fullmatch(r"shared/(?:[\w.-]+/)*[\w.-]+\.(?:js|css)",target) or target.startswith("shared/vendor/"):return m[0]
+            if not public_asset(target):return m[0]
             voice=target=="shared/voice.js"
             params=[(k,v) for k,v in parse_qsl(parsed.query,keep_blank_values=True) if k!="rev"]
             params.append(("rev",revision))
@@ -146,7 +149,12 @@ def secure_trainer(source):
     policy="script-src 'self' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com 'nonce-"+nonce+"'; script-src-attr 'none'; object-src 'none'; base-uri 'self'; form-action 'self'"
     source=source.replace('media="print" onload="this.media=\"all\""','media="all"')
     source=source.replace("media=\"print\" onload=\"this.media='all'\"","media=\"all\"")
-    source=re.sub(r"<script(?=[\s>])(?![^>]*\bsrc=)",'<script nonce="'+nonce+'"',source)
+    # Add a nonce only to actual script opening tags, not snippets inside a script literal.
+    def nonce_script(match):
+        full=match[0];opening=full.split(">",1)[0]+">"
+        if re.search(r"\bsrc\s*=",opening,re.I):return full
+        return opening.replace("<script",'<script nonce="'+nonce+'"',1)+full[len(opening):]
+    source=re.sub(r"<script\b[^>]*>[\s\S]*?</script\s*>",nonce_script,source,flags=re.I)
     return re.sub(r"<head\b[^>]*>",lambda m:m[0]+'<meta http-equiv="Content-Security-Policy" content="'+policy+'">',source,count=1)
 
 class Handler(BaseHTTPRequestHandler):
@@ -185,7 +193,7 @@ class Handler(BaseHTTPRequestHandler):
                 data=self.server.vendor.get(path);rev=self.server.snapshot.state()["revision"]
             else:
                 supplied=dict(parse_qsl(urlsplit(self.path).query)).get("rev")
-                if supplied and not path.startswith("shared/"):supplied=None
+                if supplied and not public_asset(path):supplied=None
                 data,rev=self.server.snapshot.content(path,supplied)
             if data is None:return self.send_error(404)
             if path.endswith(".html") and path!="shared/editor.html":

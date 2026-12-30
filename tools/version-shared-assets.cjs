@@ -9,7 +9,8 @@ const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypt
 const posix=path.posix;
 const LEGACY_SESSION='2ed2eaedf9857ab08c8618990bd1ea23b190d1a0';
 const LEGACY_STABLE='93efdd22050757a11e135b93079a4b032a32d730';
-const eligible=p=>/^shared\/(?!vendor\/)(?:[\w.-]+\/)*[\w.-]+\.(?:js|css)$/.test(p)&&!/\.[0-9a-f]{12,64}\.(?:js|css)$/.test(p);
+const PUBLIC=['shared','matan','diffeq','mots','electrical','scilab','java','glossary','account','archive'];
+const eligible=p=>PUBLIC.includes(p.split('/')[0])&&!p.startsWith('shared/vendor/')&&!p.startsWith('archive/files/')&&/^(?:[\w.-]+\/)+[\w.-]+\.(?:js|css)$/.test(p)&&!/\.[0-9a-f]{12,64}\.(?:js|css)$/.test(p);
 const git=(...args)=>cp.execFileSync('git',args,{maxBuffer:24*1024*1024});
 const hash=data=>crypto.createHash('sha256').update(data).digest('hex');
 const fingerprint=(name,data,length=16)=>name.replace(/\.(js|css)$/,(_,ext)=>'.'+hash(data).slice(0,length)+'.'+ext);
@@ -37,7 +38,7 @@ function rewrite(html,filename,mapping){
    }));
 }
 function tree(revision){
- return git('ls-tree','-r','-z',revision,'--','shared').toString('utf8').split('\0').filter(Boolean).map(line=>{
+ return git('ls-tree','-r','-z',revision,'--',...PUBLIC).toString('utf8').split('\0').filter(Boolean).map(line=>{
    const m=line.match(/^\d+ blob ([0-9a-f]+)\t(.+)$/);return m&&eligible(m[2])?{oid:m[1],name:m[2]}:null;
  }).filter(Boolean);
 }

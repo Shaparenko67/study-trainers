@@ -4,7 +4,7 @@ test('asset filenames contain content digests; releases do not alias changed byt
  const name='shared/trainer-card.js',a=fingerprint(name,Buffer.from('old')),b=fingerprint(name,Buffer.from('new'));
  assert.match(a,/^shared\/trainer-card\.[0-9a-f]{16}\.js$/);
  assert.notEqual(a,b);assert.equal(a,fingerprint(name,Buffer.from('old')));
- assert.equal(eligible(a),false);assert.equal(eligible('shared/vendor/katex/katex.min.js'),false);
+ assert.equal(eligible(a),false);assert.equal(eligible('diffeq/grade-storage.js'),true);assert.equal(eligible('account/account.js'),true);assert.equal(eligible('archive/files/x.js'),false);assert.equal(eligible('shared/vendor/katex/katex.min.js'),false);
 });
 test('Pages rewriter fingerprints relative script and stylesheet URLs only',()=>{
  const mapping=new Map([['shared/card.js','shared/card.abcd.js'],['shared/theme.css','shared/theme.ef01.css']]);
