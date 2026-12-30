@@ -24,9 +24,7 @@ HISTORY = "trainer-ticket-history-v1:mots"
 JOURNAL = "trainers-journal-v1"
 
 
-class Handler(http.server.SimpleHTTPRequestHandler):
-    def log_message(self, *_):
-        pass
+from mots_browser_support import Handler, load_variant, require_katex
 
 
 def free_port():
@@ -36,6 +34,7 @@ def free_port():
 
 
 def run(size):
+    require_katex()
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Handler, directory=ROOT))
     threading.Thread(target=server.serve_forever, daemon=True).start()
     port = free_port()
@@ -76,9 +75,7 @@ def run(size):
                     raise AssertionError("waiting for "+expr)
 
                 def load(code):
-                    from urllib.parse import quote
-                    request("POST", endpoint+"/url", {"url":page+"?ticket="+quote(code)})
-                    wait("window.TrainerView?.ready && !document.getElementById('exam').hidden")
+                    load_variant(request, endpoint, page, js, code)
 
                 def history():
                     return js("return TrainerVariants.create({slug:'mots',resolveEntry:e=>e,codeFor:es=>es.map(e=>e.id).join('-')}).state", HISTORY)
