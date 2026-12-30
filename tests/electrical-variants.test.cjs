@@ -129,10 +129,20 @@ const server = http.createServer((req,res)=>{
       await page.setViewportSize({width,height:850});
       await page.evaluate(()=>{let p=JSON.parse(localStorage.getItem('ee-exam-trainer-v1')||'{}');p['19']='guided';localStorage.setItem('ee-exam-trainer-v1',JSON.stringify(p));localStorage.setItem('study-position-electrical-v1',JSON.stringify({tab:'practice',problem:19,filter:''}));localStorage.setItem('study-compact-view-electrical-v1','no');for(const k of Object.keys(localStorage))if(k==='trainer-ticket-history-v1:electrical'||k.startsWith('trainer-ticket-history-v1:electrical:'))localStorage.removeItem(k);window.history.replaceState(null,'',location.href)});
       await page.goto(base);await page.locator('#tiles button[data-id="19"]').first().waitFor();await page.locator('[data-tab=practice]').click();await page.locator('#tiles button[data-id="19"]').click();
-      assert.equal(await page.locator('#practice-undo').isVisible(),true);assert.equal(await page.locator('#task [data-manual-grade="1"]').getAttribute('aria-pressed'),'true');
+      // A reloaded page has no receipt: the saved grade stays and undo is not offered.
+      const undo=page.locator('#practice-undo'),manual=g=>page.locator('#task [data-manual-grade="'+g+'"]').click(),tileMark=()=>page.locator('#tiles button[data-id="19"]').getAttribute('data-progress-mark');
+      assert.equal(await undo.isVisible(),false);assert.equal(await page.locator('#task [data-manual-grade="1"]').getAttribute('aria-pressed'),'true');
       const journal=await page.evaluate(()=>localStorage.getItem('trainers-journal-v1'));
-      await page.locator('#practice-undo').click();assert.equal((await progress())['19'],undefined);
-      assert.equal(await page.locator('#tiles button[data-id="19"]').getAttribute('data-progress-mark'),'0');assert.equal(await page.locator('#practice-undo').isVisible(),false);
+      // Undo returns the previous grade once; the same grade pressed again is not a grade to return to.
+      await manual(2);assert.equal((await progress())['19'],'ok');await undo.click();assert.equal((await progress())['19'],'guided');assert.equal(await tileMark(),'2');assert.equal(await undo.isVisible(),false);
+      await manual(0);await manual(2);await undo.click();assert.equal((await progress())['19'],'bad');assert.equal(await tileMark(),'1');assert.equal(await undo.isVisible(),false);
+      await manual(1);await manual(1);await undo.click();assert.equal((await progress())['19'],'bad');
+      // A newer grade from another tab survives undo.
+      await manual(1);await page.evaluate(()=>{const p=JSON.parse(localStorage.getItem('ee-exam-trainer-v1'));p['19']='ok';p.__gradeEvents['19']={id:'other-tab',status:'ok'};localStorage.setItem('ee-exam-trainer-v1',JSON.stringify(p))});
+      await undo.click();assert.equal((await progress())['19'],'ok');assert.equal((await progress()).__gradeEvents['19'].id,'other-tab');assert.match(await page.locator('#feedback').textContent(),/уже изменилась/);assert.equal(await undo.isVisible(),false);
+      // Undoing the first ever grade leaves the card ungraded.
+      await page.evaluate(()=>{const p=JSON.parse(localStorage.getItem('ee-exam-trainer-v1'));delete p['19'];delete p.__gradeEvents['19'];localStorage.setItem('ee-exam-trainer-v1',JSON.stringify(p))});
+      await manual(1);assert.equal((await progress())['19'],'guided');await undo.click();assert.equal((await progress())['19'],undefined);assert.equal(await tileMark(),'0');assert.equal(await undo.isVisible(),false);
       await openFold(page.locator('#practice-solution'));assert.equal((await progress())['19'],undefined);
       await page.locator('#practice-reset-hints').click();assert.equal(await page.locator('#steps').isVisible(),false);
       await page.locator('#task [data-manual-grade="2"]').click();assert.equal((await progress())['19'],'ok');
@@ -185,10 +195,10 @@ const server = http.createServer((req,res)=>{
     }
     // Audit regressions: exact worked card exposure is persisted without a grade;
     // a different similar card remains independent. Explicit reset is reversible.
+    await page.evaluate(()=>{const p=JSON.parse(localStorage.getItem('ee-exam-trainer-v1'));delete p['77'];delete p.__gradeEvents?.['77'];localStorage.setItem('ee-exam-trainer-v1',JSON.stringify(p))});
     await page.goto(base);
     await page.locator('[data-tab=practice]').click();
     await page.locator('#tiles button[data-id="77"]').click();
-    if(await page.locator('#practice-undo').isVisible())await page.locator('#practice-undo').click();
     await page.locator('#task a[data-destination="examples"]').click();
     assert.equal(await page.locator('#worked-list .refcard').count(),24);
     assert.equal(await page.locator('#worked-count').textContent(),'24 примера по шагам');

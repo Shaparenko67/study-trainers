@@ -227,7 +227,9 @@ function wireRes(box,kind,id,after,attempt=null){
   box.refreshGrade=refresh;
   choices.forEach(b=>b.onclick=()=>{
     const grade=Number(b.dataset.assessmentGrade);cardGradeMessage(box,"");if(!refreshCanonical())return;
-    if(writeCanonical(kind,id,gradeValues[grade])){gradeWarning("");refresh();after()}
+    // The same grade again gets its own revision, so an undo elsewhere cannot remove it; undo here still returns the grade before it.
+    const kept=revision(kind,id),repeated=gradeOf(rawGrade(kind,id))===grade;
+    if(writeCanonical(kind,id,gradeValues[grade],repeated?{before:kept?.before??null,reversible:kept?.reversible!==false}:{})){gradeWarning("");refresh();after()}
   });
   undo.onclick=()=>{
     if(!refreshCanonical())return;

@@ -90,17 +90,53 @@ const server=http.createServer((req,res)=>{
     assert.equal(await s.locator('button').filter({hasText:/Показать (все )?шаги?|Открыть все подсказки|Скрыть все шаги/}).count(),0,name+' no step control');
 
   };
+  // One opening of an ordinary card keeps one attempt: another button replaces the grade, undo
+  // returns the grade from before the opening, and a newer attempt from another tab survives.
+  const attempts=(subject,id)=>p.evaluate(([subject,id])=>{
+    const j=k=>JSON.parse(localStorage.getItem(k)||'{}');
+    return (subject==='matan'?Object.values(j('matan-exam-trainer-2027-v1').study?.attempts||{}).filter(x=>x.key===id):Object.values(j('du-learning-v3').events||{}).filter(x=>x.kind==='attempt'&&x.id===id)).sort((a,b)=>a.time-b.time);
+  },[subject,id]);
+  const oneGrade=async(card,name,id,reopen,leaveAndReturn=async()=>{})=>{
+    const subject=name.split('-')[0],press=g=>card.locator('[data-assessment-grade="'+g+'"]').click(),undo=()=>card.getByRole('button',{name:'Отменить оценку',exact:true}).click();
+    const saved=async(expected,what)=>assert.deepEqual((await attempts(subject,id)).map(x=>[x.grade,x.hints]),expected,name+' '+what);
+    await reopen();await saved([],'starts ungraded');
+    await press(2);await saved([[2,0]],'first grade');assert.equal(await card.locator('[data-assessment-grade]:disabled').count(),0,name+' grades stay available');
+    await leaveAndReturn();await press(0);await saved([[0,0]],'another grade replaces the first');
+    assert.deepEqual(await card.locator('[data-assessment-grade][aria-pressed=true]').evaluateAll(nodes=>nodes.map(n=>n.dataset.assessmentGrade)),['0'],name+' shows the current grade');
+    const same=await attempts(subject,id);await press(0);assert.deepEqual(await attempts(subject,id),same,name+' same grade changes nothing');
+    await undo();await saved([],'undo returns the ungraded card');
+    await press(1);await reopen();await press(2);await saved([[1,0],[2,0]],'a new opening adds an attempt');
+    await press(0);await saved([[1,0],[0,0]],'only the attempt of this opening is replaced');
+    await undo();await saved([[1,0]],'undo returns the grade from before the opening');
+    await press(2);const last=(await attempts(subject,id)).at(-1);
+    await p.evaluate(([subject,id,last])=>{
+      const k=subject==='matan'?'matan-exam-trainer-2027-v1':'du-learning-v3',v=JSON.parse(localStorage.getItem(k)),key='other-tab '+id,entry={...last,time:last.time+1000,grade:0};
+      if(subject==='matan')v.study.attempts[key]=entry;else v.events[key]={...entry,key};localStorage.setItem(k,JSON.stringify(v));
+    },[subject,id,last]);
+    const newer=await attempts(subject,id);assert.equal(newer.length,3);
+    await press(1);assert.deepEqual(await attempts(subject,id),newer,name+' conflict keeps the newer attempt');
+    assert.match(await card.locator('.trainer-assessment-panel [role=status]').innerText(),/^Не удалось изменить оценку/,name+' conflict is reported');
+    await undo();assert.deepEqual(await attempts(subject,id),newer,name+' undo keeps the newer attempt');
+  };
   await go('matan/');
   await p.locator('[data-th="31"]').click();const mt=p.locator('#thcard');
   assert.equal(await fold(mt,'statement').evaluate(e=>e.open),false);assert.equal(await fold(mt,'proof').evaluate(e=>e.open),false);
   await shot(mt,'matan-theory');await open(fold(mt,'statement'));assert.equal(await fold(mt,'proof').evaluate(e=>e.open),false);
   await p.locator('[data-tab="practice"]').click();await p.locator('[data-p="A1"]').click();const mp=p.locator('#pcard');
   await compact(mp,'matan-practice');assert.ok(await mp.locator('.step').count()>1);assert.equal(await fold(mp,'solution').evaluate(e=>e.open),true);await shot(mp,'matan-breakdown');
+  await go('matan/');await p.locator('[data-tab="practice"]').click();
+  await oneGrade(mp,'matan-practice','p:A1:problem',()=>p.locator('[data-p="A1"]').click(),async()=>{await p.locator('[data-tab="theory"]').click();await p.locator('[data-th="1"]').click();await p.locator('[data-tab="practice"]').click()});
+  await p.locator('[data-tab="theory"]').click();
+  await oneGrade(mt,'matan-theory','th:31:proof',()=>p.locator('[data-th="31"]').click(),async()=>{await p.locator('[data-tab="practice"]').click();await p.locator('[data-p="A2"]').click();await p.locator('[data-tab="theory"]').click()});
   await go('matan/?ticket=I9-E8');await unifiedVariant('matan');await compact(p.locator('#tickets [data-ticket-card]').first(),'matan-variant');
   await go('diffeq/');await p.locator('[data-trainer-tab=theory]').click();await p.locator('#t3').click();const dt=p.locator('#prob3');
   assert.equal(await fold(dt,'statement').evaluate(e=>e.open),false);assert.equal(await fold(dt,'proof').evaluate(e=>e.open),false);
   await shot(dt,'diffeq-theory');await open(fold(dt,'statement'));assert.equal(await fold(dt,'proof').evaluate(e=>e.open),false);await shot(dt,'diffeq-theory-formulation');
   await p.locator('[data-trainer-tab=practice]').click();await p.locator('#t1').click();await compact(p.locator('#prob1'),'diffeq-practice');
+  await oneGrade(p.locator('#prob1'),'diffeq-practice','B2',()=>p.locator('#ladB [data-id="B2"]').click(),async()=>{await p.locator('#t2').click();await p.locator('#ladC .rung').first().click();await p.locator('#t1').click()});
+  await p.locator('[data-trainer-tab=theory]').click();
+  await oneGrade(dt,'diffeq-theory','К2',()=>p.locator('#tgrid [data-t="К2"]').click(),async()=>{await p.locator('[data-trainer-tab=practice]').click();await p.locator('#ladB .rung').first().click();await p.locator('[data-trainer-tab=theory]').click()});
+  await p.locator('#t5').click();await oneGrade(p.locator('#broadCard'),'diffeq-questions','Q2',async()=>{await p.locator('#broadSelect').selectOption('Q1');await p.locator('#broadSelect').selectOption('Q2')});
   await go('diffeq/?ticket=E3-F5-T:K7');await unifiedVariant('diffeq');await compact(p.locator('#tickets [data-ticket-entry]').first(),'diffeq-variant');
   await go('mots/');await p.locator('#tabs button').filter({hasText:'Задачи'}).click();await p.locator('#search').fill('40');const m=p.locator('#view article');await compact(m,'mots-practice');
   assert.equal(await fold(m,'hint').evaluate(e=>e.open),false);assert.ok(await fold(m,'solution').locator('.work').count()>0);await shot(m,'mots-breakdown');
@@ -114,6 +150,7 @@ const server=http.createServer((req,res)=>{
   await go('mots/?ticket=Z48');await unifiedVariant('mots');await compact(p.locator('#paper article').first(),'mots-variant');
   assert.match(await fold(p.locator('#paper article').first(),'answer').locator('.trainer-fold-body').textContent(),/глобальным минимумом/);
   await go('electrical/');await p.locator('#tiles button[data-id="19"]').click();const ep=p.locator('#task');await compact(ep,'electrical-practice');assert.ok(await ep.locator('#steps .step').count()>1);assert.equal(await ep.locator('.ee-card-meta a').filter({hasText:'Шпаргалка'}).count(),1);await shot(ep,'electrical-breakdown');await ep.locator('[data-manual-grade="1"]').click();assert.equal(await ep.locator('#practice-grade-status').textContent(),'Оценка: С подсказкой');assert.equal(await ep.locator('#feedback').textContent(),'');assert.equal(await ep.locator('#practice-undo').textContent(),'Отменить оценку');assert.ok(await ep.locator('#practice-rating #practice-grade-status').count());await ep.locator('#practice-undo').click();assert.equal(await ep.locator('#practice-grade-status').textContent(),'Не оценено');
+  await ep.locator('[data-manual-grade="1"]').click();await ep.locator('[data-manual-grade="2"]').click();await ep.locator('#practice-undo').click();assert.equal(await ep.locator('#practice-grade-status').textContent(),'Оценка: С подсказкой','electrical undo returns the previous grade');assert.equal(await ep.locator('#practice-undo').isVisible(),false);await p.evaluate(()=>localStorage.removeItem('ee-exam-trainer-v1'));
   await go('electrical/?ticket=N48');await unifiedVariant('electrical');await compact(p.locator('#mcard-19'),'electrical-variant');const ecard=p.locator('#mcard-19');await ecard.locator('[data-ticket-grade="1"]').click();assert.equal(await ecard.locator('.mfeedback').textContent(),'Оценка: С подсказкой');assert.equal(await ecard.locator('[data-ticket-undo]').textContent(),'Отменить оценку');assert.ok(await ecard.locator('.trainer-assessment-panel .mfeedback').count());await ecard.locator('[data-ticket-undo]').click();assert.equal(await ecard.locator('.mfeedback').textContent(),'Не оценено');
   await go('scilab/');await p.locator('#t2').click();await compact(p.locator('#tkcard'),'scilab-practice');
   await go('scilab/?ticket=B1-G2');await unifiedVariant('scilab');await compact(p.locator('#tt'),'scilab-variant');
