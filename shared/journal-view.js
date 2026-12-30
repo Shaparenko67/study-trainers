@@ -16,9 +16,9 @@ function journalEntries(entries,{mode="common",scope=""}={}){
  const a=buttons(mode,scope);
  return entries.map(n=>'<div class="trainer-entry u-entry entry"><small>'+esc(new Date(n.time).toLocaleDateString("ru-RU"))+' · '+(n.closed?"исправлена":"открыта")+'</small><p class="study-text">'+esc(n.text)+'</p><div class="trainer-actions controls">'+(!n.closed?'<button type="button" class="btn u-btn" '+a.close(n.key)+'>Исправил без подсказки</button>':'')+'<button type="button" class="btn u-btn" '+a.del(n.key)+'>Удалить</button></div></div>').join("")||'<p class="mode">Пока нет записей.</p>';
 }
-function journalMarkup(entries,{mode="common",scope="",draft=""}={}){
+function journalMarkup(entries,{mode="common",scope="",draft="",status=""}={}){
  const a=buttons(mode,scope),cls=mode==="scoped"?"study":mode==="enhanced"?"u-notes enhance":"";
- return '<section class="trainer-journal '+cls+'"><h4>Журнал ошибок · '+entries.filter(n=>!n.closed).length+' открытых</h4><label>Что именно не получилось?<textarea class="u-note-input" '+(mode==="scoped"?'data-note-draft="'+esc(scope)+'"':'')+' placeholder="Например: выбрал неверный метод, перепутал знак.">'+esc(draft)+'</textarea></label><div class="trainer-actions u-row controls"><button type="button" class="btn u-btn" '+a.save+'>Сохранить ошибку</button><small class="voice-status u-voice-status" role="status"></small></div><div class="u-note-list">'+journalEntries(entries,{mode,scope})+'</div></section>';
+ return '<section class="trainer-journal '+cls+'"><h4>Журнал ошибок · '+entries.filter(n=>!n.closed).length+' открытых</h4><label>Что именно не получилось?<textarea class="u-note-input" '+(mode==="scoped"?'data-note-draft="'+esc(scope)+'"':'')+' placeholder="Например: выбрал неверный метод, перепутал знак.">'+esc(draft)+'</textarea></label><div class="trainer-actions u-row controls"><button type="button" class="btn u-btn" '+a.save+'>Сохранить ошибку</button><small class="voice-status u-voice-status" role="status">'+esc(status)+'</small></div><div class="u-note-list">'+journalEntries(entries,{mode,scope})+'</div></section>';
 }
 const unsaved=new Map(); // scope → text the storage refused; it stays in the field when the journal is drawn again
 function mountJournal(host,scope,{store=storeAPI.create(),dictate=voiceAPI?.dictate}={}){
@@ -28,7 +28,9 @@ function mountJournal(host,scope,{store=storeAPI.create(),dictate=voiceAPI?.dict
  host.insertAdjacentHTML("beforeend",journalMarkup(list(state),{draft:unsaved.get(scope)??state.drafts[scope]??""}));
  const el=host.lastElementChild,t=el.querySelector("textarea"),status=el.querySelector(".voice-status");
  function edit(fn){try{return fn()}catch{status.textContent="Не удалось сохранить в браузере.";return null}}
- t.addEventListener("input",()=>{unsaved.set(scope,t.value);edit(()=>{store.draft(scope,t.value);unsaved.delete(scope)})});
+ const saveDraft=()=>{unsaved.set(scope,t.value);edit(()=>{store.draft(scope,t.value);unsaved.delete(scope)})};
+ if(unsaved.has(scope))saveDraft();
+ t.addEventListener("input",saveDraft);
  el.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b)return;const act=b.dataset.act;
  if(act==="voice-note"){dictate?.(t,b,status);return}
  if(act==="note-save"){const value=t.value.trim();if(!value)return;state=edit(()=>store.add(scope,value));if(state){unsaved.delete(scope);t.value=""}}

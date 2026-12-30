@@ -63,7 +63,8 @@ const REFUSED=/Не удалось сохранить/,DAMAGED=/Сохранён
   await p.locator('#pcard .compact-journal summary').click();await p.locator('#pcard .compact-journal textarea').fill('текст');await p.locator('#pcard [data-note-save]').click();
   assert.equal(await t.raw(KEY),broken);assert.equal(await p.locator('#pcard .compact-journal textarea').inputValue(),'текст');
   await p.locator('[data-tab="ref"]').click();await p.locator('#import').setInputFiles(file({th:{},p:{A2:'ok'},mode:{}}));await p.waitForFunction(()=>document.getElementById('storage-warning').hidden);
-  assert.deepEqual(JSON.parse(await t.raw(KEY)).p,{A2:'ok'});assert.deepEqual(await t.copies(KEY),[broken]);await t.close();
+  assert.deepEqual(JSON.parse(await t.raw(KEY)).p,{A2:'ok'});assert.deepEqual(await t.copies(KEY),[broken]);
+  assert.equal(JSON.parse(await t.raw(KEY)).study.drafts['note:p:A1'],'текст','набранный текст записан вместе с импортом');await t.close();
  }
  { // ДУ: заметка и импорт при отказе записи.
   const EKEY='du-learning-v3',KEY='du-exam-trainer-v1',t=await open('diffeq/'),p=t.p,notes=p.locator('#broadCard .u-notes'),field=notes.locator('textarea');
@@ -156,7 +157,21 @@ const REFUSED=/Не удалось сохранить/,DAMAGED=/Сохранён
   const other=await t.context.newPage();await other.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
   await other.goto(p.url(),{waitUntil:'domcontentloaded'});const theirs=other.locator('#mcard-1 .fields input');await theirs.first().waitFor();
   await fields.nth(1).fill('2');await fields.nth(1).press('Tab');await theirs.nth(2).fill('3');await theirs.nth(2).press('Tab');
-  assert.deepEqual((await inputs(other)).slice(0,3),['8.5','2','3']);await t.close();
+  assert.deepEqual((await inputs(other)).slice(0,3),['8.5','2','3']);
+  // An answer refused in one variant is still in its field after another variant was open.
+  await p.evaluate(()=>{window.full=true});await fields.nth(3).fill('4');await fields.nth(3).press('Tab');
+  await p.locator('#closeMock').click();await p.locator('#ticket-history-summary').evaluate(n=>{n.closest('details').open=true});await p.locator('[data-ticket-resume]').first().click();
+  assert.equal(await fields.nth(3).inputValue(),'4');await p.evaluate(()=>{window.full=false});await p.locator('#ticket-history-summary').click();assert.equal((await inputs(p))[3],'4');
+  // Deleted in the other tab: the page says so by closing the variant, not by ignoring what is typed.
+  other.on('dialog',d=>d.accept());await other.locator('#ticket-history-summary').evaluate(n=>{n.closest('details').open=true});await other.locator('[data-ticket-delete]').first().click();
+  await fields.nth(0).fill('9');await fields.nth(0).press('Tab');await p.waitForFunction(()=>!document.querySelector('#mcard-1'));await t.close();
+ }
+ { // Электротехника: вариант, который не удалось записать, не пропадает от ввода и записывается целиком, когда место появилось.
+  const t=await open('electrical/'),p=t.p;await p.evaluate(()=>{const write=Storage.prototype.setItem;window.full=true;Storage.prototype.setItem=function(k,v){if(window.full)throw new DOMException('full','QuotaExceededError');return write.call(this,k,v)}});
+  await p.locator('.tab[data-tab="mock"]').click();await p.locator('#ticket-code-disclosure').evaluate(n=>{n.open=true});await p.locator('#ticket-code').fill('1');await p.locator('#ticket-code').press('Enter');
+  const fields=p.locator('#mcard-1 .fields input');await fields.first().waitFor();await fields.nth(0).fill('8.5');await fields.nth(0).press('Tab');await fields.nth(1).fill('2');await fields.nth(1).press('Tab');
+  assert.equal(await fields.nth(0).inputValue(),'8.5');await p.evaluate(()=>{window.full=false});await fields.nth(2).fill('3');await fields.nth(2).press('Tab');
+  assert.deepEqual(await p.evaluate(()=>TrainerVariants.create({slug:'electrical',resolveEntry:()=>true,codeFor:es=>es.map(e=>e.id).join('-')}).state.active.inputs['1'].slice(0,3)),['8.5','2','3']);await t.close();
  }
  { // Электротехника: повреждённый прогресс виден сразу, а сброс оставляет его копию.
   const KEY='ee-exam-trainer-v1';
@@ -172,5 +187,15 @@ const REFUSED=/Не удалось сохранить/,DAMAGED=/Сохранён
   await p.addInitScript(()=>localStorage.setItem('matan-exam-trainer-2027-v1','{"p":[]}'));await p.goto(origin+'account/',{waitUntil:'domcontentloaded'});
   await p.waitForFunction(()=>!document.getElementById('login').disabled);assert.match(await p.locator('#summary').innerText(),/Не удалось прочитать.*Математический анализ/);await context.close();
  }
- console.log('Refused saves and damaged records: matan, diffeq, java, electrical');
+ { // Синхронизация: повреждённая копия в облаке не заменяет исправную запись в браузере.
+  const KEY='matan-exam-trainer-2027-v1',good='{"p":{"A1":"ok"}}',context=await b.newContext(),p=await context.newPage();
+  await p.route('**/*',r=>{const url=new URL(r.request().url());if(url.pathname.endsWith('/trainer_progress'))return r.fulfill({headers:{'access-control-allow-origin':'*'},contentType:'application/json',body:JSON.stringify([{revision:1,payload:{[KEY]:{p:{A1:'ok'},study:{attempts:[]}}}}])});return url.hostname==='127.0.0.1'?r.continue():r.abort()});
+  await p.addInitScript(({KEY,good})=>{
+   const owner='https://cdrlnohkndbhzfhkwikz.supabase.co:u1';localStorage.setItem(KEY,good);localStorage.setItem('trainers-cloud-browser-owner-v1',owner);localStorage.setItem('trainers-cloud-base-v1:'+owner,JSON.stringify({[KEY]:JSON.parse(good)}));
+   window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:{user:{id:'u1'},access_token:'t'}}})}})};
+  },{KEY,good});
+  await p.goto(origin+'matan/',{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>/Не удалось прочитать.*Математический анализ/.test(document.querySelector('.trainer-sync-status')?.innerText));
+  assert.equal(await p.evaluate(k=>localStorage.getItem(k),KEY),good);await context.close();
+ }
+ console.log('Refused saves and damaged records: matan, diffeq, java, electrical, sync');
 }finally{await b?.close();server.close()}})().catch(e=>{console.error(e);process.exitCode=1});

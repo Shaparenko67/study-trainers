@@ -771,19 +771,21 @@ function saveTicketHistory(){
 // Every save is a permanent operation of the shared history, so a typed answer is
 // stored when the field is left. Click and popstate come before handlers that reread the history.
 // Only the edited fields are written over the stored card: another tab may have filled the others.
-let pendingInputs=null; // {attempt,cards:{id:{size,edits:{index:value}}}}, kept until the history accepts it
-function applyTicketInputs({attempt,cards}){
- for(const [id,{size,edits}] of Object.entries(cards)){const old=attempt.inputs?.[id];(attempt.inputs??={})[id]=Array.from({length:size},(_,i)=>edits[i]??old?.[i]??'')}
+const pendingInputs=new Map(); // attempt id → {card id:{size,edits:{index:value}}}, kept until the history accepts it
+function applyTicketInputs(attempt){
+ for(const [id,{size,edits}] of Object.entries(pendingInputs.get(attempt.id)??{})){const old=attempt.inputs?.[id];(attempt.inputs??={})[id]=Array.from({length:size},(_,i)=>edits[i]??old?.[i]??'')}
 }
 function editTicketInput(attempt,id,size,index,value){
- if(pendingInputs?.attempt!==attempt)pendingInputs={attempt,cards:{}};
- (pendingInputs.cards[id]??={size,edits:{}}).edits[index]=value;applyTicketInputs(pendingInputs);
+ const cards=pendingInputs.get(attempt.id)??{};pendingInputs.set(attempt.id,cards);
+ (cards[id]??={size,edits:{}}).edits[index]=value;applyTicketInputs(attempt);
 }
 function flushTicketInputs(){
- const pending=pendingInputs;if(!pending)return;
- ticketStore.reload();
- if(pending.attempt.finishedAt||ticketStore.view!==pending.attempt){pendingInputs=null;return}
- applyTicketInputs(pending);if(saveTicketHistory())pendingInputs=null;
+ if(!pendingInputs.size)return;
+ // After a refusal memory is ahead of the stored history, so rereading would lose it.
+ const shown=ticketStore.view;if(ticketStore.storageAvailable)ticketStore.reload();
+ for(const id of pendingInputs.keys()){const attempt=ticketStore.find(id);if(attempt&&!attempt.finishedAt)applyTicketInputs(attempt);else pendingInputs.delete(id)}
+ if(shown&&!ticketStore.view)clearTicketView();
+ if(pendingInputs.size&&saveTicketHistory())pendingInputs.clear();
 }
 for(const [target,types] of [[document,['change','click','visibilitychange']],[window,['pagehide','popstate']]])for(const type of types)target.addEventListener(type,flushTicketInputs,true);
 function ticketError(message){const el=$('#ticket-code-error');el.textContent=message;el.hidden=!message;$('#ticket-code').setAttribute('aria-invalid',String(!!message));if(message)$('#ticket-code-disclosure').open=true}
@@ -875,7 +877,7 @@ function renderTicket(a){
  $('#ticket-code').value=visibleTicketCode(a);ticketError('');$('#minutes').value=String(a.durationMinutes||60);$('#clock').textContent='';
  const finished=!!a.finishedAt;
  TrainerCard.begin($('#mockbody'),a.id);$('#mockbody').innerHTML=a.entries.map((e,i)=>{const t=taskById(e.id);return `<article class="ticket-card" id="mcard-${t.id}" data-trainer-fold-scope="${t.id}">${taskMeta(t,`${i+1} из ${a.entries.length}`)}${question(t,'m')}<div class="controls">${t.answers.length?`<button type="button" class="btn primary" data-ticket-check ${finished?'disabled':''}>Проверить</button>`:''}</div>${TrainerCard.fold('answer',answer(t),{className:'ticket-answer',controls:copyButton('answer')})}${TrainerCard.fold('solution','<div class="ticket-hints">'+t.steps.map((_,j)=>`<div class="step">${worked(t,j)}</div>`).join('')+'</div>',{className:'ticket-answer',controls:copyButton('solution')})}${TrainerAssessment.panel({heading:'Самооценка',actionsClass:'controls',attrs:'aria-label="Самооценка"',actionsHTML:TrainerAssessment.buttons(g=>({className:'btn',attrs:{'data-ticket-grade':g},pressed:false,disabled:finished}))+'<button type="button" class="btn" data-ticket-undo hidden>'+TrainerAssessment.undoLabel+'</button><button type="button" class="btn" data-ticket-reset-hints hidden>Сбросить просмотр подсказок</button>',statusHTML:'<p class="mfeedback grade-status" role="status"></p>'})}${TrainerJournal.fold('',{className:'ticket-journal',scope:'electrical:variant:'+t.id})}</article>`}).join('');
- TrainerCard.end($('#mockbody'));formatElectricalProse($('#mockbody'));a.inputs=a.inputs||{};a.revealed=a.revealed||{};a.hintLevels=a.hintLevels||{};
+ TrainerCard.end($('#mockbody'));formatElectricalProse($('#mockbody'));a.inputs=a.inputs||{};if(!finished)applyTicketInputs(a);a.revealed=a.revealed||{};a.hintLevels=a.hintLevels||{};
  for(const e of a.entries){const t=taskById(e.id),id=String(t.id),card=$('#mcard-'+id),fields=[...card.querySelectorAll('.fields input')];
   fields.forEach((f,i)=>{if(typeof a.inputs[id]?.[i]==='string')f.value=a.inputs[id][i];f.disabled=finished;f.addEventListener('input',()=>{if(!a.finishedAt&&ticketStore.view===a)editTicketInput(a,id,fields.length,i,f.value)})});
   if(fields.length&&a.results[ticketEntryKey(id)]&&fields.every(f=>f.value.trim()))grade(t,'m');

@@ -19,14 +19,15 @@ const ITEM_BASE = new Map();
 const KEYS=["trainers-journal-v1","du-exam-trainer-v1","euler-ladder-v2","du-learning-v3","du-theory-v1","matan-exam-trainer-2027-v1","ee-exam-trainer-v1","scilab-exam-trainer-v1","asds-credit-2026-v1","asds-credit-2026-quiz-v2"];
 const labels={"trainers-journal-v1":"Журналы ошибок: электротехника, Scilab и АиСД","du-exam-trainer-v1":"ДУ: отметки","euler-ladder-v2":"ДУ: старые отметки","du-learning-v3":"ДУ: попытки, ошибки и настройки","du-theory-v1":"ДУ: теория","matan-exam-trainer-2027-v1":"Математический анализ","ee-exam-trainer-v1":"Электротехника","scilab-exam-trainer-v1":"Scilab","asds-credit-2026-v1":"АиСД: устный ответ","asds-credit-2026-quiz-v2":"АиСД: квиз"};
 // A damaged record is not sent over a good cloud copy. An array in these fields silently loses its named keys in JSON.
-const FIELDS={"trainers-journal-v1":["notes","drafts"],"matan-exam-trainer-2027-v1":["th","p","mode","study"],"du-learning-v3":["events","settings"],"ee-exam-trainer-v1":["__gradeEvents"]};
+const FIELDS={"trainers-journal-v1":["notes","drafts"],"matan-exam-trainer-2027-v1":["th","p","mode","study","study.attempts","study.notes","study.drafts","study.settings"],"du-learning-v3":["events","settings"],"ee-exam-trainer-v1":["__gradeEvents"]};
 class SyncDamaged extends Error{constructor(k){super("Не удалось прочитать сохранённые данные «"+(labels[k]||k)+"». Синхронизация остановлена.")}}
+const undamaged=progress=>{for(const [k,v] of Object.entries(progress))if(k.startsWith("du-draft-")?typeof v!=="string":!plain(v)||(FIELDS[k]||[]).some(path=>{const field=path.split(".").reduce((o,name)=>o?.[name],v);return field!=null&&!plain(field)}))throw new SyncDamaged(k);return progress};
 const read=(store,k,fallback)=>{try{return JSON.parse(store.getItem(k))??fallback}catch{return fallback}};
 const allowed=k=>KEYS.includes(k)||/^du-draft-[\wа-яёА-ЯЁ.:_-]+$/u.test(k);
 const plain=v=>v!==null&&typeof v==="object"&&!Array.isArray(v);
 const clean=(v)=>{if(Array.isArray(v))return v.map(clean);if(plain(v)){const out=Object.create(null);for(const [k,x] of Object.entries(v))if(!["__proto__","constructor","prototype"].includes(k))out[k]=clean(x);return out}return v};
 const cleanSnapshot=v=>{if(!plain(v))throw Error("Некорректный формат прогресса.");const out=Object.create(null);for(const [k,x] of Object.entries(v))if(allowed(k)){if(k.startsWith("du-draft-")?typeof x!=="string":!plain(x))throw Error("Некорректные данные: "+k);out[k]=clean(x)}return out};
-const snapshot=()=>{const out=Object.create(null);for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!allowed(k))continue;const raw=localStorage.getItem(k);try{out[k]=JSON.parse(raw)}catch{throw new SyncDamaged(k)}if((FIELDS[k]||[]).some(field=>out[k]?.[field]!=null&&!plain(out[k][field])))throw new SyncDamaged(k)}return cleanSnapshot(out)};
+const snapshot=()=>{const out=Object.create(null);for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!allowed(k))continue;const raw=localStorage.getItem(k);try{out[k]=JSON.parse(raw)}catch{throw new SyncDamaged(k)}}return cleanSnapshot(undamaged(out))};
 const canonical=x=>x===undefined?"undefined":Array.isArray(x)?"["+x.map(canonical).join(",")+"]":plain(x)?"{"+Object.keys(x).sort().map(k=>JSON.stringify(k)+":"+canonical(x[k])).join(",")+"}":JSON.stringify(x);
 const same=(a,b)=>canonical(a)===canonical(b);
 function merge(base,local,remote,path,resolve){
@@ -149,6 +150,8 @@ async function synchronize({ settings = config, session, requireOwner, manual })
      if (!manual) throw new SyncConflict("На устройствах есть разные версии прогресса.");
      return resolveConflict(path, current, other);
    }));
+
+   undamaged(combined); // a damaged cloud copy does not replace a good local one either
 
    if (!same(local, snapshot())) throw new SyncRetry("Локальный прогресс изменился.");
    if (requireOwner) {
@@ -323,7 +326,8 @@ function combine(key, value) {
  const base = ITEM_BASE.get(key) ?? null;
  if (!allowed(key) || !ITEM_BASE.has(key) || current === base) return value;
  const parse = raw => raw === null ? undefined : JSON.parse(raw);
- return JSON.stringify(merge(parse(base), parse(value), parse(current), [key], resolveConflict));
+ let before;try{before=parse(base)}catch{} // the page was opened on a damaged record that another tab has replaced since
+ return JSON.stringify(merge(before, parse(value), parse(current), [key], resolveConflict));
 }
 
 // Call after the record is stored: the caller's in-memory object still holds its own version.
