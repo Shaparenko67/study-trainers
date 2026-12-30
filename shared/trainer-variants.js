@@ -395,14 +395,15 @@
       c=get(close),f=get(complete),b=get(bottomComplete),rp=get(repeat),st=get(status);
     function wire(el,label,fn){if(!el)return;el.textContent=label;if(fn)el.onclick=e=>{e.preventDefault();fn(e)}}
     wire(r,labels.random,onRandom);wire(submit,labels.open);wire(get(codeSummary),labels.codeDisclosure);
-    wire(c,labels.close,onClose);wire(f,labels.complete,onComplete);wire(b,labels.complete,onComplete);wire(rp,labels.repeat,onRepeat);
+    wire(c,labels.close,onClose);wire(f,labels.complete,onComplete);if(b&&!f)wire(b,labels.complete,onComplete);else if(b)b.hidden=true;wire(rp,labels.repeat,onRepeat);
     if(hs){const counter=get(historyCounter);hs.replaceChildren(hs.ownerDocument.createTextNode(labels.history+' '));if(counter)hs.append(counter)}
     if(form&&onCode)form.onsubmit=e=>{e.preventDefault();onCode(input?.value||'')};
     function render(a=store?.view){
       if(store&&historyHost)store.renderHistory({host:historyHost,counter:historyCounter,...historyOptions});
       const n=a&&store?store.count(a):0,total=a?.entries.length||0;
       if(st){st.hidden=!a;st.textContent=a?(a.finishedAt?'Вариант завершён · '+(store?.summary(a)||''):'Оценено '+n+' из '+total):''}
-      for(const el of [f,b])if(el){el.hidden=!a||!!a.finishedAt;el.disabled=!a||!!a.finishedAt||n!==total}
+      for(const el of [f,f?null:b])if(el){el.hidden=!a||!!a.finishedAt;el.disabled=!a||!!a.finishedAt||n!==total}
+      if(f&&b)b.hidden=true;
       if(c)c.hidden=!a;if(rp)rp.hidden=!a?.finishedAt;
     }
     return {render};

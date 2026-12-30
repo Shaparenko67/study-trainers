@@ -1,0 +1,10 @@
+details.trainer-journal-panel{
+  border:1px solid var(--line);background:var(--panel);margin:10px 0;padding:0;min-width:0;
+}
+details.trainer-journal-panel>summary{
+  cursor:pointer;min-height:44px;padding:10px 12px;font:650 .94rem/1.4 system-ui,sans-serif;color:var(--ink);
+}
+details.trainer-journal-panel>summary [data-journal-count]{color:var(--soft);font-weight:500;}
+details.trainer-journal-panel>.trainer-journal{margin:0;padding:0 12px 12px;border:0}
+details.trainer-journal-panel .trainer-journal h4{display:none}
+details.trainer-journal-panel:not([open])>.trainer-journal{display:none!important}

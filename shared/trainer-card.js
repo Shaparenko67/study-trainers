@@ -58,7 +58,7 @@
     let revealed=Boolean(seen)||folds.some(d=>d.open);
     const refresh=()=>{if(resetButton)resetButton.hidden=!revealed;onChange(revealed)};
     const expose=()=>{if(!revealed){revealed=true;refresh()}};
-    for(const fold of folds){fold.addEventListener('toggle',()=>{if(fold.isConnected&&fold.open)expose()});fold.addEventListener('click',e=>{if(e.target.closest?.('[data-ee-copy],.theorem-copy'))expose()},true)}
+    for(const fold of folds){fold.addEventListener('trainer-copy',expose);fold.addEventListener('toggle',()=>{if(fold.isConnected&&fold.open)expose()});fold.addEventListener('click',e=>{if(e.target.closest?.('[data-ee-copy],.theorem-copy'))expose()},true)}
     const reset=()=>{for(const fold of folds)fold.open=false;revealed=false;refresh()};
     if(resetButton)resetButton.onclick=reset;
     if(resetButton)resetButton.hidden=!revealed;if(revealed&&!seen)refresh();

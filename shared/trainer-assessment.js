@@ -6,7 +6,11 @@
 })(typeof window==='object'?window:null,function(){
   'use strict';
   const undoLabel='Отменить оценку';
-  const labels=Object.freeze(['Повторить','С подсказкой или разбором','Самостоятельно']);
+  const GRADES=Object.freeze({REPEAT:0,HELP:1,INDEPENDENT:2});
+  const labels=Object.freeze(['Повторить','С подсказкой','Самостоятельно']);
+  function normalize(value){return typeof value==='number'&&Number.isInteger(value)&&value>=0&&value<=2?value:null}
+  function label(value){const grade=normalize(value);return grade===null?'':labels[grade]}
+  function canMarkIndependent({helpSeen=false,completedBeforeReveal=false}={}){return !helpSeen||completedBeforeReveal}
   const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   // Subject data-* actions retain their original semantics and values.
   function button(grade,{className='',attrs={},pressed,disabled=false}={}){
@@ -18,9 +22,12 @@
     return '<button type="button" class="trainer-assessment-button'+(className?' '+escape(className):'')+'"'+data+' data-assessment-grade="'+grade+'"'+(pressed===undefined?'':' aria-pressed="'+Boolean(pressed)+'"')+(disabled?' disabled':'')+'>'+labels[grade]+'</button>';
   }
   function buttons(options=()=>({}),grades=[0,1,2]){return grades.map(grade=>button(grade,options(grade))).join('')}
+  function panel({heading='Самооценка',actionsHTML='',statusHTML='',actionsClass='',className='',attrs=''}={}){
+    return '<div class="trainer-assessment-panel '+escape(className)+'"'+(attrs?' '+attrs:'')+'><b>'+escape(heading)+'</b><div class="trainer-assessment-actions '+escape(actionsClass)+'">'+actionsHTML+'</div>'+statusHTML+'</div>';
+  }
   function node(grade,options,doc=document){
     const t=doc.createElement('template');t.innerHTML=button(grade,options);return t.content.firstElementChild;
   }
   function setLabel(el,grade){if(!labels[grade])throw TypeError('Unknown assessment grade');el.textContent=labels[grade];el.dataset.assessmentGrade=String(grade)}
-  return Object.freeze({labels,undoLabel,button,buttons,node,setLabel});
+  return Object.freeze({GRADES,labels,undoLabel,normalize,label,canMarkIndependent,panel,button,buttons,node,setLabel});
 });

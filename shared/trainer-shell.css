@@ -1,0 +1,32 @@
+/* Native tab buttons, shared responsive grid and common variant lifecycle layout. */
+nav.trainer-shell-tabs,div.trainer-shell-tabs{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(126px,100%),1fr));
+  gap:4px;align-items:stretch;width:100%;margin:12px 0;padding:0;
+}
+.trainer-shell-tabs>.trainer-shell-tab{
+  display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;
+  min-height:44px;width:100%;max-width:none;min-width:0;padding:7px 8px;
+  font:650 .94rem/1.3 system-ui,sans-serif;text-align:center;white-space:normal;
+  overflow-wrap:anywhere;border:1px solid var(--line);border-radius:0;color:var(--ink);background:var(--panel);
+}
+.trainer-shell-tab>small{font:400 .76rem/1.2 system-ui,sans-serif;opacity:.85}
+.trainer-shell-tabs>.trainer-shell-tab:is([aria-selected=true],[aria-pressed=true],.active){
+  color:var(--inv);background:var(--ink);border-color:var(--ink);
+}
+.trainer-shell-tabs>.trainer-shell-tab:focus-visible{outline:2px solid currentColor;outline-offset:-3px}
+.trainer-variant-header{width:100%;max-width:none;min-width:0;margin:0 0 16px}
+.trainer-variant-header :is(.trainer-variant-settings,.trainer-variant-actions,.trainer-variant-code-form){
+  display:flex;flex-wrap:wrap;justify-content:flex-start;align-items:center;gap:8px;margin:6px 0;
+}
+.trainer-variant-header :is(button,input,select){min-height:44px;min-width:0;max-width:100%;font:inherit}
+.trainer-variant-header .trainer-variant-code-form input{flex:1 1 11em;width:100%}
+.trainer-variant-header>.trainer-variant-disclosure{
+  margin:7px 0;border:1px solid var(--line);background:var(--panel);padding:0;
+}
+.trainer-variant-disclosure>summary{cursor:pointer;font:650 .94rem/1.4 system-ui,sans-serif;padding:10px 12px;color:var(--ink);min-height:42px}
+.trainer-variant-disclosure>:not(summary){margin:0 12px 10px}
+.trainer-variant-header .trainer-variant-current{display:block;margin:10px 0;min-width:0}
+.trainer-variant-header .trainer-variant-current[hidden],.trainer-variant-header [hidden]{display:none!important}
+.trainer-variant-status{font-size:.92rem;color:var(--soft);margin:4px 0}
+.trainer-variant-help,.trainer-variant-empty{font-size:.9rem;color:var(--soft);overflow-wrap:anywhere}
+@media(max-width:520px){nav.trainer-shell-tabs,div.trainer-shell-tabs{grid-template-columns:repeat(auto-fit,minmax(104px,1fr))}}

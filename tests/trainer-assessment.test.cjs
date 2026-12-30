@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const assessment=require('../shared/trainer-assessment.js'),variants=require('../shared/trainer-variants.js');
 test('one immutable label source for regular cards and variants',()=>{
  assert.equal(assessment.undoLabel,'Отменить оценку');
- assert.deepEqual(assessment.labels,['Повторить','С подсказкой или разбором','Самостоятельно']);
+ assert.deepEqual(assessment.labels,['Повторить','С подсказкой','Самостоятельно']);
  assert.equal(variants.labels.grades,assessment.labels);assert.ok(Object.isFrozen(assessment.labels));
 });
 test('buttons retain subject action, grade state, disabled state and data escaping',()=>{
@@ -11,7 +11,7 @@ test('buttons retain subject action, grade state, disabled state and data escapi
  assert.match(html,/class="trainer-assessment-button u-btn"/);
  assert.match(html,/data-act="ticket-grade"/);assert.match(html,/data-id="a&quot;b"/);
  assert.match(html,/data-assessment-grade="1" aria-pressed="true" disabled/);
- assert.match(html,/>С подсказкой или разбором<\/button>/);
+ assert.match(html,/>С подсказкой<\/button>/);
  assert.throws(()=>assessment.button(5),/Unknown/);
  assert.throws(()=>assessment.button(1,{attrs:{onclick:'oops'}}),/Invalid/);
 });
