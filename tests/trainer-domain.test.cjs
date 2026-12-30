@@ -45,3 +45,45 @@ test('grade store variant compensation uses established transaction',()=>{
   assert.equal(Grades.commitVariant(store,{applyCanonical:()=>g.commit('N1',2),rollbackCanonical:g.rollback,change:()=>false}),false);assert.equal(map.has('N1'),false);
   assert.equal(Grades.commitVariant(store,{applyCanonical:()=>g.commit('N1',2),rollbackCanonical:g.rollback,change:a=>{a.results['p:N1']={grade:2}}}),true);assert.equal(map.get('N1'),2);
 });
+
+const LinearPlot=require('../shared/trainer-linear-plot.js');
+test('linear plot solves bounded LP vertices and optimum from numeric inputs',()=>{
+  const constraints=[[-1,0,0],[1,0,3],[0,-1,0],[0,1,3],[1,1,4]];
+  const options={constraints,objective:[3,2]};
+  const result=LinearPlot.solve(options);
+  assert.deepEqual(result.vertices.map(p=>p.map(x=>Math.round(x))),[[0,0],[3,0],[3,1],[1,3],[0,3]]);
+  assert.equal(result.optimum,11);
+  assert.deepEqual(result.optimal.map(p=>p.map(x=>Math.round(x))),[[3,1]]);
+  assert.equal(LinearPlot.solve({...options,sense:'min'}).optimum,0);
+  assert.equal(LinearPlot.solve({...options,objective:[1,1]}).optimal.length,2);
+  assert.equal(LinearPlot.solve({...options,constraints:constraints.slice(0,3)}),null);
+  assert.equal(LinearPlot.render({...options,objective:['<script>',2]}),'');
+  const svg=LinearPlot.render(options);
+  assert.match(svg,/viewBox="0 0 420 310"/);
+  assert.match(svg,/stroke-dasharray="6 4"/);
+  assert.match(svg,/F = 11/);
+  assert.match(svg,/max-width:100%/);
+  assert.doesNotMatch(svg,/<script|NaN|Infinity|onload=/);
+});
+
+test('linear plot follows the current bank condition and fails closed on unsupported input',()=>{
+  const condition=['Реши задачу линейного программирования графически: найди максимум целевой функции.','$F=3x+2y\\to\\max$','$x+y\\le4,\\qquad0\\le x\\le3,\\qquad0\\le y\\le3$'];
+  const options=LinearPlot.parseCondition(condition);
+  assert.equal(LinearPlot.solve(options).optimum,11);
+  const changed=LinearPlot.parseCondition([condition[0],'$F=x+4y\\to\\max$',condition[2].replace('y\\le3','y\\le2')]);
+  assert.equal(LinearPlot.solve(changed).optimum,10);
+  assert.deepEqual(LinearPlot.solve(changed).optimal,[[2,2]]);
+  assert.notEqual(LinearPlot.render(options),LinearPlot.render(changed));
+  assert.equal(LinearPlot.parseCondition([condition[0]+'; дополнительно x≤1',condition[1],condition[2]]),null);
+  assert.equal(LinearPlot.parseCondition(['Реши задачу; дополнительно x≤1',condition[1],condition[2]]),null);
+  assert.equal(LinearPlot.parseCondition([condition[0],'$F=1 2x+2y\\to\\max$',condition[2]]),null);
+  assert.equal(LinearPlot.parseCondition([condition[0],'$F=1\\quad2x+2y\\to\\max$',condition[2]]),null);
+  assert.equal(LinearPlot.parseCondition([condition[0],condition[1].replace('\\max','\\min'),condition[2]]),null);
+  assert.equal(LinearPlot.parseCondition([condition[0].replace('максимум','минимум'),condition[1],condition[2]]),null);
+  const minimum=LinearPlot.parseCondition([condition[0].replace('максимум','минимум'),condition[1].replace('\\max','\\min'),condition[2]]);
+  assert.equal(LinearPlot.solve(minimum).optimum,0);
+  assert.match(LinearPlot.render(changed),/F = 10/);
+  assert.equal(LinearPlot.parseCondition([...condition,'$x^2\\le4$']),null);
+  assert.equal(LinearPlot.parseCondition([condition[0],'$F=x y\\to\\max$',condition[2]]),null);
+  assert.equal(LinearPlot.parseCondition([condition[0],condition[1],'$x+y\\le4,0\\le x\\le3,unsupported$']),null);
+});

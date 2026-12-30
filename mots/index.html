@@ -112,6 +112,7 @@ article code{white-space:pre-wrap;display:block}
 </details></footer></main>
 <script src="../shared/vendor/katex-0.16.9/katex.min.js"></script>
 <script src="../shared/sync.js?v=6"></script><script src="../shared/voice.js?v=1"></script><script src="../shared/journal-store.js?v=1"></script><script src="../shared/journal-view.js?v=2"></script><script src="../shared/source-archive.js?v=2" data-mount-trainer></script><script src="../shared/study.js?v=8"></script><script src="../shared/trainer-journal.js?v=3"></script><script src="../shared/trainer-variants.js?v=9"></script><script src="../shared/trainer-session.js?v=1"></script><script src="../shared/trainer-grade-store.js?v=1"></script><script src="../shared/trainer-shell.js?v=3"></script><script type="module" src="../shared/proof-notes.js?v=10"></script>
+<script src="../shared/trainer-linear-plot.js?v=3"></script>
 <script src="bank.js"></script>
 <script data-trainer-adapter>
 (async()=>{
@@ -441,9 +442,10 @@ function math(tex,displayMode){
  if(!window.katex)return '<code>'+esc(tex)+'</code>';
  return katex.renderToString(tex,{displayMode,throwOnError:false,strict:'ignore'});
 }
-function blocks(lines,ctx){
+function blocks(lines,ctx,linearOptions){
  return lines.map(line=>{
   if(line.startsWith('$')&&!line.includes('$',1))return math(line.slice(1),true);
+  if(line==='@linear')return linearOptions?window.TrainerLinearPlot?.render(linearOptions)||'':'';
   if(line.startsWith('@')){
    const name=line.slice(1);
    const desc={ford:'Дуги S→A 4, S→B 5, A→B −2, A→T 6, B→T 3',best:'Путь S→A→B→T',flow:'Ёмкости S→A 3, S→B 2, A→B 1, A→T 2, B→T 3',filled:'Поток по дугам S→A 3, S→B 2, A→B 1, A→T 2, B→T 3',phase:'Концентрические окружности по часовой стрелке',nyquist:'Окружность вокруг −1 против часовой стрелки',locus:'Нижняя полуокружность по часовой стрелке'};
@@ -483,6 +485,7 @@ function theoryMaterial(c){
 function solution(c,part='all'){
  if(c.type!=='З')return theoryMaterial(c);
  const ctx=cardTerms(c,part);
+ const linearOptions=c.a.some(row=>row.includes('@linear'))?window.TrainerLinearPlot?.parseCondition(c.q):null;
  // A named concluding section (e.g. «Итог двух шагов») is also a result.
  // Keep the original bank and its lines unchanged in both practice and variants.
  const hasExplicitResult=c.a.some(([title])=>!title);
@@ -490,7 +493,7 @@ function solution(c,part='all'){
   const isResult=!title||(!hasExplicitResult&&i===c.a.length-1);
   if(part==='answer'&&!isResult||part==='steps'&&isResult)return '';
   return '<section class="work'+(isResult?' result':'')+'">'+
-   (part==='answer'?'':isResult?'<h3>Ответ</h3>':'<h3><span>'+(i+1)+'</span> '+markTerms(title,ctx)+'</h3>')+blocks(lines,ctx)+'</section>';
+   (part==='answer'?'':isResult?'<h3>Ответ</h3>':'<h3><span>'+(i+1)+'</span> '+markTerms(title,ctx)+'</h3>')+blocks(lines,ctx,linearOptions)+'</section>';
  }).join('');
  return wrapTerms(body,ctx);
 }
