@@ -12,5 +12,5 @@ html body button.study-picker-item{display:grid;width:100%;min-height:44px;margi
 html body button.study-picker-item:hover{background:var(--tint)}
 .study-picker-title{min-width:0}
 .trainer-topic-note{margin:0 0 7px;font-size:13px;line-height:1.4;color:var(--soft)}
-.trainer-topic header h3{margin-block-end:2px}
+body .trainer-topic header h3{margin-block-end:2px}
 .th-results{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;max-height:min(46vh,24rem);overflow:auto;padding:3px}
