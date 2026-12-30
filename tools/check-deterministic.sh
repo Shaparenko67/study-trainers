@@ -17,6 +17,7 @@ node --test \
   tests/trainer-parser-parity.test.cjs \
   tests/study-editor-broker.test.mjs \
   tests/trainer-journal-store.test.cjs \
+  tests/diffeq-bank-source.test.cjs \
   tests/diffeq-grade-storage.test.cjs \
   tests/trainer-pages.test.cjs \
   tests/trainer-audit.test.cjs
