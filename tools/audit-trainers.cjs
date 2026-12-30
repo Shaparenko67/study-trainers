@@ -30,6 +30,10 @@ const DYNAMIC_HREF = /['"+`]|\$\{/;
 const read = file => fs.readFileSync(path.join(ROOT, file), 'utf8');
 const exists = file => fs.existsSync(path.join(ROOT, file));
 const pages = () => [...SUBJECTS.map(s => `${s}/index.html`), ...EXTRA_PAGES].filter(exists);
+// Subject runtime was formerly inline. Audit external literal banks/adapters
+// with the same checks, including markup inside data strings.
+const subjectScripts = () => SUBJECTS.flatMap(subject => ['bank.js','adapter.js'].map(name=>subject+'/'+name)).filter(exists);
+const pageContent = page => [read(page),...subjectScripts().filter(file=>path.dirname(file)===path.dirname(page)).map(read)].join('\n');
 const sharedScripts = () => fs.readdirSync(SHARED).filter(f => f.endsWith('.js')).sort();
 const sharedStyles = () => fs.readdirSync(SHARED).filter(f => f.endsWith('.css')).sort();
 const stripHtmlComments = html => html.replace(/<!--[\s\S]*?-->/g, '');
@@ -53,11 +57,11 @@ function add(severity, check, file, message, hint) {
 /* ---------- checks ---------- */
 
 function checkSyntax() {
-  for (const file of sharedScripts()) {
+  for (const file of [...sharedScripts().map(f=>`shared/${f}`),...subjectScripts()]) {
     try {
-      new vm.Script(read(`shared/${file}`), { filename: file });
+      new vm.Script(read(file), { filename: file });
     } catch (error) {
-      add('error', 'syntax', `shared/${file}`, `Не разбирается как classic script: ${error.message.split('\n')[0]}`);
+      add('error', 'syntax', file, `Не разбирается как classic script: ${error.message.split('\n')[0]}`);
     }
   }
   for (const page of pages()) {
@@ -73,7 +77,7 @@ function checkSyntax() {
 }
 
 function checkLocalAssets() {
-  for (const page of pages()) {
+  for (const page of [...pages(),...subjectScripts()]) {
     const html = read(page);
     const seen = new Set();
     for (const match of html.matchAll(/(?:^|\s)(?:src|href)="([^"#]+)"/g)) {
@@ -97,7 +101,7 @@ function checkLocalAssets() {
 function checkDuplicateIds() {
   for (const page of pages()) {
     const seen = new Map();
-    for (const match of read(page).matchAll(/\sid="([^"]+)"/g)) {
+    for (const match of pageContent(page).matchAll(/\sid="([^"]+)"/g)) {
       const id = match[1];
       seen.set(id, (seen.get(id) || 0) + 1);
     }
@@ -122,7 +126,7 @@ function generatedTabs(html){
 }
 function checkTabSemantics() {
   for (const page of pages()) {
-    const html = stripHtmlComments(read(page));
+    const html = stripHtmlComments(pageContent(page));
     const tabs = [...html.matchAll(/<button\b[^>]*\brole="tab"[^>]*>/g)].map(m => m[0]);
     const tablists = (html.match(/role="tablist"/g) || []).length;
     const panels = [...html.matchAll(/<[a-z]+\b[^>]*\brole="tabpanel"[^>]*>/g)].map(m => m[0]);
@@ -154,7 +158,7 @@ function checkCustomProperties() {
     for (const m of read(`shared/${file}`).matchAll(/(--[\w-]+)\s*:/g)) sharedDefs.add(m[1]);
   }
   for (const page of pages()) {
-    const html = read(page);
+    const html = pageContent(page);
     const localDefs = new Set([...html.matchAll(/(--[\w-]+)\s*:/g)].map(m => m[1]));
     const dynamic = new Set([...html.matchAll(/setProperty\(\s*['"](--[\w-]+)['"]/g)].map(m => m[1]));
     const reported = new Set();
@@ -197,7 +201,7 @@ function checkModuleContracts() {
     const frozen = /Object\.freeze\s*\(/.test(src);
     const trainerModule = /^shared\/trainer-[\w-]+\.js$/.test(name) || name === 'shared/study.js' || name === 'shared/sync.js';
     if (!umd) add(trainerModule ? 'warning' : 'info', 'module-contract', name, 'Нет UMD-обёртки (root/factory)', 'Только такие модули можно require() в тестах и подключать <script>.');
-    if (!strict) add(strictSeverity(name,src,pages().map(read)), 'module-contract', name, 'Нет "use strict"',LEGACY.get(name));
+    if (!strict) add(strictSeverity(name,src,pages().map(pageContent)), 'module-contract', name, 'Нет "use strict"',LEGACY.get(name));
     if (!frozen) add('info', 'module-contract', name, 'Экспорт не заморожен через Object.freeze');
     for (const m of src.matchAll(/root\.(Trainer[A-Za-z]+|Study[A-Za-z]+)\s*=\s*api\b/g)) {
       if (!globals.has(m[1])) globals.set(m[1], []);
@@ -243,6 +247,7 @@ function deadCodeInventory() {
   const files = [
     ...sharedScripts().map(f => `shared/${f}`),
     ...sharedStyles().map(f => `shared/${f}`),
+    ...subjectScripts().filter(f=>!f.startsWith('diffeq/')),
     ...(fs.existsSync(path.join(ROOT, 'diffeq'))
       ? fs.readdirSync(path.join(ROOT, 'diffeq')).filter(f => f.endsWith('.js')).map(f => `diffeq/${f}`)
       : [])
@@ -257,7 +262,7 @@ function checkDeadSharedFiles() {
   // not consumers: counting them would make every allowlisted file look used.
   const notAConsumer = new Set(['tools/audit-allowlist.json', 'tools/audit-trainers.cjs', 'tests/trainer-audit.test.cjs']);
   const sources = [
-    ...pages().map(page => [page, read(page)]),
+    ...[...pages(),...subjectScripts()].map(page => [page, read(page)]),
     ...sharedScripts().map(f => [`shared/${f}`, read(`shared/${f}`)]),
     ...['tools', 'tests'].flatMap(dir =>
       fs.readdirSync(path.join(ROOT, dir))
@@ -269,7 +274,10 @@ function checkDeadSharedFiles() {
   for (const file of deadCodeInventory()) {
     const name = path.basename(file);
     if (name === 'voice-worker.js') continue; // loaded dynamically by study.js
-    const referenced = sources.some(([sourcePath, text]) => sourcePath !== file && text.includes(name));
+    const subjectLocal=subjectScripts().includes(file);
+    const referenced = subjectLocal
+      ? sources.some(([sourcePath,text])=>sourcePath===path.dirname(file)+'/index.html'&&[...text.matchAll(/<script\b[^>]*\bsrc="([^"]+)"[^>]*>/g)].some(m=>m[1].split('?')[0].replace(/^\.\//,'')===name))
+      : sources.some(([sourcePath, text]) => sourcePath !== file && text.includes(name));
     if (referenced) continue;
     const reason = LEGACY.get(file);
     if (reason) add('info', 'dead-code', file, `Не подключается; оставлен намеренно: ${reason}`);
@@ -313,7 +321,7 @@ function gradeWriteFindings(file,source,exceptions=POLICY.gradeCodecs||[]){
  return result;
 }
 function checkDuplicatedHelpers() {
-  const files = [...sharedScripts().map(f => `shared/${f}`), ...pages()];
+  const files = [...sharedScripts().map(f => `shared/${f}`), ...pages(),...subjectScripts()];
   const patterns = {
     'escape-html': /replace\(\/\[&<>"'\]\/g/,
     'storage-fallback': /TrainerSync\s*\?\?\s*localStorage/,
@@ -330,7 +338,7 @@ function checkDuplicatedHelpers() {
 function checkThirdPartyOrigins() {
   const origins = new Map();
   for (const page of pages()) {
-    for (const m of read(page).matchAll(/(?:src|href)="(https?:\/\/[^/"]+)/g)) {
+    for (const m of pageContent(page).matchAll(/(?:src|href)="(https?:\/\/[^/"]+)/g)) {
       if (!origins.has(m[1])) origins.set(m[1], new Set());
       origins.get(m[1]).add(page);
     }
@@ -368,7 +376,7 @@ function checkInlineWeight() {
 
 function checkA11yBasics() {
   for (const page of pages()) {
-    const html = read(page);
+    const html = pageContent(page);
     if (!/<html[^>]*\blang="/.test(html)) add('warning', 'a11y', page, 'У <html> нет lang');
     for (const m of html.matchAll(/<img\b[^>]*>/g)) {
       if (!/\balt=/.test(m[0])) add('warning', 'a11y', page, '<img> без alt');

@@ -80,3 +80,21 @@ test('явные классы страниц ограничены архивом
  for(const x of allowlist.pageRoles){assert.ok(x.reason.trim());assert.ok(x.required.length>0)}
  for(const x of allowlist.gradeCodecs){assert.match(x.sha256,/^[a-f0-9]{64}$/);assert.ok(x.reason.trim())}
 });
+
+test('external subject bank and adapter are audited, not invisible when moved out of HTML',()=>{
+ const os=require('node:os'),cp=require('node:child_process'),temp=fs.mkdtempSync(path.join(os.tmpdir(),'trainer-audit-external-'));
+ const write=(f,body)=>{const target=path.join(temp,f);fs.mkdirSync(path.dirname(target),{recursive:true});fs.writeFileSync(target,body)};
+ try{
+  for(const name of ['audit-trainers.cjs','audit-allowlist.json'])write('tools/'+name,fs.readFileSync(path.join(ROOT,'tools',name)));
+  fs.mkdirSync(path.join(temp,'tests'));write('.github/workflows/trainer-pages.yml','');
+  write('shared/theme.css','');write('shared/math-layout.css','');
+  write('matan/index.html','<html lang="ru"><script src="bank.js"></script><script src="adapter.js"></script></html>');
+  write('matan/bank.js','const invalid = ; const markup = `<a href="missing.pdf">Source</a><img src="missing.png">`;');
+  write('matan/adapter.js','function writeRating(){return 123;}');
+  const r=JSON.parse(cp.execFileSync(process.execPath,['-e','console.log(JSON.stringify(require("./tools/audit-trainers.cjs").audit()))'],{cwd:temp,encoding:'utf8'}));
+  assert.ok(r.findings.some(x=>x.check==='syntax'&&x.file==='matan/bank.js'));
+  assert.ok(r.findings.some(x=>x.check==='assets'&&x.file==='matan/bank.js'&&x.message.includes('missing.pdf')));
+  assert.ok(r.findings.some(x=>x.check==='a11y'&&x.file==='matan/index.html'&&x.message.includes('alt')));
+  assert.ok(r.findings.some(x=>x.check==='grade-write'&&x.file==='matan/adapter.js'));
+ }finally{fs.rmSync(temp,{recursive:true,force:true})}
+});
