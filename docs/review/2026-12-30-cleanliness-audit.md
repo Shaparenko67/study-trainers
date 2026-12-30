@@ -261,7 +261,7 @@ study.js           подключён ПОСЛЕ trainer-journal.js
   - `tests/trainer-modules.test.cjs` — контракты строительных блоков: табы и ARIA, канонические id шапки варианта, три оценки и их подписи, журнал, копирование, разбор кода варианта;
   - `tests/trainer-pages.test.cjs` — инварианты страниц: один `h1`, `lang`/`title`/`viewport`, `theme.css` первым, отсутствие двойных подключений, канонический набор модулей на пяти тренажёрах, порядок `assessment` → `variants`, существование селекторов, которые монтирует `TrainerShell.mount`, ровно один `TrainerVariants.create`, единые версии общих ассетов;
   - `tests/trainer-audit.test.cjs` — 0 ошибок, планка долга `tests/fixtures/trainer-audit-baseline.json` (26 предупреждений) не растёт и не «закрывается» без удаления строки, allowlist-файлы дают ровно одну заметку с причиной.
-- **CI** (`.github/workflows/trainer-pages.yml`) теперь запускает семь детерминированных тест-файлов и `node tools/audit-trainers.cjs` перед сборкой.
+- **CI** (`.github/workflows/trainer-pages.yml`): общий шаг `bash tools/check-deterministic.sh` запускает семь детерминированных тест-файлов и `node tools/audit-trainers.cjs`. Он вызывается и в сборке на `main`, и в новом job `check` на `pull_request` — раньше сборка шла только на `main`, поэтому PR не проверялся вообще. Job `check` ничего не публикует; `build/promote/deploy` по-прежнему работают только на `main`.
 
 ### Честная оговорка о браузерных проверках
 

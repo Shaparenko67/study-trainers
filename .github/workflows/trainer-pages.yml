@@ -2,6 +2,7 @@ name: Версии тренажёров
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -12,6 +13,15 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Pull requests are checked without deploying: the audit ceiling and the module/page contracts.
+  check:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deterministic checks
+        run: bash tools/check-deterministic.sh
+
   build:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
@@ -106,13 +116,7 @@ jobs:
           # Serve the draft account from the same origin; the Supabase session is shared.
           assert 'id="link-github"' in (preview / 'account/index.html').read_text(encoding='utf-8')
           PY
-          # Deterministic suite: module contracts, page invariants and the audit ceiling.
-          # Browser tests stay out: they need playwright and are run separately.
-          node --test tests/trainer-variants.test.cjs tests/trainer-card.test.cjs \
-            tests/trainer-assessment.test.cjs tests/trainer-template.test.cjs \
-            tests/trainer-modules.test.cjs tests/trainer-pages.test.cjs \
-            tests/trainer-audit.test.cjs
-          node tools/audit-trainers.cjs
+          bash tools/check-deterministic.sh
           node tools/test-live-trainers.cjs
           node tools/build-live-trainers.cjs site/session "$CANDIDATE"
           for suffix in index.html matan/index.html diffeq/index.html shared/sync.js account/index.html; do
