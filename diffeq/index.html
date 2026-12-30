@@ -1499,7 +1499,7 @@ $$y_2=y_1\int\frac{W}{y_1^2}\,dx=x^{k_1}\int x^{-a-2k_1}dx.$$
 <script src="../shared/vendor/katex-0.16.9/katex.min.js"></script>
 <script src="../shared/vendor/katex-0.16.9/contrib/auto-render.min.js"></script>
 <script src="../shared/sync.js?v=4"></script>
-<script src="../shared/study.js?v=6"></script><script src="../shared/trainer-journal.js?v=2"></script><script src="../shared/theorem-search.js?v=1"></script><script src="../shared/trainer-variants.js?v=7"></script><script src="../shared/trainer-shell.js?v=2"></script>
+<script src="../shared/study.js?v=6"></script><script src="../shared/trainer-journal.js?v=2"></script><script src="../shared/theorem-search.js?v=1"></script><script src="../shared/trainer-variants.js?v=7"></script><script src="../shared/trainer-grade-store.js?v=1"></script><script src="../shared/trainer-session.js?v=1"></script><script src="grade-storage.js?v=1"></script><script src="../shared/trainer-shell.js?v=2"></script>
 <script>
 (async () => {
 const trainerStorage = TrainerStorage.synced();
@@ -1967,48 +1967,28 @@ const $=TrainerDom.byId;
 const esc=TrainerEscape.html;
 const persist=()=>{try{trainerStorage.setItem(EKEY,JSON.stringify(data));return true}catch{const e=$('storeStatus');if(e)e.textContent='Не удалось сохранить в браузере — экспортируйте файл.';return false}};
 function event(kind,id,payload={}){const e={key:uid(),kind,id,time:Date.now(),...payload};data.events[e.key]=e;persist();return e;}
+const gradeAdapter=TrainerDiffeqStorage.create({storage:trainerStorage,eventKey:EKEY,markerKey:KEY,data,markers:st,same:TrainerGradeStore.same});
+const gradeStore=TrainerGradeStore.create(gradeAdapter);
 let lastGradeUndo=null;
-const attemptSignature=(list,id)=>JSON.stringify(Object.entries(list||{}).filter(([,x])=>x?.kind==='attempt'&&x.id===id).sort(([k],[l])=>k.localeCompare(l)));
-const undoGradeHTML=id=>lastGradeUndo?.id===id&&lastGradeUndo.origin!=='ticket'?btn('Отменить оценку','undo-grade'):'';
+const undoGradeHTML=id=>lastGradeUndo?.key===id&&lastGradeUndo.meta.origin!=='ticket'?btn('Отменить оценку','undo-grade'):'';
 function showUndo(el,id,selector){const target=el.querySelector(selector);if(target&&!target.querySelector('[data-act="undo-grade"]'))target.insertAdjacentHTML('beforeend',undoGradeHTML(id))}
 function rememberGrade(id,payload,legacy){
- const before=legacy?st[id]:undefined,previousUndo=lastGradeUndo;
+ let expected;try{expected=gradeStore.snapshot(id)}catch{return false}if(!expected)return false;
  const e={key:uid(),kind:'attempt',id,time:Date.now(),...payload};
- const receipt={id,key:e.key,before,legacy,previousUndo,signature:null,origin:payload.mode};
- data.events[e.key]=e;
- if(legacy){if(legacy.after===undefined)delete st[id];else st[id]=legacy.after;}
- try{
-  trainerStorage.setItem(EKEY,JSON.stringify(data));
-  if(legacy)trainerStorage.setItem(KEY,JSON.stringify(st));
- }catch{
-  delete data.events[e.key];if(legacy){if(before===undefined)delete st[id];else st[id]=before}
-  try{trainerStorage.setItem(EKEY,JSON.stringify(data))}catch{}
-  return false;
- }
- receipt.signature=attemptSignature(data.events,id);lastGradeUndo=receipt;return receipt;
+ const next={attempts:{...expected.attempts,[e.key]:e},marker:legacy?(legacy.after===undefined?{present:false}:{present:true,value:legacy.after}):expected.marker};
+ const receipt=gradeStore.commit(id,next,{expected,meta:{origin:payload.mode,eventKey:e.key,time:e.time,previousUndo:lastGradeUndo}});
+ if(!receipt)return false;
+ lastGradeUndo=receipt;return receipt;
 }
 function rollbackRememberedGrade(receipt){
- if(lastGradeUndo?.key!==receipt.key||!undoDUGrade(receipt.id))return false;
- lastGradeUndo=receipt.previousUndo;return true;
+ if(lastGradeUndo?.meta.eventKey!==receipt.meta.eventKey||!gradeStore.rollback(receipt))return false;
+ lastGradeUndo=receipt.meta.previousUndo;grid();refreshDashboard();return true;
 }
 function undoDUGrade(id){
- const u=lastGradeUndo;if(!u||u.id!==id)return false;
- let disk,markers; try{disk=JSON.parse(localStorage.getItem(EKEY));if(u.legacy)markers=JSON.parse(localStorage.getItem(KEY))}catch{return false}
- const entry=data.events[u.key];
- if(!entry||attemptSignature(data.events,id)!==u.signature||attemptSignature(disk?.events,id)!==u.signature||u.legacy&&(st[id]!==u.legacy.after||markers?.[id]!==u.legacy.after))return false;
- delete data.events[u.key];
- if(u.legacy){if(u.before===undefined)delete st[id];else st[id]=u.before}
- try {
-  trainerStorage.setItem(EKEY,JSON.stringify(data));
-  if(u.legacy)trainerStorage.setItem(KEY,JSON.stringify(st));
- }catch{
-  data.events[u.key]=entry;if(u.legacy){if(u.legacy.after===undefined)delete st[id];else st[id]=u.legacy.after}
-  try{trainerStorage.setItem(EKEY,JSON.stringify(data))}catch{}
-  return false
- }
+ const receipt=lastGradeUndo;if(!receipt||receipt.key!==id||!gradeStore.undo(receipt))return false;
  lastGradeUndo=null;grid();refreshDashboard();return true;
 }
-function handleUndoDU(button,id,refresh){if(lastGradeUndo?.origin!=='ticket'&&undoDUGrade(id))refresh();else{button.disabled=true;button.textContent='Оценка уже изменилась'}}
+function handleUndoDU(button,id,refresh){if(lastGradeUndo?.meta.origin!=='ticket'&&undoDUGrade(id))refresh();else{button.disabled=true;button.textContent='Оценка уже изменилась'}}
 const events=()=>Object.values(data.events).sort((a,b)=>a.time-b.time||a.key.localeCompare(b.key));
 const history=(id,kind)=>events().filter(e=>e.id===id&&(!kind||e.kind===kind));
 const dimensions={statement:'Формулировка',meaning:'Смысл',idea:'Идея',structure:'Структура',reason:'Обоснование переходов',proof:'Доказательство',recall:'Отсроченное воспроизведение',problem:'Решение',theory:'Теоретический вопрос'};
@@ -2176,22 +2156,34 @@ function showTicketAttempt(a){
 }
 function clearTicketView(){
  ticketGradeError='';
- if(variants.view)variants.setView(null);
  $('ticket-code').value='';$('ticket-code-disclosure').open=false;setTicketCodeError('');
  TrainerVariants.replaceTicketURL(null,{stateKey:'duTicketId'});$('tickets').replaceChildren();renderTicketStatus();
 }
+const ticketSession=TrainerSession.create({
+ store:variants,parseOptions:{resolveToken:resolveTicketToken,errors:{unknown:'Неизвестный номер задачи или теории. Для теории укажи T:K3, T:K20 или T:Q1.'}},
+ onError:(error,operation)=>{if(operation==='parse')setTicketCodeError(error.message||String(error));else renderTicketStatus();},
+ render:({operation,result,view,previous})=>{
+  if(operation==='close'||operation==='setView'||operation==='restore'){
+   if(!view){clearTicketView();return;}
+   if(operation==='close'){renderTicketStatus();return;}
+  }
+  if(operation==='complete'){if(result){ticketUndo=null;refreshTicketGrades();}else renderTicketStatus();return;}
+  if(operation==='remove'){
+   if(ticketUndo&&!variants.find(ticketUndo.id))ticketUndo=null;
+   if(previous&&!view)clearTicketView();else if(result&&view)refreshTicketGrades();else renderTicketStatus();return;
+  }
+  if(result&&view)showTicketAttempt(view);else renderTicketStatus();
+ }
+});
 function loadTicketCode(raw,options={}){
- try{
-  if(options.preferredId){const old=variants.find(options.preferredId);if(old&&old.code===raw)return showTicketAttempt(variants.open(old.id));}
-  const {entries}=variants.parse(raw,{resolveToken:resolveTicketToken,errors:{unknown:'Неизвестный номер задачи или теории. Для теории укажи T:K3, T:K20 или T:Q1.'}});
-  const a=variants.start(entries,options);
-  if(!a&&options.preferredId&&!variants.find(options.preferredId)){clearTicketView();return false;}
-  return showTicketAttempt(a);
- }catch(e){setTicketCodeError(e.message);return false;}
+ if(options.preferredId){const old=variants.find(options.preferredId);if(old&&old.code===raw)return Boolean(ticketSession.open(old.id));}
+ const result=ticketSession.parse(raw,{},options);
+ if(!result&&options.preferredId&&!variants.find(options.preferredId)){ticketSession.setView(null);return false;}
+ return Boolean(result);
 }
 function newTicket(){
  const e=rand(pool(1)),s=rand(pool(2)),t=rand(TH.filter(t=>theoremDim(t.id)==='proof'));
- return showTicketAttempt(variants.start([{kind:'p',id:e.id},{kind:'p',id:s.id},{kind:'proof',id:t.id}],{fresh:true,source:'random'}));
+ return Boolean(ticketStatusOnFailure(ticketSession.start([{kind:'p',id:e.id},{kind:'p',id:s.id},{kind:'proof',id:t.id}],{fresh:true,source:'random'})));
 }
 function ensureTicketPanel(){
  if(variants.view){TrainerVariants.replaceTicketURL(variants.view,{stateKey:'duTicketId'});renderTicket();return;}
@@ -2205,7 +2197,7 @@ function ticketAnswer(entry,item){
 function ticketAssessment(a,entry){
  const key=ticketEntryKey(entry),result=a.results[key],done=result&&[0,1,2].includes(result.grade);
  const editable=variants.state.active?.id===a.id;
- const undo=editable&&done&&ticketUndo?.id===a.id&&ticketUndo.entry===key&&lastGradeUndo?.key===ticketUndo.eventKey;
+ const undo=editable&&done&&ticketUndo?.id===a.id&&ticketUndo.entry===key&&lastGradeUndo?.meta.eventKey===ticketUndo.eventKey;
  const gradeButtons=TrainerAssessment.buttons(grade=>({className:"u-btn",attrs:{"data-act":"ticket-grade","data-grade":grade},pressed:!!done&&result.grade===grade,disabled:!editable||!!done}));
  return '<div class="ticket-assessment compact-assessment trainer-assessment-panel"><b>Самооценка</b><div class="u-row trainer-assessment-actions">'+gradeButtons+(undo?btn('Отменить оценку','ticket-undo'):'')+'</div><p class="u-result" role="status">'+(done?'Сохранено: '+ticketResultLabels[result.grade]:'')+'</p></div>';
 }
@@ -2244,60 +2236,38 @@ function recordTicketGrade(entry,grade){
  if(!ticketItem(entry)||variants.state.active?.id!==a?.id||Object.hasOwn(a.results,key)||![0,1,2].includes(grade))return;
  const dim=entry.kind==='p'?'problem':entry.id.startsWith('Q')?'theory':entry.kind;const guided=entry.kind==='p'&&(duHelp.get(a.id+':'+key)||$('tickets').querySelector('[data-ticket-entry="'+a.entries.indexOf(entry)+'"] details[data-trainer-fold][open]'));
  const marker=entry.id.startsWith('Q')?undefined:markerFor(dim,grade);
- const saved=variants.commitGrade({
+ const saved=TrainerGradeStore.commitVariant(variants,{
   applyCanonical:()=>rememberGrade(entry.id,{dim,grade,hints:TrainerAssessment.manualHints(grade,guided?1:0),mode:'ticket'},marker===undefined?undefined:{after:marker}),
   rollbackCanonical:rollbackRememberedGrade,
   change:(current,receipt)=>{if(Object.hasOwn(current.results,key))return false;
-   current.results[key]={grade,at:data.events[receipt.key].time,attemptId:receipt.key};return true;}
+   current.results[key]={grade,at:receipt.meta.time,attemptId:receipt.meta.eventKey};return true;}
  });
- if(saved)ticketUndo={id:a.id,entry:key,eventKey:lastGradeUndo?.key};
+ if(saved)ticketUndo={id:a.id,entry:key,eventKey:lastGradeUndo?.meta.eventKey};
  else ticketGradeError='Не удалось сохранить оценку. Повторите попытку.';
  if(saved)ticketGradeError='';
  ['A','B','C','D'].forEach(ladder);grid();refreshDashboard();refreshTicketGrades();
 }
 function undoTicketGrade(entry){
  const a=variants.view,key=ticketEntryKey(entry),u=lastGradeUndo;
- if(ticketUndo?.id!==a?.id||ticketUndo.entry!==key||u?.key!==ticketUndo.eventKey)return;
- const existing=data.events[u.key];
- const saved=variants.commitGrade({
-  applyCanonical:()=>undoDUGrade(entry.id)?{u,existing,signature:attemptSignature(data.events,entry.id)}:false,
-  rollbackCanonical:receipt=>{
-   if(attemptSignature(data.events,entry.id)!==receipt.signature)return false;
-   let disk,markers;try{disk=JSON.parse(localStorage.getItem(EKEY));markers=JSON.parse(localStorage.getItem(KEY))}catch{return false}
-   if(attemptSignature(disk?.events,entry.id)!==receipt.signature||u.legacy&&markers?.[entry.id]!==u.before)return false;
-   data.events[u.key]=existing;if(u.legacy){if(u.legacy.after===undefined)delete st[entry.id];else st[entry.id]=u.legacy.after}
-   try{trainerStorage.setItem(EKEY,JSON.stringify(data));if(u.legacy)trainerStorage.setItem(KEY,JSON.stringify(st));lastGradeUndo=u;return true}catch{
-    delete data.events[u.key];if(u.legacy){if(u.before===undefined)delete st[entry.id];else st[entry.id]=u.before}
-    try{trainerStorage.setItem(EKEY,JSON.stringify(data))}catch{}return false;
-   }
-  },
-  change:current=>{if(current.results[key]?.attemptId!==u.key)return false;delete current.results[key];return true;}
+ if(ticketUndo?.id!==a?.id||ticketUndo.entry!==key||u?.meta.eventKey!==ticketUndo.eventKey)return;
+ const saved=TrainerGradeStore.commitVariant(variants,{
+  applyCanonical:()=>gradeStore.commit(u.key,u.before,{expected:u.after,meta:{origin:'ticket-undo'}}),
+  rollbackCanonical:receipt=>gradeStore.rollback(receipt),
+  change:current=>{if(current.results[key]?.attemptId!==u.meta.eventKey)return false;delete current.results[key];return true;}
  });
- if(saved){ticketUndo=null;ticketGradeError='';}else ticketGradeError='Не удалось отменить оценку. Повторите попытку.';
+ if(saved){ticketUndo=null;lastGradeUndo=null;ticketGradeError='';}else ticketGradeError='Не удалось отменить оценку. Повторите попытку.';
  ['A','B','C','D'].forEach(ladder);grid();refreshDashboard();refreshTicketGrades();
 }
-function completeTicket(){
- if(variants.complete()){ticketUndo=null;refreshTicketGrades();}
- else renderTicketStatus();
-}
-function openSavedTicket(id){showTicketAttempt(variants.open(id));}
-function closeTicket(){
- if(!variants.view)return;
- variants.close();
- if(!variants.view)clearTicketView();else renderTicketStatus();
-}
-function deleteTicket(id){
- const hadView=Boolean(variants.view),removed=variants.remove(id);
- if(removed&&ticketUndo?.id===id)ticketUndo=null;
- if(hadView&&!variants.view)clearTicketView();
- else if(removed&&variants.view)refreshTicketGrades();
- else renderTicketStatus();
-}
+const ticketStatusOnFailure=result=>{if(!result)renderTicketStatus();return result};
+const completeTicket=()=>ticketStatusOnFailure(ticketSession.complete());
+const openSavedTicket=id=>ticketStatusOnFailure(ticketSession.open(id));
+const closeTicket=()=>ticketStatusOnFailure(ticketSession.close());
+const deleteTicket=id=>ticketStatusOnFailure(ticketSession.remove(id));
 const ticketControls=TrainerVariants.mountControls({
  random:'newt',codeForm:'ticket-code-form',codeInput:'ticket-code',codeButton:'ticket-code-submit',codeSummary:'ticket-code-summary',
  historySummary:'ticket-history-summary',historyCounter:'ticket-history-count',historyHost:'ticket-history-list',
  close:'ticket-close',complete:'ticket-finish',repeat:'ticket-repeat',status:'ticket-status',store:variants,
- onRandom:newTicket,onCode:loadTicketCode,onClose:closeTicket,onComplete:completeTicket,onRepeat:()=>showTicketAttempt(variants.repeat()),
+ onRandom:newTicket,onCode:loadTicketCode,onClose:closeTicket,onComplete:completeTicket,onRepeat:()=>ticketStatusOnFailure(ticketSession.repeat()),
  historyOptions:{onOpen:openSavedTicket,onDelete:deleteTicket}
 });
 $('tickets').addEventListener('click',e=>{
@@ -2335,8 +2305,7 @@ window.TrainerView?.mount({
      if(curT!==v.theory||mode!==v.mode){curT=v.theory;mode=v.mode||'learn';grid();showT();}
    }else if(v.tab===4&&broad.some(q=>q.id===v.broad)&&curQ!==v.broad){curQ=v.broad;showBroad();}
    else if(v.tab===3&&!ticketCodeError){
-     const a=variants.restore(v.ticketId);
-     if(a)showTicketAttempt(a);else clearTicketView();
+     ticketSession.restore(v.ticketId);
    }
    select(v.tab,false,false);
    if(Array.isArray(v.solutions)&&v.tab!==3)
