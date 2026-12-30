@@ -34,7 +34,8 @@ function showPdfSource(a,e){
  // Only trusted same-origin archived PDFs and the previously supported Pozharsky lecture.
  const archived=url.origin===location.origin&&/^\/study-trainers\/(?:session\/)?archive\/files\/.+\.pdf$/i.test(decodeURIComponent(url.pathname))&&(!url.hash||Boolean(match))&&Number.isSafeInteger(page)&&page>=1;
  const pozharsky=url.origin==='https://mph1.phys.spbu.ru'&&url.pathname==='/~ivanov/3kypc/Files/s5_Lectures.pdf'&&Boolean(match)&&page>=99&&page<=102;
- if(!archived&&!pozharsky)return;
+ const filippov=url.origin===location.origin&&/^\/study-trainers\/(?:session\/)?filippov-2007\.pdf$/i.test(decodeURIComponent(url.pathname))&&Boolean(match)&&page>=1&&page<=242;
+ if(!archived&&!pozharsky&&!filippov)return;
  e.preventDefault();
  previous=a;
  document.getElementById('fv-title').textContent=a.textContent.trim();
@@ -49,7 +50,12 @@ function showPdfSource(a,e){
  frame.referrerPolicy='no-referrer';
  url.hash='page='+page+'&view=FitH&navpanes=0';
  frame.src=url.href;
- pages.replaceChildren(external,frame);
+ pages.replaceChildren(external);
+ if(filippov){
+  const refs=[...new Set((a.dataset.scanPdfPages||String(page)).split(',').map(Number).filter(n=>Number.isSafeInteger(n)&&n>=1&&n<=242))];
+  if(refs.length>1){const nav=document.createElement('p');nav.append('Страницы источника: ');for(const n of refs){const link=document.createElement('a');const target=new URL(url.href);target.hash='page='+n;link.href=target.href;link.textContent=String(n-1);link.title='PDF, страница '+n;link.onclick=event=>{if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;event.preventDefault();target.hash='page='+n+'&view=FitH&navpanes=0';frame.src=target.href;frame.title=a.textContent.trim()+', страница '+n;};nav.append(link,' ');}pages.append(nav);}
+ }
+ pages.append(frame);
  if(!dialog.open)dialog.showModal();
  dialog.scrollTop=0;
 }
