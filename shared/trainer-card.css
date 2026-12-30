@@ -26,3 +26,4 @@ details.trainer-fold[data-trainer-fold="hint"]{background:var(--panel)}
 .trainer-theory-source{font-size:.875rem;line-height:1.55;color:var(--soft);margin:0 0 1rem;overflow-wrap:anywhere}
 .trainer-theory-source a{color:var(--ink);text-decoration:underline;text-decoration-color:var(--soft);text-underline-offset:3px}
 .trainer-theory-card .u-work{margin-top:8px}
+details.trainer-fold+details.trainer-fold{margin-block-start:0}

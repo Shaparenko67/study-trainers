@@ -2198,7 +2198,7 @@ function ensureTicketPanel(){
  renderTicketStatus();
 }
 function ticketAnswer(entry,item){
- if(entry.kind==='p')return problemAnswerMarkup(item)+'<div class="ticket-solution">'+problemSolutionMarkup(item)+'</div>';
+ if(entry.kind==='p')return problemAnswerMarkup(item)+problemSolutionMarkup(item);
  if(entry.id.startsWith('Q'))return TrainerCard.fold('answer',item.answer,{className:'ticket-answer u-details',bodyClass:'answer'});
  return '<div data-book-card="'+esc(entry.id)+'">'+TrainerCard.fold('statement',item.f,{className:'ticket-answer u-details',bodyClass:'answer',copy:true})+(entry.kind==='proof'?TrainerCard.fold('proof',item.proof,{className:'ticket-answer u-details',bodyClass:'answer',copy:true})+(item.idea?details('Идея доказательства',item.idea):''):'')+'</div>';
 }

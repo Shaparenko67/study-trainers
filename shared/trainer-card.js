@@ -16,13 +16,17 @@
   }
   const snapshots=new WeakMap();
   function marked(root){return [...root.querySelectorAll('details[data-trainer-fold]')]}
-  function read(root){return marked(root).map(el=>[el.dataset.trainerFold,el.open])}
+  function scope(el){
+    const owner=el.closest?.('[data-trainer-fold-scope],[data-ticket-card],[data-ticket-entry]');
+    return owner?.dataset.trainerFoldScope??owner?.dataset.ticketCard??owner?.dataset.ticketEntry??'';
+  }
+  function read(root){return marked(root).map(el=>[el.dataset.trainerFold,el.open,scope(el)])}
   function apply(root,values){
     const seen=new Map(),byKind=new Map();
-    for(const [role,open] of values||[]){if(!byKind.has(role))byKind.set(role,[]);byKind.get(role).push(open)}
+    for(const [role,open,owner=''] of values||[]){const key=JSON.stringify([owner,role]);if(!byKind.has(key))byKind.set(key,[]);byKind.get(key).push(open)}
     for(const el of marked(root)){
-      const role=el.dataset.trainerFold,index=seen.get(role)||0;seen.set(role,index+1);
-      const old=byKind.get(role)?.[index];if(old!==undefined)el.open=old;
+      const key=JSON.stringify([scope(el),el.dataset.trainerFold]),index=seen.get(key)||0;seen.set(key,index+1);
+      const old=byKind.get(key)?.[index];if(old!==undefined)el.open=old;
     }
   }
   function begin(root,key,{reset=false}={}){
