@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru"><head><meta name="trainer-card-source" content="bank.js"><script src="../shared/escape.js?v=1"></script><script src="../shared/storage.js?v=1"></script><script src="../shared/dom.js?v=1"></script><script src="../shared/labels.js?v=1"></script>
+<html lang="ru"><head><meta name="trainer-card-source" content="bank.js"><script src="../shared/escape.js?v=1"></script><script src="../shared/storage.js?v=2"></script><script src="../shared/dom.js?v=1"></script><script src="../shared/labels.js?v=2"></script>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>МОТС · Тренажёр к экзамену</title>
 <link rel="stylesheet" href="../shared/theme.css">
@@ -111,7 +111,7 @@ article code{white-space:pre-wrap;display:block}
 <p>Задачи тренировочные. Номера параграфов относятся к практикуму Л. Д. Певзнера по математическим основам теории систем, 2013. Ссылки на занятия ведут к общим темам.</p>
 </details></footer></main>
 <script src="../shared/vendor/katex-0.16.9/katex.min.js"></script>
-<script src="../shared/sync.js?v=5"></script><script src="../shared/voice.js?v=1"></script><script src="../shared/journal-store.js?v=1"></script><script src="../shared/journal-view.js?v=1"></script><script src="../shared/source-archive.js?v=2" data-mount-trainer></script><script src="../shared/study.js?v=7"></script><script src="../shared/trainer-journal.js?v=3"></script><script src="../shared/trainer-variants.js?v=8"></script><script src="../shared/trainer-session.js?v=1"></script><script src="../shared/trainer-grade-store.js?v=1"></script><script src="../shared/trainer-shell.js?v=3"></script><script type="module" src="../shared/proof-notes.js?v=10"></script>
+<script src="../shared/sync.js?v=6"></script><script src="../shared/voice.js?v=1"></script><script src="../shared/journal-store.js?v=1"></script><script src="../shared/journal-view.js?v=2"></script><script src="../shared/source-archive.js?v=2" data-mount-trainer></script><script src="../shared/study.js?v=7"></script><script src="../shared/trainer-journal.js?v=3"></script><script src="../shared/trainer-variants.js?v=9"></script><script src="../shared/trainer-session.js?v=1"></script><script src="../shared/trainer-grade-store.js?v=1"></script><script src="../shared/trainer-shell.js?v=3"></script><script type="module" src="../shared/proof-notes.js?v=10"></script>
 <script src="bank.js"></script>
 <script data-trainer-adapter>
 (async()=>{
@@ -129,7 +129,7 @@ const storage=TrainerStorage.synced();
 try{await storage.start()}catch{$('warning').textContent='Синхронизация недоступна.'}
 function journal(){
  const j=JSON.parse(storage.getItem(key)||'{"notes":{},"drafts":{}}');
- if(!j?.notes||!j.drafts||Array.isArray(j))throw Error();
+ if(!TrainerStorage.shape('notes','drafts','motsRatings','motsRatingVersions')(j)||!j.notes||!j.drafts)throw Error();
  return j;
 }
 let scores={},last={},mode=0,list=[],current,reviewUndo;
@@ -431,7 +431,7 @@ function termBank(ctx){
   let example='';
   if(ctx.cardId==='З40'&&ctx.section==='steps'){
    if(key==='gradient')example=blocks(['В этой задаче: $F_x=2x+y-3$, $F_y=x+2y$.']);
-   if(key==='hessian')example=blocks(['В этой задаче: $F_{xx}=2$, $F_{xy}=F_{yx}=1$, $F_{yy}=2$. Поэтому $D=2\cdot2-1^2=3>0$.']);
+   if(key==='hessian')example=blocks(['В этой задаче: $F_{xx}=2$, $F_{xy}=F_{yx}=1$, $F_{yy}=2$. Поэтому $D=2\\cdot2-1^2=3>0$.']);
   }
   return '<div data-note="'+(i+1)+'"><h4>'+esc(n.title)+'</h4>'+blocks(n.lines)+example+related+lecture+'</div>';
  }).join('')+'</div>';

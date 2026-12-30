@@ -18,12 +18,16 @@ const ITEM_BASE = new Map();
 
 const KEYS=["trainers-journal-v1","du-exam-trainer-v1","euler-ladder-v2","du-learning-v3","du-theory-v1","matan-exam-trainer-2027-v1","ee-exam-trainer-v1","scilab-exam-trainer-v1","asds-credit-2026-v1","asds-credit-2026-quiz-v2"];
 const labels={"trainers-journal-v1":"Журналы ошибок: электротехника, Scilab и АиСД","du-exam-trainer-v1":"ДУ: отметки","euler-ladder-v2":"ДУ: старые отметки","du-learning-v3":"ДУ: попытки, ошибки и настройки","du-theory-v1":"ДУ: теория","matan-exam-trainer-2027-v1":"Математический анализ","ee-exam-trainer-v1":"Электротехника","scilab-exam-trainer-v1":"Scilab","asds-credit-2026-v1":"АиСД: устный ответ","asds-credit-2026-quiz-v2":"АиСД: квиз"};
+// A damaged record is not sent over a good cloud copy. An array in these fields silently loses its named keys in JSON.
+const FIELDS={"trainers-journal-v1":["notes","drafts","motsRatings","motsRatingVersions"],"matan-exam-trainer-2027-v1":["th","p","mode","study","study.attempts","study.notes","study.drafts","study.settings"],"du-learning-v3":["events","settings"],"ee-exam-trainer-v1":["__gradeEvents"],"scilab-exam-trainer-v1":["th","tk","assessmentRevisionV1"]};
+class SyncDamaged extends Error{constructor(k,end=". Синхронизация остановлена."){super("Не удалось прочитать сохранённые данные «"+(labels[k]||k)+"»"+end)}}
+const undamaged=(progress,end)=>{for(const [k,v] of Object.entries(progress))if(k.startsWith("du-draft-")?typeof v!=="string":!plain(v)||(FIELDS[k]||[]).some(path=>{const field=path.split(".").reduce((o,name)=>o?.[name],v);return field!=null&&!plain(field)}))throw new SyncDamaged(k,end);return progress};
 const read=(store,k,fallback)=>{try{return JSON.parse(store.getItem(k))??fallback}catch{return fallback}};
 const allowed=k=>KEYS.includes(k)||/^du-draft-[\wа-яёА-ЯЁ.:_-]+$/u.test(k);
 const plain=v=>v!==null&&typeof v==="object"&&!Array.isArray(v);
 const clean=(v)=>{if(Array.isArray(v))return v.map(clean);if(plain(v)){const out=Object.create(null);for(const [k,x] of Object.entries(v))if(!["__proto__","constructor","prototype"].includes(k))out[k]=clean(x);return out}return v};
 const cleanSnapshot=v=>{if(!plain(v))throw Error("Некорректный формат прогресса.");const out=Object.create(null);for(const [k,x] of Object.entries(v))if(allowed(k)){if(k.startsWith("du-draft-")?typeof x!=="string":!plain(x))throw Error("Некорректные данные: "+k);out[k]=clean(x)}return out};
-const snapshot=()=>{const out=Object.create(null);for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!allowed(k))continue;const raw=localStorage.getItem(k);try{out[k]=JSON.parse(raw)}catch{throw Error("Не удалось прочитать "+k+". Синхронизация остановлена.")}}return cleanSnapshot(out)};
+const snapshot=()=>{const out=Object.create(null);for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!allowed(k))continue;const raw=localStorage.getItem(k);try{out[k]=JSON.parse(raw)}catch{throw new SyncDamaged(k)}}return cleanSnapshot(undamaged(out))};
 const canonical=x=>x===undefined?"undefined":Array.isArray(x)?"["+x.map(canonical).join(",")+"]":plain(x)?"{"+Object.keys(x).sort().map(k=>JSON.stringify(k)+":"+canonical(x[k])).join(",")+"}":JSON.stringify(x);
 const same=(a,b)=>canonical(a)===canonical(b);
 function merge(base,local,remote,path,resolve){
@@ -147,6 +151,8 @@ async function synchronize({ settings = config, session, requireOwner, manual })
      return resolveConflict(path, current, other);
    }));
 
+   undamaged(combined, " в облаке. Синхронизация остановлена, прогресс в браузере не изменён."); // the local copy was checked above
+
    if (!same(local, snapshot())) throw new SyncRetry("Локальный прогресс изменился.");
    if (requireOwner) {
      const currentOwner = localStorage.getItem(OWNER);
@@ -238,6 +244,8 @@ async function background() {
        display("На устройствах разные версии прогресса.", true);
      } else if (error instanceof SyncRetry) {
        schedule();
+     } else if (error instanceof SyncDamaged) {
+       display(error.message);
      } else {
        display("Сохранено в браузере. Облако недоступно, повторим при подключении.", true);
      }
@@ -312,30 +320,35 @@ function getItem(key) {
  return value;
 }
 
-function setItem(key, value) {
- if (!allowed(key)) {
-   localStorage.setItem(key, value);
-   return;
- }
+// What to store so that a change made in another tab survives; undefined removes the record.
+function combine(key, value) {
  const current = localStorage.getItem(key);
  const base = ITEM_BASE.get(key) ?? null;
- let combined = value;
- if (ITEM_BASE.has(key) && current !== base) {
-   const parse = raw => raw === null ? undefined : JSON.parse(raw);
-   combined = JSON.stringify(merge(parse(base), parse(value), parse(current), [key], resolveConflict));
- }
+ if (!allowed(key) || !ITEM_BASE.has(key) || current === base) return value;
+ const parse = raw => raw === null ? undefined : JSON.parse(raw);
+ let before;try{before=parse(base)}catch{} // the page was opened on a damaged record that another tab has replaced since
+ return JSON.stringify(merge(before, parse(value), parse(current), [key], resolveConflict));
+}
+
+// Call after the record is stored: the caller's in-memory object still holds its own version.
+function accept(key, value, changed = true) {
+ if (!allowed(key)) return;
+ ITEM_BASE.set(key, value);
+ if (!changed) return;
+ pending = true;
+ if (message && localStorage.getItem(OWNER) && !conflict) display("Сохранено в браузере. Ожидает синхронизации.");
+ schedule();
+}
+
+function setItem(key, value) {
+ const current = localStorage.getItem(key);
+ const combined = combine(key, value);
  if (combined === undefined) localStorage.removeItem(key);
  else if (current !== combined) localStorage.setItem(key, combined);
- // The caller's in-memory object still holds its own version.
- ITEM_BASE.set(key, value);
- if (current !== combined) {
-   pending = true;
-   if (message && localStorage.getItem(OWNER) && !conflict) display("Сохранено в браузере. Ожидает синхронизации.");
-   schedule();
- }
+ accept(key, value, current !== combined);
 }
 
 return Object.freeze({
- config, labels, cleanSnapshot, snapshot, apply, merge, synchronize, loadGoogleAuth, start, getItem, setItem,
+ config, labels, cleanSnapshot, undamaged, snapshot, apply, merge, synchronize, loadGoogleAuth, start, getItem, setItem, combine, accept,
 });
 });

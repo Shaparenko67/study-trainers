@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ru">
-<head><meta name="trainer-card-source" content="bank.js"><script src="../shared/escape.js?v=1"></script><script src="../shared/storage.js?v=1"></script><script src="../shared/dom.js?v=1"></script><script src="../shared/labels.js?v=1"></script>
+<head><meta name="trainer-card-source" content="bank.js"><script src="../shared/escape.js?v=1"></script><script src="../shared/storage.js?v=2"></script><script src="../shared/dom.js?v=1"></script><script src="../shared/labels.js?v=2"></script>
 <script>document.documentElement.setAttribute('data-trainer-loading','');</script>
 <style>
 #trainer-loading{display:none;margin:0;color:var(--soft)}
@@ -180,6 +180,7 @@ html:not([data-compact-picker]) .compact-picker>summary{display:none}
 <div class="wrap">
 <h1>ДУ: тренажёр к экзамену</h1>
 <p id="trainer-loading" role="status">Открываем тренажёр…</p>
+<p id="storage-warning" role="alert" hidden><span></span> <button type="button" class="btn" id="storage-restart">Начать заново</button></p>
 
 <div class="tabs" id="du-main-tabs" role="tablist" aria-label="Разделы тренажёра">
   <button type="button" class="tab" role="tab" id="du-theory-tab" aria-controls="p3" aria-selected="true">Теория</button>
@@ -262,8 +263,8 @@ html:not([data-compact-picker]) .compact-picker>summary{display:none}
 
 <script src="../shared/vendor/katex-0.16.9/katex.min.js"></script>
 <script src="../shared/vendor/katex-0.16.9/contrib/auto-render.min.js"></script>
-<script src="../shared/sync.js?v=5"></script>
-<script src="../shared/voice.js?v=1"></script><script src="../shared/journal-store.js?v=1"></script><script src="../shared/journal-view.js?v=1"></script><script src="../shared/source-archive.js?v=2" data-mount-trainer></script><script src="../shared/study.js?v=7"></script><script src="../shared/trainer-journal.js?v=3"></script><script src="../shared/theorem-search.js?v=1"></script><script src="../shared/trainer-variants.js?v=8"></script><script src="../shared/trainer-grade-store.js?v=1"></script><script src="../shared/trainer-session.js?v=1"></script><script src="grade-storage.js?v=1"></script><script src="../shared/trainer-shell.js?v=3"></script>
+<script src="../shared/sync.js?v=6"></script>
+<script src="../shared/voice.js?v=1"></script><script src="../shared/journal-store.js?v=1"></script><script src="../shared/journal-view.js?v=2"></script><script src="../shared/source-archive.js?v=2" data-mount-trainer></script><script src="../shared/study.js?v=7"></script><script src="../shared/trainer-journal.js?v=3"></script><script src="../shared/theorem-search.js?v=1"></script><script src="../shared/trainer-variants.js?v=9"></script><script src="../shared/trainer-grade-store.js?v=1"></script><script src="../shared/trainer-session.js?v=1"></script><script src="grade-storage.js?v=1"></script><script src="../shared/trainer-shell.js?v=3"></script>
 <script src="bank.js"></script>
 <script data-trainer-adapter>
 (async () => {
@@ -304,9 +305,10 @@ const neutralTile=p=>p.rung===1?p.short:(p.tr==='C'||p.tr==='F'&&p.id!=='F5')?'�
 const KIND=p=>p.rung===1?'разбор':'сам';
 const KEY='du-exam-trainer-v1';
 let st={};
-try{st=JSON.parse(trainerStorage.getItem(KEY)||'{}')}catch(e){st={}}
+const markStore=TrainerStorage.guarded(KEY);
+try{st=markStore.read({})}catch(e){st={}}
 try{const old=JSON.parse(trainerStorage.getItem('euler-ladder-v2')||'{}');for(const k in old)if(/^[AB]\d$/.test(k)&&!(k in st))st[k]=old[k];}catch(e){}
-const save=()=>{try{trainerStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const save=()=>{try{markStore.write(st);return true}catch(e){return false}};
 const equationControls=new Map();
 let activeEquationRow=null;
 document.addEventListener('pointerdown',e=>{
@@ -550,14 +552,17 @@ const bankInfo=()=>{const c=examPool(1).concat(examPool(2)),left=c.filter(p=>duM
 const EKEY='du-learning-v3';
 const read=(k,def)=>{try{return JSON.parse(trainerStorage.getItem(k))||def}catch{return def}};
 const uid=()=>globalThis.crypto?.randomUUID?.()||`${Date.now()}-${Math.random().toString(36).slice(2)}`;
-let data=read(EKEY,{events:{},settings:{date:'2027-01-23',minutes:30}});
+const learningStore=TrainerStorage.guarded(EKEY,{valid:TrainerStorage.shape('events','settings')});
+let data;try{data=learningStore.read({events:{}})}catch{data={events:{}}}
 if(!data.events||typeof data.events!=='object')data.events={};
 data.settings={date:'2027-01-23',minutes:30,...data.settings};
 const $=TrainerDom.byId;
 const esc=TrainerEscape.html;
-const persist=()=>{try{trainerStorage.setItem(EKEY,JSON.stringify(data));return true}catch{const e=$('storeStatus');if(e)e.textContent='Не удалось сохранить в браузере — экспортируйте файл.';return false}};
-function event(kind,id,payload={}){const e={key:uid(),kind,id,time:Date.now(),...payload};data.events[e.key]=e;persist();return e;}
-const gradeAdapter=TrainerDiffeqStorage.create({storage:trainerStorage,eventKey:EKEY,markerKey:KEY,data,markers:st,same:TrainerGradeStore.same});
+const persist=()=>{try{learningStore.write(data);return true}catch{const e=$('storeStatus');if(e)e.textContent='Не удалось сохранить в браузере — экспортируйте файл.';return false}};
+function event(kind,id,payload={}){const e={key:uid(),kind,id,time:Date.now(),...payload};data.events[e.key]=e;if(persist())return e;delete data.events[e.key];return null;}
+const damagedStores=()=>[markStore,learningStore].filter(s=>s.damaged());
+function storageWarning(){const el=$('storage-warning'),damaged=damagedStores().length>0;el.hidden=!damaged;el.querySelector('span').textContent=damaged?TrainerLabels.storage.damaged+' Импортируйте резервную копию в разделе «'+TrainerLabels.tabs.progress+'» или начните заново.':''}
+const gradeAdapter=TrainerDiffeqStorage.create({storage:{getItem:k=>{if(damagedStores().length)throw Error(TrainerLabels.storage.damaged);return trainerStorage.getItem(k)},setItem:(k,v)=>trainerStorage.setItem(k,v)},eventKey:EKEY,markerKey:KEY,data,markers:st,same:TrainerGradeStore.same});
 const gradeStore=TrainerGradeStore.create(gradeAdapter);
 let lastGradeUndo=null;
 const undoGradeHTML=id=>lastGradeUndo?.key===id&&lastGradeUndo.meta.origin!=='ticket'?btn('Отменить оценку','undo-grade'):'';
@@ -579,7 +584,9 @@ function undoDUGrade(id){
  lastGradeUndo=null;grid();refreshDashboard();return true;
 }
 function handleUndoDU(button,id,refresh){if(lastGradeUndo?.meta.origin!=='ticket'&&undoDUGrade(id))refresh();else{button.disabled=true;button.textContent='Оценка уже изменилась'}}
-const events=()=>Object.values(data.events).sort((a,b)=>a.time-b.time||a.key.localeCompare(b.key));
+// An unreadable entry stays in the saved journal, but is neither counted nor imported.
+const validEvent=(k,e)=>TrainerStorage.plain(e)&&typeof e.key==='string'&&k===e.key&&typeof e.id==='string'&&Number.isFinite(e.time)&&(e.kind==='attempt'?Object.hasOwn(dimensions,e.dim)&&[0,1,2].includes(e.grade):e.kind==='note'?typeof e.text==='string':['noteClose','noteDelete'].includes(e.kind));
+const events=()=>Object.entries(data.events).filter(([k,e])=>validEvent(k,e)).map(([,e])=>e).sort((a,b)=>a.time-b.time||a.key.localeCompare(b.key));
 const history=(id,kind)=>events().filter(e=>e.id===id&&(!kind||e.kind===kind));
 const dimensions={statement:'Формулировка',meaning:'Смысл',idea:'Идея',structure:'Структура',reason:'Обоснование переходов',proof:'Доказательство',recall:'Отсроченное воспроизведение',problem:'Решение',theory:'Теоретический вопрос'};
 const intervals=TrainerShared.intervals.map(ms=>ms/86400000);
@@ -605,7 +612,7 @@ const dlabel=(id,d)=>{const a=stats(id,d),mark=duMark(id,d);return !a.last?(mark
 function dictate(target,status,button){TrainerShared.dictate(target,button,status,{continuous:false})}
 function noteMarkup(id){return TrainerJournal.fold(TrainerShared.journalMarkup(notes(id),{mode:"diffeq"}),{count:notes(id).filter(n=>!n.closed).length,className:"compact-journal"})}
 function noteList(id){return TrainerShared.journalEntries(notes(id),{mode:"diffeq"})}
-function wireNotes(box,id){const el=box.querySelector('.u-notes');if(!el)return;el.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const t=el.querySelector('textarea');if(b.dataset.act==='voice-note'){dictate(t,el.querySelector('.u-voice-status'),b);return}if(b.dataset.act==='note-save'){const text=t.value.trim();if(!text)return;event('note',id,{text});t.value='';}else if(b.dataset.act==='note-close'){if(!confirm('Вы самостоятельно исправили эту ошибку без подсказки?'))return;event('noteClose',id,{noteKey:b.dataset.key});}else if(b.dataset.act==='note-delete'){if(!confirm('Удалить запись?'))return;event('noteDelete',id,{noteKey:b.dataset.key});}else return;el.querySelector('.u-note-list').innerHTML=noteList(id);el.querySelector('h4').textContent=`Журнал ошибок · ${notes(id).filter(n=>!n.closed).length} открытых`;refreshDashboard();});}
+function wireNotes(box,id){const el=box.querySelector('.u-notes');if(!el)return;el.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const t=el.querySelector('textarea'),status=el.querySelector('.u-voice-status'),failed=()=>{status.textContent=TrainerLabels.storage.failed;storageWarning()};if(b.dataset.act==='voice-note'){dictate(t,status,b);return}if(b.dataset.act==='note-save'){const text=t.value.trim();if(!text)return;if(!event('note',id,{text}))return failed();t.value='';}else if(b.dataset.act==='note-close'){if(!confirm('Вы самостоятельно исправили эту ошибку без подсказки?'))return;if(!event('noteClose',id,{noteKey:b.dataset.key}))return failed();}else if(b.dataset.act==='note-delete'){if(!confirm('Удалить запись?'))return;if(!event('noteDelete',id,{noteKey:b.dataset.key}))return failed();}else return;status.textContent='';el.querySelector('.u-note-list').innerHTML=noteList(id);el.querySelector('h4').textContent=`Журнал ошибок · ${notes(id).filter(n=>!n.closed).length} открытых`;refreshDashboard();});}
 function grading(id){return `<div class="u-grade compact-assessment trainer-assessment-panel"><small>Самооценка</small><div class="u-row trainer-assessment-actions">${TrainerAssessment.buttons(g=>({className:"u-btn",attrs:{"data-act":"grade","data-grade":g},pressed:gradeFor(id,'theory')===g}))}${undoGradeHTML(id)}</div><p class="u-result" role="status">${dlabel(id,'theory')}</p></div>`;}
 let mode='learn';
 function showEnhancedT(){
@@ -871,8 +878,11 @@ function dueItems(){return items.flatMap(i=>{const dims=i.kind==='theorem'?[theo
 function refreshDashboard(){if(!$('dash'))return;const due=dueItems(),known=TH.filter(t=>t.id!=='К20'&&stats(t.id,'proof').last?.grade===2&&!stats(t.id,'proof').last?.hints).length,delayed=TH.filter(t=>level(t.id)===5).length,ns=notes().filter(n=>!n.closed),total=TH.length-1;const days=Math.ceil((new Date(data.settings.date+'T23:59:59')-Date.now())/86400000),minutes=Math.max(5,+data.settings.minutes||30);let remaining=minutes,plan=[];for(const x of due){const cost=x.dim==='proof'?8:x.dim==='problem'?12:4;if(cost<=remaining){plan.push(x);remaining-=cost;}if(remaining<4)break;}const taskLine=x=>`<div class="u-entry"><span>${esc(x.id)} · ${dimensions[x.dim]}</span> <small>${x.stat.last?'повтор':'новое'}</small> ${btn('Открыть','dash-jump',`data-id="${esc(x.id)}" data-dim="${x.dim}"`)}</div>`;$('dash').innerHTML=`<div class="u-metrics"><div><b>${known}/${total}</b><small>Доказал самостоятельно (самооценка)</small></div><div><b>${delayed}</b><small>Повторил спустя ≥7 дней</small></div><div><b>${due.length}</b><small>В очереди, включая новое</small></div><div><b>${ns.length}</b><small>Открытых ошибок</small></div></div><h3>План на сегодня</h3><p>${days>0?`До экзамена: ${days} дн.`:'Дата экзамена наступила или прошла.'} ${days>=0&&days<=7?'Интенсивный режим: сначала слабые места и ключевые теоремы.':''} Бюджет ${minutes} мин; оценки времени приблизительны.</p>${plan.map(taskLine).join('')||'<p>Нет задач, помещающихся в выбранное время.</p>'}<h3>Открытые ошибки</h3>${ns.map(n=>`<div class="u-entry"><b>${esc(n.id)}</b> · ${esc(n.text)} ${btn('Повторить','dash-jump',`data-id="${esc(n.id)}"`)}</div>`).join('')||'<p>Нет открытых ошибок.</p>'}<h3>Освоение теорем</h3>${TH.map(t=>`<details class="u-details"><summary>${t.id} · ${esc(t.name)} · уровень ${level(t.id)}</summary><div>${[theoremDim(t.id)].map(d=>`<p>${dimensions[d]}: ${dlabel(t.id,d)}</p>`).join('')}${btn('Открыть','dash-jump',`data-id="${t.id}"`)}</div></details>`).join('')}<h3>Последние попытки</h3>${events().filter(e=>e.kind==='attempt').slice(-12).reverse().map(e=>`<p class="mode">${new Date(e.time).toLocaleString('ru-RU')} · ${esc(e.id)} · ${dimensions[e.dim]} · ${TrainerAssessment.labels[e.grade]}</p>`).join('')||'<p>Нет попыток.</p>'}`;}
 function initExtra(){const legacy=read('du-theory-v1',{});for(const t of TH){const v=legacy['k'+t.id.slice(1)];if(!(t.id in st)&&['know','rep'].includes(v))st[t.id]=v;}save();grid();const selectQ=$('broadSelect');selectQ.innerHTML=broad.map(q=>`<option value="${q.id}">${q.id} · ${esc(q.title.replace(/<[^>]*>/g,'').replace(/\$n\$/g,'n').replace(/\$x\^me\^\{\\lambda x\}\$/g,'xᵐe^(λx)').replace(/\$\\dot x=Ax\$/g,'ẋ = Ax'))}</option>`).join('');selectQ.onchange=()=>{curQ=selectQ.value;savePosition('broad',curQ);showBroad()};$('dash').onclick=e=>{const b=e.target.closest('[data-act="dash-jump"]');if(b)jump(b.dataset.id,b.dataset.dim)};$('examDate').value=data.settings.date;$('dailyMinutes').value=data.settings.minutes;for(const i of [$('examDate'),$('dailyMinutes')])i.onchange=()=>{data.settings.date=$('examDate').value||'2027-01-23';data.settings.minutes=Math.min(240,Math.max(5,+$('dailyMinutes').value||30));data.settings.updated=Date.now();persist();refreshDashboard()};showBroad();refreshDashboard();initSync();}
 function snapshot(){return {version:3,events:data.events,settings:data.settings,legacy:{...st},theoryLegacy:read('du-theory-v1',{})};}
-function mergeSnapshot(obj){if(!obj||obj.version!==3||!obj.events||typeof obj.events!=='object')throw Error('Неверный формат резервной копии');for(const [k,e] of Object.entries(obj.events)){if(e&&typeof e==='object'&&typeof e.key==='string'&&k===e.key&&typeof e.id==='string'&&Number.isFinite(e.time)&&['attempt','note','noteClose','noteDelete'].includes(e.kind)&&!Object.hasOwn(data.events,k)){if(e.kind==='attempt'&&(!Object.hasOwn(dimensions,e.dim)||![0,1,2].includes(e.grade)))continue;if(e.kind==='note'&&typeof e.text!=='string')continue;Object.defineProperty(data.events,k,{value:e,writable:true,enumerable:true,configurable:true});}}if(obj.settings&&Number(obj.settings.updated||0)>Number(data.settings.updated||0))data.settings={...data.settings,...obj.settings};for(const [k,v] of Object.entries(obj.legacy||{}))if(items.some(i=>i.id===k)&&!(k in st)&&['clean','err','know','rep','help'].includes(v))st[k]=v;const old=read('du-theory-v1',{});for(const [k,v] of Object.entries(obj.theoryLegacy||{}))if(/^(k?\d+)$/.test(k)&&!(k in old)&&['know','rep'].includes(v))old[k]=v;try{trainerStorage.setItem('du-theory-v1',JSON.stringify(old))}catch{}save();persist();}
-function initSync(){$('exportProgress').onclick=()=>{const blob=new Blob([JSON.stringify(snapshot(),null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='du-progress.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)};$('importProgress').onchange=async e=>{try{const f=e.target.files[0];if(!f)return;mergeSnapshot(JSON.parse(await f.text()));all();showBroad();refreshDashboard();$('storeStatus').textContent='Прогресс объединён.'}catch(err){$('storeStatus').textContent=err.message}finally{e.target.value=''}};
+function mergeSnapshot(obj){if(!obj||obj.version!==3||!obj.events||typeof obj.events!=='object')throw Error('Неверный формат резервной копии');const book={...data,events:{...data.events}},marks={...st};for(const [k,e] of Object.entries(obj.events))if(validEvent(k,e)&&!validEvent(k,book.events[k]))Object.defineProperty(book.events,k,{value:e,writable:true,enumerable:true,configurable:true});if(obj.settings&&Number(obj.settings.updated||0)>Number(book.settings.updated||0))book.settings={...book.settings,...obj.settings};for(const [k,v] of Object.entries(obj.legacy||{}))if(items.some(i=>i.id===k)&&!(k in marks)&&['clean','err','know','rep','help'].includes(v))marks[k]=v;const theoryStore=TrainerStorage.guarded('du-theory-v1'),old=theoryStore.read({});for(const [k,v] of Object.entries(obj.theoryLegacy||{}))if(/^(k?\d+)$/.test(k)&&!(k in old)&&['know','rep'].includes(v))old[k]=v;
+ replaceProgress([[theoryStore,old],[markStore,marks],[learningStore,book]]);Object.assign(st,marks);Object.assign(data,book);}
+// Reset and import are the only ways past a damaged record; its text stays in a local copy.
+function replaceProgress(changes){try{TrainerStorage.replaceAll(changes)}catch(error){if(error.lost===undefined)throw error;throw Error(TrainerLabels.storage.failed+' '+(error.lost?TrainerLabels.storage.lost+' Сразу сохраните копию кнопкой «Экспорт JSON».':'Освободите место и повторите.'))}finally{storageWarning()}}
+function initSync(){storageWarning();$('storage-restart').onclick=()=>{if(!confirm('Начать с пустого прогресса? '+TrainerLabels.storage.cloud+' Повреждённая запись останется копией в этом браузере.'))return;try{replaceProgress(damagedStores().map(store=>[store,store===markStore?st:data]));location.reload()}catch(error){$('storage-warning').querySelector('span').textContent=error.message}};$('exportProgress').onclick=()=>{const blob=new Blob([JSON.stringify(snapshot(),null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='du-progress.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)};$('importProgress').onchange=async e=>{try{const f=e.target.files[0];if(!f)return;mergeSnapshot(JSON.parse(await f.text()));all();showBroad();refreshDashboard();$('storeStatus').textContent='Прогресс объединён.'}catch(err){$('storeStatus').textContent=err.message}finally{e.target.value=''}};
 }
 
 

@@ -5,6 +5,18 @@ function parser(){
  for(const n of ['cards','trainer-live-data'])vm.runInNewContext(fs.readFileSync(path.join(root,'shared',n+'.js'),'utf8'),c);
  return c.window;
 }
+test('живая карточка не принимает адреса и атрибуты, которые выполняют код',()=>{
+ const {unsafeAttribute}=parser().TrainerLiveData;
+ for(const [name,value] of [
+  ['href','javascript:x'],['href',' JavaScript:x'],['href','java\nscript:x'],['href','java\r\n\tscript\t:x'],['href','\u0001javascript:x'],['href','vb\nscript:x'],
+  ['href','data:text/html,<b>'],['href','da\nta:text/html;base64,x'],['href','data:application/xhtml+xml,x'],['href','data:,x'],
+  ['values','#a;javascript:x'],['onclick','x'],['ONERROR','x'],['srcdoc','x']
+ ])assert.equal(unsafeAttribute(name,value),true,JSON.stringify([name,value]));
+ for(const [name,value] of [
+  ['href','https://example.org/a?b=1'],['href','../archive/#p=2'],['href','#A1'],['href','mailto:a@example.org'],['src','data:image/png;base64,x'],
+  ['class','data'],['data-id','A1'],['alt','Данные: таблица'],['style','width:10px'],['value','']
+ ])assert.equal(unsafeAttribute(name,value),false,JSON.stringify([name,value]));
+});
 test('external bank builds through actual live projection without executing remote code',async()=>{
  const {StudyCards,TrainerLiveData}=parser();
  const temp=fs.mkdtempSync(path.join(os.tmpdir(),'trainer-bank-source-')),repo=path.join(temp,'repo'),site=path.join(temp,'site/session');

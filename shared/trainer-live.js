@@ -60,7 +60,7 @@ function htmlPatches(changes){
   const template=document.createElement('template');template.innerHTML=f.val;
   for(const el of template.content.querySelectorAll('*')){
    if(/^(SCRIPT|OBJECT|EMBED|IFRAME|BASE|FORM|META|LINK)$/i.test(el.tagName)||
-    [...el.attributes].some(x=>/^on/i.test(x.name)||x.name==='srcdoc'||/^\s*(?:javascript|vbscript|data\s*:\s*text\/html)\s*:/i.test(x.value)))throw Error('Unsafe card markup');
+    [...el.attributes].some(x=>data.unsafeAttribute(x.name,x.value)))throw Error('Unsafe card markup');
   }
   const range=document.createRange();range.setStartAfter(a);range.setEndBefore(b);
   return {range,fragment:template.content,article:f.attr&&a.parentElement.closest('article'),title:f.attr&&template.content.textContent};

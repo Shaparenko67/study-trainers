@@ -6,7 +6,7 @@ const CONFIG="trainers-cloud-config-v1", SESSION="trainers-cloud-session-v1";
 const GOOGLE_CALLBACK = "google_callback"; // Both account routes are explicitly allowlisted in Supabase.
 const PROVIDER = "trainers-cloud-provider-v1", LINK_USER = "trainers-cloud-link-user-v1";
 const PROVIDER_NAMES = { google: "Google", github: "GitHub", link: "GitHub" };
-const { config: googleConfig, labels, cleanSnapshot, snapshot, apply, merge, synchronize, loadGoogleAuth } = window.TrainerSync;
+const { config: googleConfig, labels, cleanSnapshot, undamaged, snapshot, apply, merge, synchronize, loadGoogleAuth } = window.TrainerSync;
 const googleEnabled = Boolean(googleConfig.url && googleConfig.key);
 let googleAuth;
 
@@ -57,7 +57,8 @@ function render(){
    : signedIn
      ? "Привяжите GitHub, чтобы входить любым из двух способов с одним и тем же прогрессом." + (githubEnabled === true ? "" : githubEnabled === false ? " Сервер пока не подтвердил доступность GitHub; результат привязки проверит Supabase." : " Не удалось проверить доступность GitHub; результат привязки проверит Supabase.")
      : "";
- $("summary").textContent="Локальные данные: "+Object.keys(snapshot()).map(k=>labels[k]||"Черновик ДУ").filter((v,i,a)=>a.indexOf(v)===i).join(" · ");
+ try{$("summary").textContent="Локальные данные: "+Object.keys(snapshot()).map(k=>labels[k]||"Черновик ДУ").filter((v,i,a)=>a.indexOf(v)===i).join(" · ")}
+ catch(error){$("summary").textContent=error.message}
 }
 async function request(path,opt={},token){const c=cfg();const res=await fetch(c.url+path,{...opt,headers:{apikey:c.key,"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{}),...(opt.headers||{})}});const raw=await res.text();let j;try{j=JSON.parse(raw)}catch{j=raw}if(!res.ok)throw Error(j?.msg||j?.message||j?.error_description||("HTTP "+res.status));return j}
 function keep(r,c){if(!r?.access_token||!r?.user?.id)throw Error("Сервер не вернул сессию.");session={...r,project:c.url,expires_at:r.expires_at||Math.floor(Date.now()/1000)+(r.expires_in||3600)};if (!googleEnabled) sessionStorage.setItem(SESSION,JSON.stringify(session));}
@@ -185,7 +186,7 @@ $("logout").onclick = () => run(async () => {
  status("Вы вышли. Локальный прогресс сохранён.");
 });
 $("backup").onclick=()=>{try{download({version:1,progress:snapshot()},"all-trainers-progress.json");status("Резервная копия подготовлена.")}catch(e){status(e.message)}};
-$("import").onchange=async e=>{try{const f=e.target.files[0];if(!f)return;const j=JSON.parse(await f.text());if(j.version!==1)throw Error("Неверная версия файла");const remote=cleanSnapshot(j.progress),local=snapshot();const combined=merge({},local,remote,[],(p,l,r)=>{const a=prompt("Конфликт "+(labels[p[0]]||p[0])+" / "+p.slice(1).join(" → ")+"\n1 — локальные данные, 2 — файл, отмена — прервать","");if(a==="1")return l;if(a==="2")return r;throw Error("Импорт отменён")});apply(cleanSnapshot(combined));status("Прогресс объединён. Откройте тренажёры заново.");render()}catch(err){status(err.message)}finally{e.target.value=""}};
+$("import").onchange=async e=>{try{const f=e.target.files[0];if(!f)return;const j=JSON.parse(await f.text());if(j.version!==1)throw Error("Неверная версия файла");const remote=undamaged(cleanSnapshot(j.progress)," в файле."),local=snapshot();const combined=merge({},local,remote,[],(p,l,r)=>{const a=prompt("Конфликт "+(labels[p[0]]||p[0])+" / "+p.slice(1).join(" → ")+"\n1 — локальные данные, 2 — файл, отмена — прервать","");if(a==="1")return l;if(a==="2")return r;throw Error("Импорт отменён")});apply(cleanSnapshot(combined));status("Прогресс объединён. Откройте тренажёры заново.");render()}catch(err){status(err.message)}finally{e.target.value=""}};
 $("url").oninput = $("key").oninput = render;
 if (googleEnabled) {
  status("Подключаем вход…");

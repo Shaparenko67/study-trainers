@@ -13,6 +13,12 @@
     reference:'Шпаргалка',sources:'Источники',examples:'Разбор задач'
   });
   const copy=Object.freeze({condition:'Условие',answer:folds.answer,solution:folds.solution,statement:folds.statement,proof:folds.proof,scheme:'Схема'});
+  const storage=Object.freeze({
+    failed:'Не удалось сохранить в браузере.',
+    lost:'Прежнюю запись вернуть в браузер не удалось, она осталась только на этой странице. Не закрывайте её.',
+    cloud:'При включённой синхронизации прогресс сбросится и в облаке.',
+    damaged:'Сохранённый прогресс повреждён: новые записи не сохраняются, старая запись не изменена.'
+  });
   const variant=Object.freeze({
     random:'Новый вариант',code:'Открыть по коду',openCode:'Открыть вариант',history:'История вариантов',codeDisclosure:'Код варианта',
     open:'Открыть',resume:'Продолжить',delete:'Удалить',close:'Закрыть вариант',
@@ -21,5 +27,5 @@
     confirmDelete:'Удалить вариант из истории? Оценки карточек и журнал ошибок сохранятся.',
     grades
   });
-  return Object.freeze({folds,grades,undoGrade,assessment,journal,tabs,copy,variant});
+  return Object.freeze({folds,grades,undoGrade,assessment,journal,tabs,copy,storage,variant});
 });
