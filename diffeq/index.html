@@ -976,8 +976,8 @@ $$\left\|\frac{t^mA^{m+1}}{m!}\right\|\le\|A\|a_m,\qquad \sum_{m=1}^\infty \|A\|
 <p><b>Теорема 2.</b></p>
 <ol>
 <li>Если все $\operatorname{Re}\lambda_j&lt;0$, то нулевое решение асимптотически устойчиво.</li>
-<li>Если все $\operatorname{Re}\lambda_j\le0$ и для тех $\lambda_j$, у которых $\operatorname{Re}\lambda_j=0$, все жордановы клетки размера $1$, то нулевое решение устойчиво.</li>
-<li>Если имеется $\lambda_j$, у которого $\operatorname{Re}\lambda_j&gt;0$, или у которого $\operatorname{Re}\lambda_j=0$ и жорданова клетка размера $\ge2$, то нулевое решение неустойчиво.</li>
+<li>Если все $\operatorname{Re}\lambda_j\le0$ и для тех $\lambda_j$, у которых $\operatorname{Re}\lambda_j=0$, геометрическая кратность равна алгебраической, то нулевое решение устойчиво.</li>
+<li>Если имеется $\lambda_j$, у которого $\operatorname{Re}\lambda_j&gt;0$, или у которого $\operatorname{Re}\lambda_j=0$ и геометрическая кратность меньше алгебраической, то нулевое решение неустойчиво.</li>
 </ol>
 </div>
 <div class="proof-idea">
@@ -989,6 +989,7 @@ $$\left\|\frac{t^mA^{m+1}}{m!}\right\|\le\|A\|a_m,\qquad \sum_{m=1}^\infty \|A\|
 </ol>
 </div>
 <div class="proof-with-notes"><div class="pf">
+<p>Геометрическая кратность собственного значения равна числу его жордановых клеток, а алгебраическая — сумме их размеров. Поэтому кратности равны тогда и только тогда, когда все соответствующие клетки имеют размер $1$.</p>
 <p>По <button type="button" class="equation-ref" data-proof-note="1" aria-label="Открыть пояснение: теореме 16 § 14">теореме 16 § 14</button> любое решение имеет следующий вид в векторной записи</p>
 <div class="equation-target" data-equation-target="11" tabindex="-1" role="group" aria-label="Формула (11)"><div class="equation-expression">$$x=\mathcal P_1(t)e^{\lambda_1t}+\ldots+\mathcal P_m(t)e^{\lambda_mt},$$</div><span class="equation-number" aria-hidden="true">(11)</span></div>
 <p>где $\mathcal P_j(t)$ — многочлен степени не выше $k_j-1$, $k_j$ — размер наибольшей из жордановых клеток, содержащих $\lambda_j$; коэффициенты многочленов могут быть комплексными; для вещественных решений сопряжённые слагаемые объединяются. При $\lambda=\alpha+\beta i$</p>
