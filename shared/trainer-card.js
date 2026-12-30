@@ -10,7 +10,8 @@
   // The body and optional header controls are already rendered by the subject adapter.
   function fold(kind,body,options={}){
     const title=options.title??labels[kind]??kind;
-    const copy=options.copy?'<button type="button" class="theorem-copy" title="Копировать" data-copy-title="'+esc(title)+'" aria-label="Копировать: '+esc(title)+'" aria-live="polite">Копировать</button>':'';
+    const copyTitle=options.copyTitle??title;
+    const copy=options.copy?'<button type="button" class="theorem-copy" title="Копировать" data-copy-title="'+esc(copyTitle)+'" aria-label="Копировать: '+esc(copyTitle)+'" aria-live="polite">Копировать</button>':'';
     const classes=['trainer-fold',options.className].filter(Boolean).join(' ');
     return '<details class="'+esc(classes)+'" data-trainer-fold="'+esc(kind)+'"'+(options.attrs?' '+options.attrs:'')+(options.open?' open':'')+'><summary>'+esc(title)+copy+(options.controls||'')+'</summary><div class="trainer-fold-body'+(options.bodyClass?' '+esc(options.bodyClass):'')+'">'+body+'</div></details>';
   }

@@ -100,7 +100,7 @@ summary:has(>.theorem-copy){min-height:30px}
 .ticket-history-count{color:var(--soft);font-size:.9em}.ticket-current{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:12px 0}.ticket-current [hidden]{display:none}
 #ticket-code-error{color:var(--brick)}#ticket-progress{font-size:14px;color:var(--soft)}#finish{margin-bottom:10px}
 #paper .row button[aria-pressed=true]{color:var(--inv);background:var(--ink)}
-</style><link rel="stylesheet" href="../shared/proof-notes.css?v=8"><link rel="stylesheet" href="../shared/trainer-overview.css?v=1"><link rel="stylesheet" href="../shared/trainer-variants.css?v=2"><script src="../shared/trainer-view.js?v=3"></script></head>
+</style><link rel="stylesheet" href="../shared/proof-notes.css?v=8"><link rel="stylesheet" href="../shared/trainer-overview.css?v=1"><link rel="stylesheet" href="../shared/trainer-variants.css?v=2"><script src="../shared/trainer-view.js?v=3"></script><link rel="stylesheet" href="../shared/trainer-card.css?v=1"><script src="../shared/trainer-card.js?v=1"></script></head>
 <body><nav class="trainer-nav" data-quiet-sync-success><a href="../">← Все тренажёры</a><a href="../account/">Аккаунт и синхронизация</a></nav>
 <main><h1>Математические основы теории систем</h1>
 <div id="stats" aria-live="polite"></div><progress max="109" value="0" aria-label="Самостоятельно"></progress>
@@ -624,11 +624,11 @@ function solution(c,part='all'){
  return wrapTerms(body,ctx);
 }
 function taskDetails(c){
- const copy=label=>'<button type="button" class="theorem-copy" title="Копировать" data-copy-title="'+label+'" aria-label="Копировать '+label.toLowerCase()+'" aria-live="polite">Копировать</button>';
  const ctx=cardTerms(c,'hint');
- return '<details class="hint"><summary>Подсказка</summary>'+wrapTerms(blocks([c.h],ctx),ctx)+'</details>'+
-  '<details class="answer"><summary>Ответ'+copy('Ответ')+'</summary>'+solution(c,'answer')+'</details>'+
-  '<details class="solution"><summary>Разбор'+copy('Разбор')+'</summary>'+solution(c,'steps')+'</details>';
+ const hint=TrainerCard.fold('hint',wrapTerms(blocks([c.h],ctx),ctx),{className:'hint'});
+ const steps=TrainerCard.fold('steps',solution(c,'steps'),{title:'Все шаги',copy:true,copyTitle:'Разбор'});
+ return TrainerCard.fold('answer',solution(c,'answer'),{className:'answer',copy:true})+
+  TrainerCard.fold('solution',hint+steps,{className:'solution'});
 }
 function plot(canvas){
  const name=canvas.dataset.plot,ctx=canvas.getContext('2d');
@@ -695,9 +695,9 @@ function card(c,i){
   const answer=theoryAnswer(c);
   if(answer){
    const ctx=cardTerms(c,'theory');
-   el.insertAdjacentHTML('beforeend','<details class="answer"><summary>Ответ на экзамене<button type="button" class="theorem-copy" title="Копировать" data-copy-title="Ответ на экзамене" aria-label="Копировать ответ на экзамене" aria-live="polite">Копировать</button></summary><div class="theory-material exam-answer">'+wrapTerms(blocks(answer,ctx),ctx)+'</div></details><details class="theory-extra"><summary>Подробный материал и алгоритмы</summary>'+theoryMaterial(c)+'</details>');
+   el.insertAdjacentHTML('beforeend',TrainerCard.fold('answer','<div class="theory-material exam-answer">'+wrapTerms(blocks(answer,ctx),ctx)+'</div>',{className:'answer',title:'Ответ на экзамене',copy:true})+TrainerCard.fold('material',theoryMaterial(c),{className:'theory-extra',title:'Подробный материал и алгоритмы'}));
   }else{
-   el.insertAdjacentHTML('beforeend','<details class="answer"><summary>Дополнительный материал</summary>'+solution(c)+'</details>');
+   el.insertAdjacentHTML('beforeend',TrainerCard.fold('material',solution(c),{className:'answer',title:'Дополнительный материал'}));
   }
  }
  el.insertAdjacentHTML('beforeend','<div class="row"></div><details class="log"><summary>Журнал ошибок</summary></details>');
@@ -832,8 +832,8 @@ function revealSelection(){
 }
 function show(c){
  current=c;$('review-undo').hidden=mode!==2||!reviewUndo;$('layout').classList.toggle('empty',!c);options();$('move').hidden=!c;
- if(!c){$('view').textContent=mode===2&&!$('search').value?'Пока нечего повторять. Сюда попадают карточки с оценкой «Повторить» или «С помощью».':'Ничего не найдено.';return}
- $('view').replaceChildren(card(c));last[mode]=c.id;
+ if(!c){TrainerCard.begin($('view'),'empty');$('view').textContent=mode===2&&!$('search').value?'Пока нечего повторять. Сюда попадают карточки с оценкой «Повторить» или «С помощью».':'Ничего не найдено.';return}
+ TrainerCard.begin($('view'),mode+':'+c.id);$('view').replaceChildren(card(c));TrainerCard.end($('view'));last[mode]=c.id;
  try{localStorage.setItem(pos,JSON.stringify(last))}catch{}
 }
 function norm(s){return s.toLowerCase().replaceAll('ё','е').trim()}
@@ -871,7 +871,7 @@ function draw(items,count){
  return out;
 }
 function paper(){
- $('paper').replaceChildren(...attemptCards().map(card));ticketControls.render();
+ TrainerCard.begin($('paper'),ticketStore.view?.id||'empty');$('paper').replaceChildren(...attemptCards().map(card));TrainerCard.end($('paper'));ticketControls.render();
 }
 function randomTicket(){
  if(!ticketStore.reload())return;

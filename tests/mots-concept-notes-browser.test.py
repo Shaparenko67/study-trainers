@@ -98,7 +98,7 @@ def run(size):
                 for nums in [range(1,31),range(31,54)]:
                     load("-".join("Z"+str(i) for i in nums))
                     assert entries()==["p:З"+str(i) for i in nums]
-                    js("document.querySelectorAll('#paper article > details.hint,#paper article > details.solution,#paper article > details.answer').forEach(e=>e.open=true)")
+                    js("document.querySelectorAll('#paper article details[data-trainer-fold]').forEach(e=>e.open=true)")
                     rows=js(r'''return [...document.querySelectorAll('#paper article')].map(a=>{const b=[...a.querySelectorAll('button[data-proof-note]')].filter(e=>/^\d+$/.test(e.dataset.proofNote));return {id:a.dataset.ticketEntry,count:b.length,missing:b.filter(e=>!e.closest('.proof-with-notes')?.querySelector('.proof-note-bank')?.querySelector('[data-note="'+e.dataset.proofNote+'"]')).length,titles:[...new Set(b.map(e=>e.getAttribute('aria-label')))],errors:a.querySelectorAll('.katex-error').length}})''')
                     assert all(not x['missing'] and x['errors']==0 for x in rows),[x for x in rows if x['missing'] or x['errors']]
                     assert js("return document.documentElement.scrollWidth <= innerWidth+1")
@@ -107,7 +107,7 @@ def run(size):
                 assert uncovered==['p:З16'],uncovered
                 assert len(set(t for x in allcards for t in x['titles']))==51
                 prefix='#paper article[data-ticket-entry="p:З40"]'
-                for area in ['.hint','.solution']:
+                for area in ['.solution','[data-trainer-fold=steps]','.hint']:
                     found=js("return [...document.querySelectorAll(arguments[0])] .map(e=>[e.textContent,e.getAttribute('aria-label')])",prefix+' '+area+' button[data-proof-note]')
                     assert ['1','Градиент'] in found and ['2','Матрица Гессе (гессиан)'] in found,found
                 click(prefix+' .solution [aria-label="Матрица Гессе (гессиан)"]')
