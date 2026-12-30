@@ -10,3 +10,5 @@
 .trainer-variant-history-info > code { white-space: normal; }
 .trainer-variant-history-meta { font-size: .88em; margin-top: .2rem; }
 .trainer-variant-history-actions { display: flex; flex-wrap: wrap; gap: .35rem; }
+
+.trainer-variant-history-local { font-size: .88em; margin: .25rem 0 .65rem; }
