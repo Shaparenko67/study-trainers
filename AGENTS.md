@@ -11,6 +11,10 @@
 - Load the common utilities (`escape.js`, `storage.js`, `dom.js`, `labels.js`) before trainer modules. Use their APIs instead of copying helpers or button labels. Preserve existing storage keys and grade semantics; navigation positions stay local. Keep each shared asset version consistent across pages.
 - Keep an answer and full breakdown collapsed independently by default. Opening the breakdown shows the complete solution. All three self-assessment choices must be available in ordinary and variant cards; merely revealing or copying help must never change a grade automatically. Do not add a separate pre-check or confirmation checkbox: explicit manual self-assessment remains available after checking the answer; automatic numerical checking may track opened help separately. Preserve all prior grades. Use the same labels and layout for identical actions. A variant has one common top lifecycle block; completion is visibly disabled until every card has an evaluation. The error journal is collapsed by default and retains notes and drafts.
 
+- Active subject pages use the common session and grade-store controllers; subject adapters own source banks and legacy grade codecs. Java is the archived AиСД quiz, glossary is a read-only reference, so neither should gain artificial exam variants. Preserve their existing progress.
+- Pages serve content-addressed shared JS/CSS; do not remove the legacy raw asset compatibility floor or recent hashed assets. Local preview and browser tests stay isolated from the user's session.
+- The independent browser workflow is manual or opt-in (label browser-test); deterministic tests run before publication.
+
 ## Content revisions and the «Переработано» badge
 
 - Compare with the cited source, not with the previous version of the trainer. Mark a card «Переработано» only when the owner has substantively changed the statement or proof relative to that source (including changes made at the owner’s direction). Choosing a new source, bringing a card in line with it, or making editorial clarifications is not a reason to add the badge.

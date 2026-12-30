@@ -16,26 +16,47 @@
   }
   function mount({nav,tabs:config=[],pickerToggle,hasPicker=()=>true,onSelect}={}){
     const container=get(nav);if(!container)return null;
-    container.classList.add('trainer-shell-tabs');
+    container.classList.add('trainer-shell-tabs');container.setAttribute('role','tablist');
     const buttons=config.map(spec=>{
       const button=get(spec.selector||('#'+spec.id),container.ownerDocument);if(!button||!container.contains(button))return null;
+      const activeBy=button.hasAttribute('aria-pressed')?'pressed':button.hasAttribute('aria-selected')?'selected':'class';
       button.dataset.trainerTab=spec.role;button.classList.add('trainer-shell-tab');
+      button.type='button';button.setAttribute('role','tab');
+      if(!button.id)button.id=(container.id||'trainer-tabs')+'-'+spec.role;
+      const panelId=spec.panel||button.getAttribute('aria-controls')||button.dataset.tab;
+      if(panelId&&container.ownerDocument.getElementById(panelId))button.setAttribute('aria-controls',panelId);
       const text=[...button.childNodes].find(n=>n.nodeType===3&&n.textContent.trim());
       if(text)text.textContent=label(spec);else button.insertBefore(container.ownerDocument.createTextNode(label(spec)),button.firstChild);
       if(onSelect)button.addEventListener('click',()=>onSelect(spec.role,spec,button));
-      return [button,spec];
+      return [button,spec,activeBy];
     }).filter(Boolean);
     const toggle=get(pickerToggle,container.ownerDocument);
+    const set=(el,key,value)=>{if(el.getAttribute(key)!==value)el.setAttribute(key,value)};
     const update=()=>{
-      const active=buttons.find(([b])=>b.getAttribute('aria-selected')==='true'||b.getAttribute('aria-pressed')==='true'||b.classList.contains('active'));
+      const active=buttons.find(([b,,source])=>source==='pressed'?b.getAttribute('aria-pressed')==='true':source==='selected'?b.getAttribute('aria-selected')==='true':b.classList.contains('active'));
+      for(const [b] of buttons){
+        const selected=active?.[0]===b;
+        set(b,'aria-selected',String(selected));if(b.tabIndex!==(selected?0:-1))b.tabIndex=selected?0:-1;
+        const panel=container.ownerDocument.getElementById(b.getAttribute('aria-controls')||'');
+        if(panel){set(panel,'role','tabpanel');if(selected&&!panel.hasAttribute('aria-labelledby'))panel.setAttribute('aria-labelledby',b.id);}
+      }
       if(toggle&&active){const role=active[1].role,visible=typeof hasPicker==='function'?hasPicker(role,active[1]):hasPicker.includes(role);toggle.hidden=!visible;
         // The entire toolbar may also be empty off picker tabs.
         const bar=toggle.closest('.trainer-overview-bar');if(bar&&bar.querySelectorAll('button,a,input,select').length===1)bar.hidden=!visible;
       }
     };
+    const keyboard=e=>{
+      // Existing legacy handlers may already implement keyboard activation.
+      if(e.defaultPrevented||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+      const enabled=buttons.map(([b])=>b).filter(b=>!b.disabled&&!b.hidden);
+      const i=enabled.indexOf(e.target);if(i<0||!enabled.length)return;
+      const target=e.key==='Home'?enabled[0]:e.key==='End'?enabled.at(-1):enabled[(i+(e.key==='ArrowRight'?1:-1)+enabled.length)%enabled.length];
+      e.preventDefault();target.click();target.focus();
+    };
+    container.addEventListener('keydown',keyboard);
     const observer=root?.MutationObserver?new root.MutationObserver(update):null;
-    observer?.observe(container,{subtree:true,attributes:true,attributeFilter:['aria-selected','aria-pressed','class']});update();
-    return {update,disconnect:()=>observer?.disconnect()};
+    observer?.observe(container,{subtree:true,attributes:true,attributeFilter:['aria-selected','aria-pressed','aria-controls','class']});update();
+    return {update,disconnect:()=>{observer?.disconnect();container.removeEventListener('keydown',keyboard)}};
   }
   const defaults=Object.freeze({
     random:'newticket',codeForm:'ticket-code-form',codeInput:'ticket-code',codeButton:'ticket-code-submit',codeSummary:'ticket-code-summary',codeDisclosure:'ticket-code-disclosure',codeError:'ticket-code-error',codeHelp:'ticket-code-help',
@@ -59,10 +80,10 @@
       (ids.repeat?'<button type="button" class="btn" hidden'+id(ids,'repeat')+'>'+escape(variant.repeatVariant)+'</button>':'')+
       '</div></div>'+(ids.empty?'<p class="trainer-variant-empty" hidden'+id(ids,'empty')+'>'+escape(variant.noCurrent)+'</p>':'')+'</div>';
   }
-  function mountVariants(host,config={},controls={}){
+  function mountVariants(host,config={},controls={}, {variants=root?.TrainerVariants}={}){
     const target=get(host);if(!target)return null;
     target.innerHTML=variantHeader(config);
-    const ids={...defaults,...config.ids};return root.TrainerVariants.mountControls({...ids,...controls,bottomComplete:null});
+    const ids={...defaults,...config.ids};return variants.mountControls({...ids,...controls,bottomComplete:null});
   }
   return Object.freeze({labels,tabs,mount,variantHeader,mountVariants,variantIds:defaults});
 });

@@ -82,10 +82,6 @@ jobs:
           from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
           preview = pathlib.Path('site/session')
           short = sys.argv[1][:7]
-          theme = preview / 'shared/theme.css'
-          theme_bytes = theme.read_bytes()
-          theme_copy = theme.with_name(f'theme.{hashlib.sha256(theme_bytes).hexdigest()[:12]}.css')
-          theme_copy.write_bytes(theme_bytes)
           action = 'https://github.com/shafed/study-trainers/actions/workflows/trainer-pages.yml'
           # A current menu must not lead to an older cached copy of a trainer.
           def version_link(path, match):
@@ -109,7 +105,6 @@ jobs:
               panel = f'<aside class="trainer-session" aria-label="Учебная сессия" style="padding:6px 12px;border-bottom:1px solid var(--line);font:13px system-ui;color:inherit">Учебная сессия · <code>{short}</code> · <a href="{action}" target="_blank" rel="noopener noreferrer">Публикация проверенной версии</a> · <a href="/study-trainers/">Стабильная версия</a></aside>'
               if 'shared/theme.css"' in source and 'name="color-scheme"' not in source:
                   source = re.sub(r'(<head[^>]*>)', lambda m: m[1]+'<meta name="color-scheme" content="light dark">', source, count=1, flags=re.I)
-              source = source.replace('shared/theme.css"', f'shared/{theme_copy.name}"')
               source = re.sub(r'(<body\b[^>]*>)', lambda m: m[1]+panel, source, count=1, flags=re.I)
               source = re.sub(r"""(<a\s[^<>]*?\bhref\s*=\s*)(["'])(.*?)\2""", lambda m: version_link(path, m), source, flags=re.I)
               path.write_text(source, encoding='utf-8')
@@ -119,6 +114,7 @@ jobs:
           bash tools/check-deterministic.sh
           node tools/test-live-trainers.cjs
           node tools/build-live-trainers.cjs site/session "$CANDIDATE"
+          node tools/version-shared-assets.cjs site "$stable" "$CANDIDATE"
           for suffix in index.html matan/index.html diffeq/index.html shared/sync.js account/index.html; do
             test -s "site/$suffix" && test -s "site/session/$suffix"
           done

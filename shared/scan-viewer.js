@@ -1,3 +1,4 @@
+"use strict";
 // Shared textbook scan dialog. Source links retain their normal href as fallback.
 const books={
  'Hq97zYagWRIpG':{name:'Араманович, Лунц, Эльсгольц',folder:'jpg1',offset:0,max:416,spread:n=>Math.floor(n/2)+2,pages:i=>(2*i-4)+'–'+(2*i-3)},

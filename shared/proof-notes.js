@@ -1,4 +1,4 @@
-(()=>{const dialog=document.createElement('dialog');dialog.className='proof-note-dialog';dialog.setAttribute('aria-label','Пояснение к доказательству');dialog.innerHTML='<div class="proof-note-header"><div class="proof-note-title"></div><button type="button" class="proof-note-close">Закрыть</button></div><div class="proof-note-content"></div>';document.body.append(dialog);let previous;const stack=[];const closeButton=dialog.querySelector('.proof-note-close');closeButton.onclick=dismissTop;
+(()=>{"use strict";const dialog=document.createElement('dialog');dialog.className='proof-note-dialog';dialog.setAttribute('aria-label','Пояснение к доказательству');dialog.innerHTML='<div class="proof-note-header"><div class="proof-note-title"></div><button type="button" class="proof-note-close">Закрыть</button></div><div class="proof-note-content"></div>';document.body.append(dialog);let previous;const stack=[];const closeButton=dialog.querySelector('.proof-note-close');closeButton.onclick=dismissTop;
 let backdropPress=false;
 const onBackdrop=e=>{
  if(e.target!==dialog)return false;

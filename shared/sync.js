@@ -1,5 +1,10 @@
-(() => {
+(function(root,factory){
+ const api=factory(root);
+ if(typeof module==='object'&&module.exports)module.exports=api;
+ if(root)root.TrainerSync=api;
+})(typeof window==='object'?window:null,function(root){
 "use strict";
+if(!root?.document)return null;
 
 const config = Object.freeze({ url: "https://cdrlnohkndbhzfhkwikz.supabase.co", key: "sb_publishable_-4Mf0Lw3PE35ggsy8VVF4Q_xzJN765N" });
 const OWNER = "trainers-cloud-browser-owner-v1";
@@ -329,7 +334,7 @@ function setItem(key, value) {
  }
 }
 
-window.TrainerSync = Object.freeze({
+return Object.freeze({
  config, labels, cleanSnapshot, snapshot, apply, merge, synchronize, loadGoogleAuth, start, getItem, setItem,
 });
-})();
+});

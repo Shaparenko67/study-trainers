@@ -25,7 +25,7 @@
       }
     }
   }
-  function mount(host,scope,{scopeKey=scope}={}){
+  function mount(host,scope,{scopeKey=scope,mountJournal=root?.TrainerShared?.mountJournal}={}){
     if(!host||!scope)return null;
     let panel=host.matches?.('details')?host:host.querySelector(':scope > details[data-trainer-journal]');
     if(!panel){host.insertAdjacentHTML('beforeend',fold());panel=host.lastElementChild;}
@@ -35,7 +35,7 @@
       else panel.insertAdjacentHTML('afterbegin','<summary>'+journalLabel+' <span data-journal-count>(0)</span></summary>');panel.open=isOpen;
     }
     if(panel.dataset.journalScope!==scopeKey&&!openState.has(scopeKey))panel.open=false;panel.dataset.journalScope=scopeKey;remember(panel);const open=panel.open;
-    root.TrainerShared?.mountJournal(panel,scope);
+    mountJournal?.(panel,scope);
     panel.open=open;refresh(panel);return panel;
   }
   function scan(){refresh(root?.document);}

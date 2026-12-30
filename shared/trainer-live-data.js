@@ -1,10 +1,14 @@
 /* Data-only live card projection. The parser reads literals, never evaluates source. */
-(() => {
+(function(root,factory){
+ const api=factory(root);
+ if(typeof module==='object'&&module.exports)module.exports=api;
+ if(root)root.TrainerLiveData=api;
+})(typeof window==='object'?window:null,function(root){
 "use strict";
 const tags=/<\/?[A-Za-z][\w-]*(?:\s+[^<>]*?)?\/?>/g;
 const templateParts=v=>v.split(/(\$\{(?:[^{}]|\{[^{}]*\})*\})/g);
 function inspect(source,subject){
- const cards=window.StudyCards.scan(source,subject),list=[],ranges=[];
+ const cards=root.StudyCards.scan(source,subject),list=[],ranges=[];
  for(const card of cards)for(const f of card.fields){
   const literal=source.slice(f.start,f.end),format=subject==='diffeq'&&['html','title'].includes(f.kind)?'html':literal.startsWith('R`')?'raw':literal[0]==='"'||literal[0]==="'"?'string':'html';
   const i=list.length, markers=(f.markers||[]).map(m=>({marker:m.marker,value:+m.value,start:m.start,end:m.end}));
@@ -50,5 +54,5 @@ function mapChanges(base,next){
  return changes;
 }
 function safeManifest(list){return list.map(({key,label,kind,format,value,val,markers,attr})=>({key,label,kind,format,value,val,markers:markers.map(({marker,value})=>({marker,value})),attr:attr&&{value:attr.value}}))}
-window.TrainerLiveData=Object.freeze({inspect,templateParts,mapChanges,safeManifest});
-})();
+return Object.freeze({inspect,templateParts,mapChanges,safeManifest});
+});

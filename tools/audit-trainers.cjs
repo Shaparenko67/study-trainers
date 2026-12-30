@@ -264,7 +264,7 @@ function checkDuplicatedHelpers() {
     'escape-html': /replace\(\/\[&<>"'\]\/g/,
     'storage-fallback': /TrainerSync\s*\?\?\s*localStorage/,
     'position-store': /function\s+(?:readPosition|savePosition)\s*\(/,
-    'grade-write': /function\s+(?:writeCanonical|writeGradeSnapshot|writeRating)\b/
+    'grade-write': /function\s+(?:writeCanonical|writeGradeSnapshot|writeRating)\b(?![^\n]*TrainerGradeStore)/
   };
   for (const [name, pattern] of Object.entries(patterns)) {
     const hits = files.filter(file => pattern.test(read(file)));
@@ -344,17 +344,16 @@ function checkStylesheetLayering() {
 }
 
 function checkTrainerParity() {
-  const canonical = ['theme.css', 'trainer-shell.js', 'trainer-card.js', 'trainer-assessment.js', 'trainer-journal.js', 'trainer-clipboard.js', 'trainer-variants.js', 'study.js', 'sync.js'];
+  const canonical = ['theme.css', 'escape.js', 'storage.js', 'dom.js', 'labels.js', 'trainer-shell.js', 'trainer-card.js', 'trainer-assessment.js', 'trainer-journal.js', 'trainer-clipboard.js', 'trainer-variants.js', 'trainer-session.js', 'trainer-grade-store.js', 'study.js', 'sync.js'];
+  const roles={java:{kind:'archived-quiz',required:['theme.css','escape.js','storage.js','dom.js','study.js','sync.js']},glossary:{kind:'reference',required:['theme.css','escape.js','trainer-view.js']}};
   for (const subject of SUBJECTS) {
     const page = `${subject}/index.html`;
     if (!exists(page)) continue;
-    const html = read(page);
+    const html = read(page),role=roles[subject];
     const loaded = new Set([...html.matchAll(/shared\/([\w.-]+)/g)].map(m => m[1]));
-    const missing = canonical.filter(file => !loaded.has(file));
-    if (!missing.length) continue;
-    add(subject === 'glossary' ? 'info' : 'warning', 'parity', page,
-      `Нет канонических модулей: ${missing.join(', ')}`,
-      'Либо страница — справочник, либо тренажёр собран по другой схеме; проверить функциональный паритет.');
+    const missing = (role?.required??canonical).filter(file => !loaded.has(file));
+    if (missing.length) add('warning', 'parity', page, `Нет канонических модулей: ${missing.join(', ')}`);
+    else if(role) add('info','parity',page,`Осознанный тип страницы: ${role.kind}; только применимые модули.`);
   }
 }
 

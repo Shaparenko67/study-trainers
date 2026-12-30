@@ -1,3 +1,4 @@
+"use strict";
 /* Local, multilingual Whisper. Audio stays in the worker on this device. */
 let model;
 self.onmessage=async({data})=>{

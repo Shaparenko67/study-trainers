@@ -1,0 +1,31 @@
+name: Браузерная проверка тренажёров
+on:
+  workflow_dispatch:
+  pull_request:
+    types: [labeled]
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'browser-test'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Fetch pinned KaTeX
+        run: |
+          set -euo pipefail
+          tmp=$(mktemp -d)
+          curl --fail --silent --show-error --location --retry 3 https://registry.npmjs.org/katex/-/katex-0.16.9.tgz -o "$tmp/katex.tgz"
+          printf '%s  %s\n' 'a0ccc017a6bff9e9dbc014b324e5203c52df16aeff105d971e916ce65b552733' "$tmp/katex.tgz" | sha256sum --check
+          tar -xzf "$tmp/katex.tgz" -C "$tmp" package/dist
+          echo "KATEX_DIST=$tmp/package/dist" >> "$GITHUB_ENV"
+      - name: Browser parity and historic data
+        run: npm run test:browser
