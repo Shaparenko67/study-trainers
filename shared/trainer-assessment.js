@@ -5,6 +5,7 @@
   if(root)root.TrainerAssessment=api;
 })(typeof window==='object'?window:null,function(){
   'use strict';
+  const undoLabel='Отменить оценку';
   const labels=Object.freeze(['Повторить','С подсказкой или разбором','Самостоятельно']);
   const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   // Subject data-* actions retain their original semantics and values.
@@ -21,5 +22,5 @@
     const t=doc.createElement('template');t.innerHTML=button(grade,options);return t.content.firstElementChild;
   }
   function setLabel(el,grade){if(!labels[grade])throw TypeError('Unknown assessment grade');el.textContent=labels[grade];el.dataset.assessmentGrade=String(grade)}
-  return Object.freeze({labels,button,buttons,node,setLabel});
+  return Object.freeze({labels,undoLabel,button,buttons,node,setLabel});
 });

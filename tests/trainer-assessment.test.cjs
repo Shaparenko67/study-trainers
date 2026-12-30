@@ -2,6 +2,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const assessment=require('../shared/trainer-assessment.js'),variants=require('../shared/trainer-variants.js');
 test('one immutable label source for regular cards and variants',()=>{
+ assert.equal(assessment.undoLabel,'Отменить оценку');
  assert.deepEqual(assessment.labels,['Повторить','С подсказкой или разбором','Самостоятельно']);
  assert.equal(variants.labels.grades,assessment.labels);assert.ok(Object.isFrozen(assessment.labels));
 });
