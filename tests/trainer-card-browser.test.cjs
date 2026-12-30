@@ -59,15 +59,17 @@ const server=http.createServer((req,res)=>{
   const compact=async(card,name)=>{
     const baseline=await projection(name.split('-')[0]);
     const a=fold(card,'answer'),s=fold(card,'solution');await a.waitFor();await s.waitFor();
-    const allFolds=card.locator('details[data-trainer-fold="hint"],details[data-trainer-fold="answer"],details[data-trainer-fold="solution"]');
-    if(await card.locator('details[data-trainer-fold="hint"]').count()){
+    const allFolds=card.locator('details[data-trainer-fold="hint"],details[data-trainer-fold="answer"],details[data-trainer-fold="solution"],details[data-trainer-journal]');
+    assert.equal(await card.locator('details[data-trainer-journal]').count(),1,name+' common error journal');
+    assert.equal(await card.locator('details[data-trainer-journal]').evaluate(e=>e.open),false,name+' journal closed initially');
+    {
       const styles=await allFolds.evaluateAll(nodes=>nodes.map(el=>{
         const pick=(node,props)=>Object.fromEntries(props.map(prop=>[prop,getComputedStyle(node)[prop]]));
         return {panel:pick(el,['backgroundColor','borderTopWidth','borderTopStyle','borderTopColor','paddingTop','paddingRight','paddingBottom','paddingLeft']),
           heading:pick(el.querySelector(':scope > summary'),['backgroundColor','fontSize','fontWeight','fontFamily','lineHeight','paddingTop','paddingRight','paddingBottom','paddingLeft','color','minHeight'])};
       }));
-      assert.ok(styles.length>=3,name+' hint, answer, breakdown present');
-      for(const style of styles.slice(1))assert.deepEqual(style,styles[0],name+' all three disclosures same shared panel appearance');
+      assert.ok(styles.length>=3,name+' answer, breakdown, journal present');
+      for(const style of styles.slice(1))assert.deepEqual(style,styles[0],name+' all disclosures including journal have the same appearance');
     }
     assert.equal(await a.evaluate(e=>e.open),false,name+' fresh answer closed');
     assert.equal(await s.evaluate(e=>e.open),false,name+' fresh breakdown closed');
