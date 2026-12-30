@@ -94,6 +94,7 @@ function problemSourceMarkup(p){
  if(p.id==="H7")label=label.replace("ортогональность (вопрос 30)",m=>sourceLink(m,archiveMatan("Экзамен","Вопросы к экзамену 3 сем.pdf",2)));
  if(p.id==="E8")label=label.replace(/семинарам №1 и №16/u,()=>sourceLink("семинару №1",archiveMatan("Семинары","Семинар №1.pdf",1))+" и "+sourceLink("№16",archiveMatan("Семинары","Семинар №16.pdf",1)));
  label=label.replace(/лекци[яиюе] №14 Шатиной/giu,m=>sourceLink(m,archiveMatan("Разбор типового расчёта","ЛЕКЦИЯ №14_V14.pdf",3)));
+ if(/^I[1-9]$/.test(p.id))label+=' · <button type="button" class="matan-proof-ref" data-matan-note-card="36" aria-label="Открыть Д36: общий метод Фурье">Д36 · метод Фурье</button>'+(["I7","I9"].includes(p.id)?' (смешанные условия: свои частоты и коэффициенты)':'');
  return label;
 }
 const typicalPages={1:2,2:4,3:5,4:6,5:9,6:10,7:11};
