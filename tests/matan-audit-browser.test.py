@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """MatAn regression on the same /study-trainers/session/ projection used in publication.
-Requires Python Playwright, Chromium (CHROME_BINARY optional), and KaTeX CDN access.
+Requires Python Playwright, Chromium (CHROME_BINARY optional), and vendored KaTeX 0.16.9.
+KATEX_DIST may point at the pinned npm package dist when testing a source archive.
 MATAN_CORE_REF may name the independent shared-core branch before the two fixes merge.
 """
 import functools
@@ -30,7 +31,14 @@ def run(page):
     def shot(name, width):
         if screenshots and page.viewport_size['width']==width:
             output=Path(screenshots);output.mkdir(parents=True,exist_ok=True);page.screenshot(path=output/name)
-    page.wait_for_function('()=>window.TrainerView?.ready && !!window.katex && !!window.TrainerShell && !!window.TrainerJournal && !!window.TrainerClipboard', timeout=120000)
+    page.wait_for_function('()=>window.TrainerView?.ready && !!window.katex && !!window.TrainerShell && !!window.TrainerJournal && !!window.TrainerClipboard && !!window.TrainerSession && !!window.TrainerGradeStore', timeout=120000)
+    assert page.evaluate('()=>katex.version')=='0.16.9'
+    assert page.evaluate("()=>performance.getEntriesByType('resource').some(r=>r.name.includes('/shared/vendor/katex-0.16.9/katex.min.js'))")
+    assert not page.evaluate("()=>performance.getEntriesByType('resource').some(r=>r.name.includes('cdn.jsdelivr.net/npm/katex'))")
+    for id in ['theory','practice','ticket','review','ref']:
+        tab=page.locator('#matan-tabs [data-tab="'+id+'"]')
+        assert tab.get_attribute('role')=='tab' and tab.get_attribute('aria-controls')==id
+        assert page.locator('#'+id).get_attribute('aria-labelledby')==tab.get_attribute('id')
     labels=['Повторить','С подсказкой','Самостоятельно']
     tabs=page.locator('#matan-tabs [data-tab]').all_inner_texts()
     assert [t.split('\n')[0] for t in tabs]==['Теория','Задачи','Варианты','Повторение','Источники'],tabs
@@ -245,6 +253,54 @@ def run(page):
     assert page.locator('#finish-ticket').is_disabled()
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+2')
 
+def run_legacy(page,url):
+    """Existing v5 progress, old snapshot variant, and conflict-aware undo without migration loss."""
+    legacy={
+        'revision':5,'th':{'31':'ok'},'p':{'E8':'bad'},'mode':{'31':'proof','32':'proof'},'preserveMe':{'future':True},
+        'study':{'attempts':{'legacy-e8':{'key':'p:E8:problem','time':1700000000000,'grade':1,'hints':1},'legacy-d31':{'key':'th:31:proof','time':1700000000000,'grade':2,'hints':0}},
+        'notes':{'legacy-note':{'kind':'p','id':'E8','text':'Старая ошибка','time':1700000000000,'closed':False}},
+        'drafts':{'note:p:E8':'старый черновик'},'settings':{'date':'2027-01-13','minutes':55}}
+    }
+    history={'version':1,'active':{'id':'legacy-active','code':'E8-I9','source':'code','startedAt':1700000000000,'entries':[{'kind':'p','id':'E8'},{'kind':'p','id':'I9'}],'results':{'p:E8':{'grade':1,'at':1700000000000,'attemptId':'legacy-e8'}},'legacyExtra':'keep'},'paused':[],'completed':[]}
+    fixture={PROGRESS:legacy,HISTORY:history,'study-position-matan-v1':{'tab':'ticket','problem':'E8'}}
+    page.add_init_script("""(()=>{if(localStorage.getItem('matan-fixture-initialized'))return;for(const [key,value] of Object.entries("""+json.dumps(fixture,ensure_ascii=False)+"""))localStorage.setItem(key,JSON.stringify(value));localStorage.setItem('matan-fixture-initialized','yes')})()""")
+    page.goto(url,wait_until='domcontentloaded',timeout=120000)
+    page.wait_for_function('()=>window.TrainerView?.ready && !!window.TrainerSession && !!window.TrainerGradeStore',timeout=120000)
+    def progress(): return page.evaluate('key=>JSON.parse(localStorage.getItem(key))',PROGRESS)
+    def active(): return page.evaluate("()=>TrainerVariants.create({slug:'matan',resolveEntry:()=>true,codeFor:es=>es.map(e=>e.id).join('-')}).state.active")
+    def preserved(p):
+        assert p['th']['31']==legacy['th']['31'] and p['p']['E8']==legacy['p']['E8']
+        assert p['preserveMe']==legacy['preserveMe']
+        assert p['study']['notes']==legacy['study']['notes'] and p['study']['drafts']==legacy['study']['drafts']
+        assert p['study']['settings']==legacy['study']['settings']
+        for k,v in legacy['study']['attempts'].items(): assert p['study']['attempts'][k]==v
+    assert page.locator('#ticket').is_visible() and active()['id']=='legacy-active'
+    assert active()['results']['p:E8']['attemptId']=='legacy-e8' and active()['legacyExtra']=='keep'
+    assert page.locator('#tickets [data-ticket-card="0"] .grade-status').inner_text()=='Оценка: С подсказкой'
+    page.locator('[data-ticket-grade="1:2"]').click()
+    saved=progress();preserved(saved)
+    assert saved['revision']==6 and saved['mode']['32']=='statement' and saved['p']['I9']=='ok'
+    assert active()['results']['p:I9']['grade']==2
+    page.locator('[data-ticket-undo="1"]').click()
+    saved=progress();preserved(saved)
+    assert 'I9' not in saved['p'] and saved['study']['attempts']==legacy['study']['attempts']
+    assert active()['results']==history['active']['results']
+    # Normal card grade uses the very same shared receipt; old card-grade, note and draft stay intact.
+    page.locator('[data-tab="practice"]').click();page.locator('[data-p="A2"]').click()
+    page.locator('#pcard [data-assessment-grade="0"]').click()
+    saved=progress();preserved(saved);assert saved['p']['A2']=='bad'
+    page.locator('#pcard [data-undo-grade]').click()
+    assert 'A2' not in progress()['p'];preserved(progress())
+    # Simulate another tab writing a later attempt for the same card. Undo must refuse rather than erase it.
+    page.locator('[data-tab="ticket"]').click();page.locator('[data-ticket-grade="1:2"]').click()
+    previous=active()['results']['p:I9']['attemptId']
+    page.evaluate("key=>{const p=JSON.parse(localStorage.getItem(key));p.study.attempts['concurrent-i9']={key:'p:I9:problem',grade:0,hints:0,time:Date.now()+1000};p.p.I9='bad';localStorage.setItem(key,JSON.stringify(p))}",PROGRESS)
+    page.locator('[data-ticket-undo="1"]').click()
+    saved=progress();preserved(saved)
+    assert saved['p']['I9']=='bad' and saved['study']['attempts']['concurrent-i9']['grade']==0 and previous in saved['study']['attempts']
+    assert active()['results']['p:I9']['attemptId']==previous
+    print('MatAn legacy snapshot, progress/notes/drafts, ordinary grade/undo and concurrent undo conflict PASS',flush=True)
+
 def main():
     with tempfile.TemporaryDirectory(prefix='matan-audit-site-') as tmp:
         root=Path(tmp); session=root/'study-trainers'/'session'; session.mkdir(parents=True)
@@ -256,6 +312,11 @@ def main():
             for path in files:
                 (session/path).parent.mkdir(parents=True,exist_ok=True)
                 (session/path).write_bytes(subprocess.check_output(['git','show',f'{core}:{path}'],cwd=ROOT))
+        vendor=session/'shared/vendor/katex-0.16.9'
+        if not (vendor/'katex.min.js').exists():
+            fixture=Path(os.environ.get('KATEX_DIST',str(ROOT/'shared/vendor/katex-0.16.9')))
+            if not (fixture/'katex.min.js').exists(): raise RuntimeError('Set KATEX_DIST to pinned KaTeX 0.16.9 dist')
+            shutil.copytree(fixture,vendor,dirs_exist_ok=True)
         subprocess.run(['node','tools/build-live-trainers.cjs',str(session),rev],cwd=ROOT,check=True)
         server=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Handler,directory=root))
         threading.Thread(target=server.serve_forever,daemon=True).start()
@@ -273,7 +334,11 @@ def main():
                     assert not errors,errors
                     print(f'MatAn {width}x{height}: proof, sources, search, disclosures, ticket URL, grade compensation, history PASS',flush=True)
                     ctx.close()
-                browser.close()
+                ctx=browser.new_context(viewport={'width':1366,'height':768},ignore_https_errors=True)
+                page=ctx.new_page();errors=[];page.on('pageerror',lambda e: errors.append(str(e)));page.on('dialog',lambda d:d.accept())
+                run_legacy(page,f'http://127.0.0.1:{server.server_port}/study-trainers/session/matan/')
+                assert not errors,errors
+                ctx.close();browser.close()
         finally: server.shutdown()
 
 if __name__=='__main__': main()

@@ -81,4 +81,7 @@ function mountTrainer(){
  }).catch(()=>{/* The original Moodle links still work. */});
 }
 globalThis.StudyArchive=Object.freeze({subjectKeys,pageNumber,sourceLink,catalogueLink,fileLink,parseManifest,load,mountTrainer});
+if(currentScript?.hasAttribute?.('data-mount-trainer')){
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mountTrainer,{once:true});else mountTrainer();
+}
 })();

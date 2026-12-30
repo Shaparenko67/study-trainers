@@ -1,8 +1,13 @@
 /* Only in the assembled /session/ trainers. Never evaluates, imports, or runs remote source. */
-(() => {
+(function(root,factory){
+ const api=factory(root);
+ if(typeof module==='object'&&module.exports)module.exports=api;
+ if(root&&api)root.TrainerLive=api;
+})(typeof window==='object'?window:null,function(root){
 "use strict";
+if(!root?.document)return null;
 const meta=document.querySelector('meta[name="trainer-live"]');
-const subject=meta?.dataset.subject,revision=meta?.dataset.revision,baseline=meta?.dataset.source;
+const subject=meta?.dataset.subject,revision=meta?.dataset.revision,baseline=meta?.dataset.source,manifestDigest=meta?.dataset.manifest;
 if(!meta||!location.pathname.startsWith('/study-trainers/session/')||!Object.hasOwn(window.StudyCards?.banks||{},subject)||!/^\w{40}$/.test(revision)||!/^\w{64}$/.test(baseline))return;
 const data=window.TrainerLiveData,tagPattern=/<\/?[A-Za-z][\w-]*(?:\s+[^<>]*?)?\/?>/g;
 const remote='https://raw.githubusercontent.com/shafed/study-trainers/main/'+subject+'/index.html';
@@ -27,8 +32,11 @@ const initial=(async()=>{
  try{
   const fresh=await requestLatest(controller.signal);
   if(fresh.digest===baseline)return {digest:baseline,changes:[]};
-  const manifest=JSON.parse(await read('trainer-live.json?v='+revision,controller.signal,2000000));
-  if(manifest.subject!==subject)throw Error('Wrong bank');
+  if(!/^[a-f0-9]{64}$/.test(manifestDigest||''))throw Error('Missing pinned manifest');
+  const rawManifest=await read('trainer-live.'+revision+'.json',controller.signal,2000000);
+  if(await hash(rawManifest)!==manifestDigest)throw Error('Wrong manifest digest');
+  const manifest=JSON.parse(rawManifest);
+  if(manifest.subject!==subject||manifest.revision!==revision||manifest.source!==baseline)throw Error('Wrong bank revision');
   const current=data.inspect(fresh.raw,subject);
   if(await hash(current.shape)!==manifest.shape)throw Error('A structural update needs deployment');
   const changes=data.mapChanges(manifest.fields,current.list);
@@ -85,5 +93,5 @@ window.addEventListener('pageshow',async e=>{
  try{const x=await requestLatest(controller.signal);if(x.digest!==loadedHash)reload()}catch{}finally{clearTimeout(timer)}
 });
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&readMarker()!==seen)reload()});
-window.TrainerLive=Object.freeze({prepare,value,marker,raw});
-})();
+return Object.freeze({prepare,value,marker,raw});
+});

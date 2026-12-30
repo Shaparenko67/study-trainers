@@ -5,10 +5,11 @@
   if(root)root.TrainerJournal=api;
 })(typeof window==='object'?window:null,function(root){
   'use strict';
-  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const esc=(typeof module==='object'&&module.exports?require('./escape.js'):root.TrainerEscape).html;
+  const journalLabel=(typeof module==='object'&&module.exports?require('./labels.js'):root.TrainerLabels).journal;
   const safeCount=n=>Number.isFinite(Number(n))?Math.max(0,Math.trunc(Number(n))):0;
   function fold(body='',{count=0,attrs='',className='',scope=''}={}){
-    return '<details class="trainer-journal-panel '+esc(className)+'" data-trainer-journal'+(scope?' data-journal-scope="'+esc(scope)+'"':'')+(attrs?' '+attrs:'')+'><summary>Журнал ошибок <span data-journal-count>('+safeCount(count)+')</span></summary>'+body+'</details>';
+    return '<details class="trainer-journal-panel '+esc(className)+'" data-trainer-journal'+(scope?' data-journal-scope="'+esc(scope)+'"':'')+(attrs?' '+attrs:'')+'><summary>'+journalLabel+' <span data-journal-count>('+safeCount(count)+')</span></summary>'+body+'</details>';
   }
   const observers=new WeakMap(),openState=new Map(),wired=new WeakSet();
   function remember(panel){const key=panel.dataset.journalScope;if(!key)return;if(openState.has(key))panel.open=openState.get(key);if(!wired.has(panel)){wired.add(panel);const persist=open=>{if(panel.dataset.journalScope){openState.set(panel.dataset.journalScope,open);while(openState.size>300)openState.delete(openState.keys().next().value)}};panel.addEventListener('toggle',()=>{if(panel.isConnected)persist(panel.open)});panel.querySelector(':scope > summary')?.addEventListener('click',event=>{if(!event.defaultPrevented&&!event.target.closest('button,a'))persist(!panel.open)})}}
@@ -24,17 +25,17 @@
       }
     }
   }
-  function mount(host,scope,{scopeKey=scope}={}){
+  function mount(host,scope,{scopeKey=scope,mountJournal=root?.TrainerShared?.mountJournal}={}){
     if(!host||!scope)return null;
     let panel=host.matches?.('details')?host:host.querySelector(':scope > details[data-trainer-journal]');
     if(!panel){host.insertAdjacentHTML('beforeend',fold());panel=host.lastElementChild;}
     if(!panel.hasAttribute('data-trainer-journal')){
       const isOpen=panel.open;panel.classList.add('trainer-journal-panel');panel.dataset.trainerJournal='';
-      const summary=panel.querySelector(':scope > summary');if(summary)summary.innerHTML='Журнал ошибок <span data-journal-count>(0)</span>';
-      else panel.insertAdjacentHTML('afterbegin','<summary>Журнал ошибок <span data-journal-count>(0)</span></summary>');panel.open=isOpen;
+      const summary=panel.querySelector(':scope > summary');if(summary)summary.innerHTML=journalLabel+' <span data-journal-count>(0)</span>';
+      else panel.insertAdjacentHTML('afterbegin','<summary>'+journalLabel+' <span data-journal-count>(0)</span></summary>');panel.open=isOpen;
     }
     if(panel.dataset.journalScope!==scopeKey&&!openState.has(scopeKey))panel.open=false;panel.dataset.journalScope=scopeKey;remember(panel);const open=panel.open;
-    root.TrainerShared?.mountJournal(panel,scope);
+    mountJournal?.(panel,scope);
     panel.open=open;refresh(panel);return panel;
   }
   function scan(){refresh(root?.document);}

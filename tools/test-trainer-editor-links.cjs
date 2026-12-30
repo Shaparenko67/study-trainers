@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const script = fs.readFileSync('shared/trainer-view.js', 'utf8');
+const script = fs.readFileSync('shared/editor-links.js', 'utf8');
 function page(subject, heading, title) {
  const links=[], panel={querySelector:()=>null,append:(...args)=>links.push(...args.filter(a=>typeof a==='object'))};
  const card={children:[{}],querySelector:(selector)=>{

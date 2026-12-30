@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Deterministic trainer checks: no browser, no network, no npm dependencies.
+# Browser tests (*-browser.test.cjs, *.test.py) are excluded on purpose: they need playwright.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+node --test \
+  tests/trainer-variants.test.cjs \
+  tests/trainer-card.test.cjs \
+  tests/trainer-assessment.test.cjs \
+  tests/trainer-template.test.cjs \
+  tests/trainer-utilities.test.cjs \
+  tests/trainer-modules.test.cjs \
+  tests/trainer-domain.test.cjs \
+  tests/trainer-assets.test.cjs \
+  tests/trainer-journal-store.test.cjs \
+  tests/diffeq-grade-storage.test.cjs \
+  tests/trainer-pages.test.cjs \
+  tests/trainer-audit.test.cjs
+
+node tools/audit-trainers.cjs
+
+node tools/format-trainer-banks.cjs --check

@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="ru"><head>
+<html lang="ru"><head><script src="../shared/escape.js?v=1"></script><script src="../shared/storage.js?v=1"></script><script src="../shared/dom.js?v=1"></script><script src="../shared/labels.js?v=1"></script>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>МОТС · Тренажёр к экзамену</title>
 <link rel="stylesheet" href="../shared/theme.css">
-<link rel="stylesheet" href="../shared/math-layout.css">
+<link rel="stylesheet" href="../shared/math-layout.css?v=2">
 <link rel="stylesheet" href="../shared/vendor/katex-0.16.9/katex.min.css">
 <style>
 main,.trainer-nav{max-width:none;margin:auto;padding:12px 18px}
@@ -89,7 +89,7 @@ article code{white-space:pre-wrap;display:block}
 .optimization-steps{margin:8px 0 12px;padding-inline-start:24px}
 .optimization-steps li{padding-left:3px;margin:0 0 9px}
 .optimization-steps li p{margin:0;line-height:1.55}
-</style><link rel="stylesheet" href="../shared/proof-notes.css?v=9"><link rel="stylesheet" href="../shared/trainer-overview.css?v=1"><link rel="stylesheet" href="../shared/trainer-variants.css?v=2"><script src="../shared/trainer-view.js?v=4"></script><link rel="stylesheet" href="../shared/trainer-card.css?v=6"><script src="../shared/trainer-card.js?v=3"></script><link rel="stylesheet" href="../shared/trainer-assessment.css?v=4"><script src="../shared/trainer-assessment.js?v=5"></script><link rel="stylesheet" href="../shared/trainer-shell.css?v=1"><script src="../shared/trainer-shell.js?v=1"></script><link rel="stylesheet" href="../shared/trainer-journal.css?v=2"><script src="../shared/trainer-journal.js?v=1"></script><link rel="stylesheet" href="../shared/trainer-clipboard.css?v=1"><script src="../shared/trainer-clipboard.js?v=1"></script></head>
+</style><link rel="stylesheet" href="../shared/proof-notes.css?v=9"><link rel="stylesheet" href="../shared/trainer-overview.css?v=4"><link rel="stylesheet" href="../shared/trainer-variants.css?v=6"><script src="../shared/trainer-view.js?v=5"></script><script src="../shared/editor-links.js?v=1"></script><link rel="stylesheet" href="../shared/trainer-card.css?v=6"><script src="../shared/trainer-card.js?v=5"></script><link rel="stylesheet" href="../shared/trainer-assessment.css?v=4"><script src="../shared/trainer-assessment.js?v=6"></script><link rel="stylesheet" href="../shared/trainer-shell.css?v=1"><link rel="stylesheet" href="../shared/trainer-journal.css?v=2"><link rel="stylesheet" href="../shared/trainer-clipboard.css?v=1"><script src="../shared/trainer-clipboard.js?v=2"></script></head>
 <body><nav class="trainer-nav" data-quiet-sync-success><a href="../">← Все тренажёры</a><a href="../account/">Аккаунт и синхронизация</a></nav>
 <main><h1>Математические основы теории систем</h1>
 <div id="stats" aria-live="polite"></div><progress max="109" value="0" aria-label="Самостоятельно"></progress>
@@ -98,8 +98,8 @@ article code{white-space:pre-wrap;display:block}
 <div class="row"><select id="group" aria-label="Раздел"></select><input type="search" id="search" placeholder="Номер или тема" aria-label="Поиск"></div>
 <p id="focus-note" class="meta" hidden>Шесть тем из моих записей о том, что может попасться на экзамене. Я начал записывать не сразу, поэтому список неполный.</p>
 <div id="legend" class="proof-with-notes"><span data-mark="3"><b>✓</b> Самостоятельно</span><span data-mark="2"><b>◐</b> С подсказкой</span><span data-mark="1"><b>↻</b> Повторить</span><button id="star-key" type="button" class="proof-footnote" aria-label="Возможная тема: почему тема отмечена" data-proof-note="mots-star"><strong aria-hidden="true">★</strong> <span class="footnote-label">Возможная тема</span></button><button id="paragraph-key" type="button" class="proof-footnote" aria-label="Что означают номера параграфов" data-proof-note="mots-paragraph" hidden><span aria-hidden="true">§</span> <span class="footnote-label">Параграфы</span></button><div class="proof-note-bank" hidden><div data-note="mots-star"><p>Шесть тем из моих записей о том, что может попасться на экзамене. Я начал записывать не сразу, поэтому список неполный.</p></div><div data-note="mots-paragraph"><p>§ — параграф в практикуме Л. Д. Певзнера «Практикум по математическим основам теории систем» (Лань, 2013, 400 с.). Ссылки открывают нужную страницу сохранённой копии PDF.</p><p><a href="../archive/files/mots/%D0%9F%D1%80%D0%B0%D0%BA%D1%82%D0%B8%D0%BA%D1%83%D0%BC/%D0%9F%D1%80%D0%B0%D0%BA%D1%82%D0%B8%D0%BA%D1%83%D0%BC%20%D0%9F%D0%B5%D0%B2%D0%B7%D0%BD%D0%B5%D1%80%D0%B0%20%282013%29.pdf" target="_blank" rel="noopener">Открыть практикум (PDF)</a> · <a href="../archive/files/mots/%D0%9F%D1%80%D0%B0%D0%BA%D1%82%D0%B8%D0%BA%D1%83%D0%BC/%D0%9F%D1%80%D0%B0%D0%BA%D1%82%D0%B8%D0%BA%D1%83%D0%BC%20%D0%9F%D0%B5%D0%B2%D0%B7%D0%BD%D0%B5%D1%80%D0%B0%20%282013%29.pdf" download="Практикум Певзнера (2013).pdf">Скачать практикум (PDF)</a>.</p></div></div></div>
-<div id="layout"><aside id="browser"><div class="trainer-overview-bar"><button type="button" class="trainer-overview-toggle" id="compact-view" aria-pressed="false" aria-controls="pick">Свернуть</button><button id="browse" aria-controls="pick" aria-expanded="false">Темы</button></div><nav id="pick" aria-label="Темы и карточки"></nav></aside><div id="content"><div id="view" tabindex="-1"></div><button id="review-undo" type="button" class="undo-grade" hidden>Отменить оценку</button>
-<div class="row" id="move"><button id="prev">← Назад</button><button id="random">Случайная</button><button id="next">Далее →</button></div>
+<div id="layout"><aside id="browser"><div class="trainer-overview-bar"><button type="button" class="trainer-overview-toggle" id="compact-view" aria-pressed="false" aria-controls="pick">Свернуть</button><button type="button" id="browse" aria-controls="pick" aria-expanded="false">Темы</button></div><nav id="pick" aria-label="Темы и карточки"></nav></aside><div id="content"><div id="view" tabindex="-1"></div><button id="review-undo" type="button" class="undo-grade" hidden>Отменить оценку</button>
+<div class="row" id="move"><button type="button" id="prev">← Назад</button><button type="button" id="random">Случайная</button><button type="button" id="next">Далее →</button></div>
 <small>← → смена карточки</small></div></div>
 </section>
 <section id="exam" hidden><div id="ticket-header"></div><div id="paper"></div>
@@ -111,7 +111,7 @@ article code{white-space:pre-wrap;display:block}
 <p>Задачи тренировочные. Номера параграфов относятся к практикуму Л. Д. Певзнера по математическим основам теории систем, 2013. Ссылки на занятия ведут к общим темам.</p>
 </details></footer></main>
 <script src="../shared/vendor/katex-0.16.9/katex.min.js"></script>
-<script src="../shared/sync.js?v=2"></script><script src="../shared/study.js?v=5"></script><script src="../shared/trainer-variants.js?v=6"></script><script type="module" src="../shared/proof-notes.js?v=9"></script>
+<script src="../shared/sync.js?v=5"></script><script src="../shared/voice.js?v=1"></script><script src="../shared/journal-store.js?v=1"></script><script src="../shared/journal-view.js?v=1"></script><script src="../shared/source-archive.js?v=2" data-mount-trainer></script><script src="../shared/study.js?v=7"></script><script src="../shared/trainer-journal.js?v=3"></script><script src="../shared/trainer-variants.js?v=8"></script><script src="../shared/trainer-session.js?v=1"></script><script src="../shared/trainer-grade-store.js?v=1"></script><script src="../shared/trainer-shell.js?v=3"></script><script type="module" src="../shared/proof-notes.js?v=10"></script>
 <script>
 (async()=>{
 'use strict';
@@ -226,18 +226,28 @@ const rows=[
 ["З52",-14,["Реши задачу линейного программирования графически: найди максимум целевой функции.","$F=3x+2y\\to\\max$","$x+y\\le4,\\qquad0\\le x\\le3,\\qquad0\\le y\\le3$"],"Проверь вершины допустимого многоугольника.",[["Найдём вершины","$(0,0),\\ (3,0),\\ (3,1),\\ (1,3),\\ (0,3)$"],["Вычислим значения","$F=0,\\ 9,\\ 11,\\ 9,\\ 6$","Линейная функция достигает максимума хотя бы в одной вершине."],["","$(x_*,y_*)=(3,1),\\quad F_{\\max}=11$"]],"Линейное программирование","9.1",0],
 ["З53",-14,["Сделай один шаг метода Ньютона — Рафсона (минимизация). Проверь, что полученная точка является глобальным минимумом.","$F(x,y)=2x^2+2xy+y^2-4x-2y$","$X_0=(0,0)$"],"Реши систему H d = −g.",[["Градиент и гессиан","$g=(4x+2y-4,\\ 2x+2y-2)$","$g_0=(-4,-2),\\quad H=\\begin{pmatrix}4&2\\\\2&2\\end{pmatrix}$"],["Решим систему для направления","$4d_1+2d_2=4,\\quad 2d_1+2d_2=2$","$d=(1,0),\\quad X_1=X_0+d=(1,0)$"],["Проверим минимум","$g(X_1)=0,\\quad\\Delta_1=4>0,\\quad\\Delta_2=4>0$","Гессиан положительно определён всюду, поэтому функция строго выпукла."],["","$X_*=(1,0),\\quad F_{\\min}=-2$"]],"Метод Ньютона","9.1",0]
 ];
-const optimizationMethods={"dichotomy":["Метод дихотомии",["Задаём отрезок $[a,b]$, точность и малую величину $\\delta>0$ (расстояние от середины до точки эксперимента). Функция должна быть строго унимодальной.","Находим середину $m=(a+b)/2$ и две точки экспериментов: $x_1=m-\\delta,\\quad x_2=m+\\delta$. Вычисляем $F(x_1), F(x_2)$.","Сравниваем значения: если $F(x_1)<F(x_2)$, оставляем $[a,x_2]$; если $F(x_1)>F(x_2)$ — $[x_1,b]$; при равенстве — $[x_1,x_2]$.","Повторяем на новом отрезке. При требуемой длине интервала (или заданном числе шагов) останавливаемся; приближённый минимум — середина оставшегося отрезка. Выбираем $\\delta$ меньше половины требуемой длины интервала."]],"golden":["Метод золотого сечения",["Задаём $[a,b]$ и точность. Функция строго унимодальна. Берём $\\tau=(\\sqrt5-1)/2\\approx0{,}618034$.","Ставим эксперименты в точках $x_1=a+(1-\\tau)(b-a)$, $x_2=a+\\tau(b-a)$. Вычисляем $F(x_1)$ и $F(x_2)$.","Сравниваем значения: если $F(x_1)<F(x_2)$, оставляем $[a,x_2]$; если $F(x_1)>F(x_2)$ — $[x_1,b]$; при равенстве — $[x_1,x_2]$.","При неравных значениях одна старая точка остаётся внутри нового отрезка вместе с уже известным значением. Новую точку выбираем симметрично относительно другого конца отрезка: $x_{\\text{нов}}=a+b-x_{\\text{сохр}}$ (a и b — новые границы). При равенстве заново ставим две точки на суженном интервале.","Повторяем, пока длина отрезка не станет достаточно малой или не сделано нужное число шагов. Берём середину итогового отрезка."]],"fibonacci":["Метод Фибоначчи",["Задаём исходный отрезок $[a,b]$ и число шагов или требуемую точность. Функция строго унимодальна. Если начальные точки заданы, используем их.","Если начальные точки не заданы, по лекции можно произвольно взять первую $x_1$ в левой половине отрезка, а вторую симметрично: $x_2=a+b-x_1$. Для планирования по точности $\\varepsilon$ используют числа Фибоначчи $F_0=F_1=1$, $F_n=F_{n-1}+F_{n-2}$: выбирают $N\\ge3$, чтобы $(b-a)/F_N<\\varepsilon$, и точки $x_1=a+\\frac{F_{N-2}}{F_N}(b-a)$, $x_2=a+\\frac{F_{N-1}}{F_N}(b-a)$. Вычисляем значения функции в обеих точках.","Сравниваем значения: если $F(x_1)<F(x_2)$, оставляем $[a,x_2]$; если $F(x_1)>F(x_2)$ — $[x_1,b]$; при равенстве — $[x_1,x_2]$.","При неравных значениях сохраняем результат одного эксперимента. Новую точку выбираем симметрично относительно другого конца отрезка (на таком же расстоянии от него): $x_{\\text{нов}}=a+b-x_{\\text{сохр}}$, где a, b — уже новые границы. При равенстве для продолжения заново располагаем точки на суженном отрезке.","Проверяем остановку перед следующим сравнением. Если новая точка совпала с сохранённой (в плане по Фибоначчи это последний шаг), не считаем сравнение одинаковых точек: берём вторую точку на малом смещении $\\delta>0$ внутри текущего отрезка. При планировании точности выбираем $\\delta$ так, чтобы $L_0/F_N+\\delta<\\varepsilon$ и вторая точка оставалась внутри отрезка ($L_0$ — исходная длина). Без планирования, при фиксированном числе шагов, выполняем ровно заданное число сравнений.","Останавливаемся, когда выполнено условие точности или заданное число шагов. Записываем итоговый интервал и его середину. Формула точности по числам Фибоначчи относится к планированию по долям, а не произвольным начальным точкам."]],"cauchyFixed":["Метод Коши с постоянным шагом",["Записываем стартовую точку $X_0$ и постоянную длину шага $\\lambda>0$.","Вычисляем градиент $g_k=\\nabla F(X_k)$ и норму $\\|g_k\\|=\\sqrt{\\sum_i g_{k,i}^{\\,2}}$. Если градиент нулевой, проверяем стационарную точку.","Получаем единичное направление антиградиента $s_k=-g_k/\\|g_k\\|$.","Выполняем переход $X_{k+1}=X_k+\\lambda s_k$. Вычисляем $F(X_{k+1})$; если значение растёт, шаг слишком велик для надёжного спуска.","Заново вычисляем градиент в новой точке. Повторяем заданное число шагов либо до критерия остановки (малая норма градиента или изменение функции)."]],"cauchyVariable":["Метод Коши с переменным шагом",["Задаём $X_0$. В текущей точке вычисляем $g_k=\\nabla F(X_k)$, норму и направление $s_k=-g_k/\\|g_k\\|$. При нулевом градиенте исследуем стационарную точку.","Подставляем направление в функцию: $\\varphi(\\lambda)=F(X_k+\\lambda s_k)$; находим минимум по $\\lambda\\ge0$ (для внутреннего минимума решаем $\\varphi'(\\lambda)=0$ и проверяем характер точки).","Для строго выпуклой квадратичной функции можно сразу взять $\\alpha_k=\\frac{g_k^Tg_k}{g_k^THg_k}$, $\\lambda_k=\\alpha_k\\|g_k\\|$.","Вычисляем $X_{k+1}=X_k+\\lambda_ks_k=X_k-\\alpha_kg_k$ (последняя запись — при квадратичной формуле), затем $F(X_{k+1})$.","В новой точке снова вычисляем градиент, направление и длину шага. Повторяем до нужного числа шагов или малой нормы градиента."]],"coordinate":["Покоординатный метод Гаусса — Зейделя",["Задаём начальный вектор $X_0$ и порядок координат.","Фиксируем все координаты, кроме первой. Минимизируем одномерную функцию по первой координате (решаем уравнение производной и проверяем минимум или используем одномерный поиск).","Фиксируем уже обновлённую первую координату и все остальные, кроме второй; минимизируем по второй. Аналогично для всех координат.","Полное обновление всех координат — один цикл. Сравниваем значения функции и повторяем циклы до требуемой точности."]],"newton":["Метод Ньютона — Рафсона",["Задаём $X_0$. В текущей точке вычисляем градиент $g_k=\\nabla F(X_k)$ и гессиан $H_k$ — матрицу вторых частных производных.","Если $g_k=0$, исследуем стационарную точку. Иначе решаем систему $H_kd_k=-g_k$ при обратимом гессиане.","Переходим в точку $X_{k+1}=X_k+d_k$ и вычисляем значение функции. Проверяем убывание; при необходимости используют уменьшенный шаг.","Повторяем до критерия остановки. Для строго выпуклой квадратичной функции с положительно определённым гессианом полный шаг сразу даёт глобальный минимум."]],"analytic":["Аналитическая безусловная минимизация",["Вычисляем $\\nabla F$ и решаем систему $\\nabla F(X)=0$. Если есть граница или особые точки, проверяем их отдельно.","В стационарных точках вычисляем гессиан $H$. Если все угловые главные миноры положительны, $H\\succ0$ и получен строгий локальный минимум.","Если функция выпукла на всей области, стационарный минимум — глобальный. При вырожденном гессиане исследуем дополнительно.","Подставляем точки в исходную функцию и записываем $X_*$ и $F_{\\min}$."]],"lagrange":["Метод множителей Лагранжа",["Записываем ограничения в виде $G_i(X)=0$ и составляем $L(X,\\lambda)=F(X)+\\sum_i\\lambda_i G_i(X)$.","При регулярных ограничениях решаем систему $\\nabla_X L=0,\\ G_i(X)=0$.","Проверяем допустимость найденных точек. Исследуем минимум на множестве ограничений, например подстановкой, выпуклостью или сравнением значений. Стационарность сама по себе не доказывает минимум.","Записываем точку и значение $F_{\\min}$."]],"linear":["Линейное программирование (графический метод)",["Выписываем целевую линейную функцию и ограничения. Строим граничные прямые, выделяем пересечение допустимых полуплоскостей.","Находим все вершины допустимого многоугольника, решая системы уравнений соответствующих границ.","Вычисляем целевую функцию в каждой допустимой вершине. Выбираем наименьшее или наибольшее значение по условию.","Для непустой ограниченной области экстремум достигается хотя бы в одной вершине. Если область неограничена, отдельно проверяем существование конечного экстремума."]],"functional":["Минимизация функционала",["Записываем $J[y]=\\int_a^b F(x,y,y')\\,dx$ и граничные условия.","Вычисляем $F_y$ и $F_{y'}$; составляем уравнение Эйлера — Лагранжа: $F_y-\\frac d{dx}F_{y'}=0$.","Решаем полученное дифференциальное уравнение и определяем константы из граничных условий.","Проверяем минимальность найденной функции: например, сравниваем $J[y_*+\\eta]$ с $J[y_*]$ для допустимой вариации $\\eta(a)=\\eta(b)=0$. Записываем $y_*$ и $J_{\\min}$."]]};
+const optimizationMethods={
+ "dichotomy":["Метод дихотомии",["Задаём отрезок $[a,b]$, точность и малую величину $\\delta>0$ (расстояние от середины до точки эксперимента). Функция должна быть строго унимодальной.","Находим середину $m=(a+b)/2$ и две точки экспериментов: $x_1=m-\\delta,\\quad x_2=m+\\delta$. Вычисляем $F(x_1), F(x_2)$.","Сравниваем значения: если $F(x_1)<F(x_2)$, оставляем $[a,x_2]$; если $F(x_1)>F(x_2)$ — $[x_1,b]$; при равенстве — $[x_1,x_2]$.","Повторяем на новом отрезке. При требуемой длине интервала (или заданном числе шагов) останавливаемся; приближённый минимум — середина оставшегося отрезка. Выбираем $\\delta$ меньше половины требуемой длины интервала."]],
+ "golden":["Метод золотого сечения",["Задаём $[a,b]$ и точность. Функция строго унимодальна. Берём $\\tau=(\\sqrt5-1)/2\\approx0{,}618034$.","Ставим эксперименты в точках $x_1=a+(1-\\tau)(b-a)$, $x_2=a+\\tau(b-a)$. Вычисляем $F(x_1)$ и $F(x_2)$.","Сравниваем значения: если $F(x_1)<F(x_2)$, оставляем $[a,x_2]$; если $F(x_1)>F(x_2)$ — $[x_1,b]$; при равенстве — $[x_1,x_2]$.","При неравных значениях одна старая точка остаётся внутри нового отрезка вместе с уже известным значением. Новую точку выбираем симметрично относительно другого конца отрезка: $x_{\\text{нов}}=a+b-x_{\\text{сохр}}$ (a и b — новые границы). При равенстве заново ставим две точки на суженном интервале.","Повторяем, пока длина отрезка не станет достаточно малой или не сделано нужное число шагов. Берём середину итогового отрезка."]],
+ "fibonacci":["Метод Фибоначчи",["Задаём исходный отрезок $[a,b]$ и число шагов или требуемую точность. Функция строго унимодальна. Если начальные точки заданы, используем их.","Если начальные точки не заданы, по лекции можно произвольно взять первую $x_1$ в левой половине отрезка, а вторую симметрично: $x_2=a+b-x_1$. Для планирования по точности $\\varepsilon$ используют числа Фибоначчи $F_0=F_1=1$, $F_n=F_{n-1}+F_{n-2}$: выбирают $N\\ge3$, чтобы $(b-a)/F_N<\\varepsilon$, и точки $x_1=a+\\frac{F_{N-2}}{F_N}(b-a)$, $x_2=a+\\frac{F_{N-1}}{F_N}(b-a)$. Вычисляем значения функции в обеих точках.","Сравниваем значения: если $F(x_1)<F(x_2)$, оставляем $[a,x_2]$; если $F(x_1)>F(x_2)$ — $[x_1,b]$; при равенстве — $[x_1,x_2]$.","При неравных значениях сохраняем результат одного эксперимента. Новую точку выбираем симметрично относительно другого конца отрезка (на таком же расстоянии от него): $x_{\\text{нов}}=a+b-x_{\\text{сохр}}$, где a, b — уже новые границы. При равенстве для продолжения заново располагаем точки на суженном отрезке.","Проверяем остановку перед следующим сравнением. Если новая точка совпала с сохранённой (в плане по Фибоначчи это последний шаг), не считаем сравнение одинаковых точек: берём вторую точку на малом смещении $\\delta>0$ внутри текущего отрезка. При планировании точности выбираем $\\delta$ так, чтобы $L_0/F_N+\\delta<\\varepsilon$ и вторая точка оставалась внутри отрезка ($L_0$ — исходная длина). Без планирования, при фиксированном числе шагов, выполняем ровно заданное число сравнений.","Останавливаемся, когда выполнено условие точности или заданное число шагов. Записываем итоговый интервал и его середину. Формула точности по числам Фибоначчи относится к планированию по долям, а не произвольным начальным точкам."]],
+ "cauchyFixed":["Метод Коши с постоянным шагом",["Записываем стартовую точку $X_0$ и постоянную длину шага $\\lambda>0$.","Вычисляем градиент $g_k=\\nabla F(X_k)$ и норму $\\|g_k\\|=\\sqrt{\\sum_i g_{k,i}^{\\,2}}$. Если градиент нулевой, проверяем стационарную точку.","Получаем единичное направление антиградиента $s_k=-g_k/\\|g_k\\|$.","Выполняем переход $X_{k+1}=X_k+\\lambda s_k$. Вычисляем $F(X_{k+1})$; если значение растёт, шаг слишком велик для надёжного спуска.","Заново вычисляем градиент в новой точке. Повторяем заданное число шагов либо до критерия остановки (малая норма градиента или изменение функции)."]],
+ "cauchyVariable":["Метод Коши с переменным шагом",["Задаём $X_0$. В текущей точке вычисляем $g_k=\\nabla F(X_k)$, норму и направление $s_k=-g_k/\\|g_k\\|$. При нулевом градиенте исследуем стационарную точку.","Подставляем направление в функцию: $\\varphi(\\lambda)=F(X_k+\\lambda s_k)$; находим минимум по $\\lambda\\ge0$ (для внутреннего минимума решаем $\\varphi'(\\lambda)=0$ и проверяем характер точки).","Для строго выпуклой квадратичной функции можно сразу взять $\\alpha_k=\\frac{g_k^Tg_k}{g_k^THg_k}$, $\\lambda_k=\\alpha_k\\|g_k\\|$.","Вычисляем $X_{k+1}=X_k+\\lambda_ks_k=X_k-\\alpha_kg_k$ (последняя запись — при квадратичной формуле), затем $F(X_{k+1})$.","В новой точке снова вычисляем градиент, направление и длину шага. Повторяем до нужного числа шагов или малой нормы градиента."]],
+ "coordinate":["Покоординатный метод Гаусса — Зейделя",["Задаём начальный вектор $X_0$ и порядок координат.","Фиксируем все координаты, кроме первой. Минимизируем одномерную функцию по первой координате (решаем уравнение производной и проверяем минимум или используем одномерный поиск).","Фиксируем уже обновлённую первую координату и все остальные, кроме второй; минимизируем по второй. Аналогично для всех координат.","Полное обновление всех координат — один цикл. Сравниваем значения функции и повторяем циклы до требуемой точности."]],
+ "newton":["Метод Ньютона — Рафсона",["Задаём $X_0$. В текущей точке вычисляем градиент $g_k=\\nabla F(X_k)$ и гессиан $H_k$ — матрицу вторых частных производных.","Если $g_k=0$, исследуем стационарную точку. Иначе решаем систему $H_kd_k=-g_k$ при обратимом гессиане.","Переходим в точку $X_{k+1}=X_k+d_k$ и вычисляем значение функции. Проверяем убывание; при необходимости используют уменьшенный шаг.","Повторяем до критерия остановки. Для строго выпуклой квадратичной функции с положительно определённым гессианом полный шаг сразу даёт глобальный минимум."]],
+ "analytic":["Аналитическая безусловная минимизация",["Вычисляем $\\nabla F$ и решаем систему $\\nabla F(X)=0$. Если есть граница или особые точки, проверяем их отдельно.","В стационарных точках вычисляем гессиан $H$. Если все угловые главные миноры положительны, $H\\succ0$ и получен строгий локальный минимум.","Если функция выпукла на всей области, стационарный минимум — глобальный. При вырожденном гессиане исследуем дополнительно.","Подставляем точки в исходную функцию и записываем $X_*$ и $F_{\\min}$."]],
+ "lagrange":["Метод множителей Лагранжа",["Записываем ограничения в виде $G_i(X)=0$ и составляем $L(X,\\lambda)=F(X)+\\sum_i\\lambda_i G_i(X)$.","При регулярных ограничениях решаем систему $\\nabla_X L=0,\\ G_i(X)=0$.","Проверяем допустимость найденных точек. Исследуем минимум на множестве ограничений, например подстановкой, выпуклостью или сравнением значений. Стационарность сама по себе не доказывает минимум.","Записываем точку и значение $F_{\\min}$."]],
+ "linear":["Линейное программирование (графический метод)",["Выписываем целевую линейную функцию и ограничения. Строим граничные прямые, выделяем пересечение допустимых полуплоскостей.","Находим все вершины допустимого многоугольника, решая системы уравнений соответствующих границ.","Вычисляем целевую функцию в каждой допустимой вершине. Выбираем наименьшее или наибольшее значение по условию.","Для непустой ограниченной области экстремум достигается хотя бы в одной вершине. Если область неограничена, отдельно проверяем существование конечного экстремума."]],
+ "functional":["Минимизация функционала",["Записываем $J[y]=\\int_a^b F(x,y,y')\\,dx$ и граничные условия.","Вычисляем $F_y$ и $F_{y'}$; составляем уравнение Эйлера — Лагранжа: $F_y-\\frac d{dx}F_{y'}=0$.","Решаем полученное дифференциальное уравнение и определяем константы из граничных условий.","Проверяем минимальность найденной функции: например, сравниваем $J[y_*+\\eta]$ с $J[y_*]$ для допустимой вариации $\\eta(a)=\\eta(b)=0$. Записываем $y_*$ и $J_{\\min}$."]]};
 const taskMethod={"З11":"dichotomy","З12":"golden","З13":"fibonacci","З48":"fibonacci","З14":"cauchyFixed","З49":"cauchyFixed","З50":"cauchyVariable","З15":"coordinate","З53":"newton","З40":"analytic","З51":"lagrange","З52":"linear","З41":"functional"};
 const theoryMethod={"Т37":["analytic","lagrange","linear"],"Т38":["dichotomy","golden","fibonacci"],"Т39":["cauchyFixed","cauchyVariable","coordinate","newton"],"Т40":["functional"]};
 const lectures=[985870,985871,985872,985873,985875,987734,989719,992431,992432,994338,994339,996210,996211,997022], practices=[985876,985878,985879,985880,985882,987771,989720,992438,992440,994341,994342,996227,996228,997023];
 const bank=rows.map(([id,n,q,h,a,title,book,focus])=>({id,n,q,h,a,title,book,focus,type:id[0]}));
-const $=id=>document.getElementById(id), esc=TrainerShared.esc;
-const labels=['Теория','Задачи','Повторение','Варианты'];
+const $=TrainerDom.byId, esc=TrainerShared.esc;
 const focusNames=['','Эквивалентность автоматов','Алгоритм Форда','Метод Лагранжа','Из состояния в W','Из W в состояние','Минимизация функции'];
 const marks=['',...TrainerAssessment.labels];
 // Keep ratings in the shared journal so older stable clients preserve them on sync.
 const key='trainers-journal-v1', pos='study-position-mots-v1';
-const storage=window.TrainerSync;
+const storage=TrainerStorage.synced();
 try{await storage.start()}catch{$('warning').textContent='Синхронизация недоступна.'}
 function journal(){
  const j=JSON.parse(storage.getItem(key)||'{"notes":{},"drafts":{}}');
@@ -270,59 +280,57 @@ function showAttempt(){
  $('ticket-code').value=a?.code||'';setTicketCodeError('');
  TrainerVariants.replaceTicketURL(a,{stateKey:ticketStateKey});paper();
 }
-function loadTicketCode(raw){
- try{
-  const {entries}=ticketStore.parse(raw,{resolveToken:resolveTicketToken,errors:{unknown:'Неизвестный номер карточки. Например, T:T38, T:D1 или Z11.'}});
-  if(!ticketStore.reload()||!ticketStore.start(entries)){setTicketCodeError('Не удалось открыть вариант.');return false}
-  showAttempt();$('ticket-code-disclosure').open=false;return true;
- }catch(e){setTicketCodeError(e.message);return false}
-}
-function openTicket(id){
- if(ticketStore.reload()&&ticketStore.open(id)){showAttempt();$('ticket-history').open=false;return true}
- return false;
-}
-function closeTicket(){
- if(!ticketStore.reload())return;
- ticketStore.close();showAttempt();
-}
+const ticketSession=TrainerSession.create({
+ store:ticketStore,parseError:'Не удалось открыть вариант.',parseOptions:{resolveToken:resolveTicketToken,errors:{unknown:'Неизвестный номер карточки. Например, T:T38, T:D1 или Z11.'}},
+ render:({operation,view,previous})=>{
+  if(operation==='complete'){
+   $('paper').querySelectorAll('[data-score],[data-undo-grade]').forEach(b=>{b.disabled=true;if(b.hasAttribute('data-undo-grade'))b.hidden=true});
+   ticketControls.render();return;
+  }
+  if(operation==='remove'&&previous?.id===view?.id){ticketControls.render();return}
+  showAttempt();
+  if(operation==='parse'||operation==='start')$('ticket-code-disclosure').open=false;
+  if(operation==='open')$('ticket-history').open=false;
+ },onError:(e,operation)=>{if(operation==='parse')setTicketCodeError(e?.message||'Не удалось открыть вариант.');else $('warning').textContent=e?.message||'Не удалось изменить вариант.'}
+});
+function loadTicketCode(raw){return ticketSession.parse(raw)}
 function deleteTicket(id){
- if(!ticketStore.reload())return;
- const wasCurrent=ticketStore.view?.id===id;
- if(!ticketStore.remove(id))return;
+ if(!ticketSession.remove(id))return;
  for(const k of ticketUndo.keys())if(k.startsWith(id+':'))ticketUndo.delete(k);
- if(wasCurrent)showAttempt();else ticketControls.render();
 }
 function currentTicketActive(){return ticketStore.reload()&&!!ticketStore.view&&!ticketStore.view.finishedAt&&ticketStore.state.active?.id===ticketStore.view.id}
 const gradeUndo=new Map(),reviewUndoKey='mots-review-undo-v1';
-function ratingSnapshot(j,id){return {grade:j.motsRatings?.[id]??null,version:j.motsRatingVersions?.[id]??null}}
-function sameRating(a,b){return a.grade===b.grade&&a.version===b.version}
-function writeRating(j,id,next){
- j.motsRatings={...j.motsRatings};j.motsRatingVersions={...j.motsRatingVersions};
- if(next.grade===null)delete j.motsRatings[id];else j.motsRatings[id]=next.grade;
- if(next.version===null)delete j.motsRatingVersions[id];else j.motsRatingVersions[id]=next.version;
- storage.setItem(key,JSON.stringify(j));scores=journal().motsRatings||{};
-}
+// The shared transaction store operates on complete versioned snapshots. Keep
+// MOTS's historic numeric ratings and revision keys in the shared journal.
+function journalRating(j,id){return {grade:j.motsRatings?.[id]??null,version:j.motsRatingVersions?.[id]??null}}
+const gradeStore=TrainerGradeStore.create({
+ onError:()=>{$('warning').textContent='Не удалось сохранить оценку.'},
+ read:id=>journalRating(journal(),id),
+ write:(id,next,expected)=>{
+  const j=journal();if(expected&&!TrainerGradeStore.same(journalRating(j,id),expected))return false;
+  j.motsRatings={...j.motsRatings};j.motsRatingVersions={...j.motsRatingVersions};
+  if(next.grade===null)delete j.motsRatings[id];else j.motsRatings[id]=next.grade;
+  if(next.version===null)delete j.motsRatingVersions[id];else j.motsRatingVersions[id]=next.version;
+  storage.setItem(key,JSON.stringify(j));scores=journal().motsRatings||{};
+  return true;
+ }
+});
 function setCanonical(id,grade,expected=null){
- const j=journal(),before=ratingSnapshot(j,id);
- if(expected&&!sameRating(before,expected))return false;
- const after={grade:grade??null,version:TrainerShared.uid()};
- writeRating(j,id,after);return {id,before,after};
+ const value={grade:grade??null,version:TrainerShared.uid()},receipt=gradeStore.commit(id,value,expected?{expected}:{});
+ return receipt?{id:receipt.key,before:receipt.before,after:receipt.after}:false;
 }
-function rollbackCanonical(receipt){
- const j=journal();if(!sameRating(ratingSnapshot(j,receipt.id),receipt.after))return false;
- writeRating(j,receipt.id,receipt.before);return true;
-}
+function rollbackCanonical(receipt){return gradeStore.rollback({key:receipt.id,before:receipt.before,after:receipt.after,changed:true})}
 function saveReviewUndo(id,undo){
  reviewUndo=id||undefined;
  try{if(id)localStorage.setItem(reviewUndoKey,JSON.stringify({id,undo}));else localStorage.removeItem(reviewUndoKey)}catch{}
 }
 function loadReviewUndo(){
  try{const item=JSON.parse(localStorage.getItem(reviewUndoKey)||'null');
-  if(!item||!bank.some(c=>c.id===item.id)||!item.undo?.receipt||item.undo.receipt.id!==item.id||!sameRating(ratingSnapshot(journal(),item.id),item.undo.receipt.after)){saveReviewUndo();return}
+  if(!item||!bank.some(c=>c.id===item.id)||!item.undo?.receipt||item.undo.receipt.id!==item.id||!TrainerGradeStore.same(gradeStore.snapshot(item.id),item.undo.receipt.after)){saveReviewUndo();return}
   reviewUndo=item.id;gradeUndo.set(item.id,item.undo);
  }catch{saveReviewUndo()}
 }
-try{scores=journal().motsRatings||{};last=JSON.parse(localStorage.getItem(pos)||'{}')||{};loadReviewUndo()}catch{$('warning').textContent='Не удалось прочитать прогресс.'}
+try{scores=journal().motsRatings||{};last=TrainerStorage.readJSON(localStorage,pos,{})||{};loadReviewUndo()}catch{$('warning').textContent='Не удалось прочитать прогресс.'}
 function stats(){
  const count=n=>bank.filter(c=>scores[c.id]===n).length;
  $('stats').textContent='Самостоятельно '+count(3)+' из '+bank.length+' · '+marks[2]+' '+count(2)+' · Повторить '+count(1);
@@ -341,11 +349,11 @@ function rate(c,n,host){
   let receipt,previous,attemptId;
   if(inTicket){
    const k=ticketEntryKey(c);
-   if(!ticketStore.commitGrade({applyCanonical:()=>receipt=setCanonical(c.id,n),rollbackCanonical,change:a=>{previous=a.results[k];attemptId=a.id;a.results[k]={grade:n-1,at:Date.now(),attemptId:a.id}}}))return;
+   if(!TrainerGradeStore.commitVariant(ticketStore,{applyCanonical:()=>receipt=setCanonical(c.id,n),rollbackCanonical,change:a=>{previous=a.results[k];attemptId=a.id;a.results[k]={grade:n-1,at:Date.now(),attemptId:a.id}}})){if(!$('warning').textContent)$('warning').textContent='Не удалось сохранить оценку.';return;}
    ticketUndo.set(attemptId+':'+k,{receipt,previous});gradeUndo.delete(c.id);if(reviewUndo===c.id)saveReviewUndo();ticketControls.render();
   }else{
-   if(ratingSnapshot(journal(),c.id).grade===n)return;
-   receipt=setCanonical(c.id,n);gradeUndo.set(c.id,{receipt});if(reviewUndo===c.id)saveReviewUndo();
+   if(gradeStore.snapshot(c.id).grade===n)return;
+   receipt=setCanonical(c.id,n);if(!receipt)throw Error();gradeUndo.set(c.id,{receipt});if(reviewUndo===c.id)saveReviewUndo();
   }
   $('warning').textContent='';
  }catch{$('warning').textContent='Не удалось сохранить оценку.';return}
@@ -358,12 +366,12 @@ function undoGrade(id,host){
  const undo=inTicket?ticketUndo.get(ticketStore.view?.id+':'+ticketEntryKey(c)):gradeUndo.get(id);
  if(!undo)return;
  try{
-  if(!sameRating(ratingSnapshot(journal(),id),undo.receipt.after)){$('warning').textContent='Оценка уже изменилась. Отменить её не удалось.';if(reviewUndo===id)saveReviewUndo();gradeUndo.delete(id);$('review-undo').hidden=true;return}
+  if(!TrainerGradeStore.same(gradeStore.snapshot(id),undo.receipt.after)){$('warning').textContent='Оценка уже изменилась. Отменить её не удалось.';if(reviewUndo===id)saveReviewUndo();gradeUndo.delete(id);$('review-undo').hidden=true;return}
   if(inTicket){
    const k=ticketEntryKey(c),attemptId=ticketStore.view.id;
-   if(!ticketStore.commitGrade({applyCanonical:()=>setCanonical(id,undo.receipt.before.grade,undo.receipt.after),rollbackCanonical,change:a=>{if(undo.previous===undefined)delete a.results[k];else a.results[k]=undo.previous}}))return;
+   if(!TrainerGradeStore.commitVariant(ticketStore,{applyCanonical:()=>setCanonical(id,undo.receipt.before.grade,undo.receipt.after),rollbackCanonical,change:a=>{if(undo.previous===undefined)delete a.results[k];else a.results[k]=undo.previous}})){if(!$('warning').textContent)$('warning').textContent='Не удалось отменить оценку.';return;}
    ticketUndo.delete(attemptId+':'+k);ticketControls.render();
-  }else{if(!setCanonical(id,undo.receipt.before.grade,undo.receipt.after))return;gradeUndo.delete(id)}
+  }else{if(!setCanonical(id,undo.receipt.before.grade,undo.receipt.after))throw Error();gradeUndo.delete(id)}
  }catch{$('warning').textContent='Не удалось отменить оценку.';return}
  if(reviewUndo===id)saveReviewUndo();
  $('warning').textContent='';$('review-undo').hidden=mode!==2||!reviewUndo;
@@ -819,7 +827,7 @@ function show(c){
  current=c;$('review-undo').hidden=mode!==2||!reviewUndo;$('layout').classList.toggle('empty',!c);options();$('move').hidden=!c;
  if(!c){TrainerCard.begin($('view'),'empty');$('view').textContent=mode===2&&!$('search').value?'Пока нечего повторять. Сюда попадают карточки с оценкой «Повторить» или «С подсказкой».':'Ничего не найдено.';return}
  TrainerCard.begin($('view'),mode+':'+c.id);$('view').replaceChildren(card(c));TrainerCard.end($('view'));last[mode]=c.id;
- try{localStorage.setItem(pos,JSON.stringify(last))}catch{}
+ try{TrainerStorage.writeJSON(localStorage,pos,last)}catch{}
 }
 function norm(s){return s.toLowerCase().replaceAll('ё','е').trim()}
 function refresh(){
@@ -836,7 +844,7 @@ function refresh(){
 }
 function openMode(m){
  mode=m;$('study').hidden=m===3;$('exam').hidden=m!==3;
- Array.from($('tabs').children).forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.mode)===m));
+ Array.from($('tabs').children).forEach(b=>{const active=Number(b.dataset.mode)===m;b.setAttribute('aria-pressed',active);b.setAttribute('aria-selected',active)});
  if(m===3){paper();TrainerVariants.replaceTicketURL(ticketStore.view,{stateKey:ticketStateKey});return}
  TrainerVariants.replaceTicketURL(null,{stateKey:ticketStateKey});
  $('search').value='';opened.clear();anchor=-1;toggleMenu(false);
@@ -859,27 +867,26 @@ function paper(){
  TrainerCard.begin($('paper'),ticketStore.view?.id||'empty');$('paper').replaceChildren(...attemptCards().map(card));TrainerCard.end($('paper'));ticketControls.render();
 }
 function randomTicket(){
- if(!ticketStore.reload())return;
  const items=[...draw(bank.filter(c=>c.type==='Т'||($('pool').selectedIndex===1&&c.type==='Д')),2),...draw(bank.filter(c=>c.type==='З'),3)];
- if(ticketStore.start(items.map(ticketEntry),{source:'random',fresh:true})){showAttempt();$('ticket-code-disclosure').open=false}
+ ticketSession.start(items.map(ticketEntry),{source:'random',fresh:true});
 }
-function finishTicket(){
- if(!ticketStore.reload()||!ticketStore.complete())return;
- $('paper').querySelectorAll('[data-score],[data-undo-grade]').forEach(b=>{b.disabled=true;if(b.hasAttribute('data-undo-grade'))b.hidden=true});
- ticketControls.render();
-}
-function repeatTicket(){if(ticketStore.reload()&&ticketStore.repeat())showAttempt()}
 const ticketControls=TrainerShell.mountVariants('#ticket-header',{
  ids:{random:'new',codeForm:'ticket-code-form',codeInput:'ticket-code',codeButton:'ticket-code-submit',codeSummary:'ticket-code-summary',codeDisclosure:'ticket-code-disclosure',codeError:'ticket-code-error',historySummary:'ticket-history-summary',historyCounter:'ticket-history-count',historyHost:'ticket-history-list',close:'ticket-close',complete:'finish',repeat:'ticket-repeat',status:'ticket-progress'},
  settingsHTML:'<select aria-label="Теория в варианте" id="pool"><option>40 вопросов СДО</option><option>СДО и дополнения по лекциям</option></select>',
  codeHelp:'Код открывает выбранные карточки в указанном порядке вместо случайного варианта. Например: <code>T:T38-T:D1-Z11-Z48</code>, где <code>T:T38</code> — вопрос Т38, <code>T:D1</code> — дополнительная теория Д1, <code>Z11</code> и <code>Z48</code> — задачи №11 и №48. Можно использовать кириллицу: <code>Т38-Д1-З11-З48</code>. До 30 разных карточек, через дефис, запятую или пробел.',
  extraHTML:'<p class="meta">Случайный вариант: два вопроса и три задачи.</p>'
 },{store:ticketStore,
- onRandom:randomTicket,onCode:loadTicketCode,onClose:closeTicket,onComplete:finishTicket,onRepeat:repeatTicket,
- historyOptions:{onOpen:openTicket,onDelete:deleteTicket}
+ onRandom:randomTicket,onCode:loadTicketCode,onClose:()=>ticketSession.close(),onComplete:()=>ticketSession.complete(),onRepeat:()=>ticketSession.repeat(),
+ historyOptions:{onOpen:id=>ticketSession.open(id),onDelete:deleteTicket}
 });
-[0,1,3,2].forEach(k=>{const b=document.createElement('button');b.dataset.mode=String(k);b.textContent=labels[k];b.onclick=()=>openMode(k);$('tabs').append(b)});
-TrainerShell.mount({nav:'#tabs',tabs:[{selector:'[data-mode="0"]',role:'theory'},{selector:'[data-mode="1"]',role:'practice'},{selector:'[data-mode="3"]',role:'variants'},{selector:'[data-mode="2"]',role:'review'}],pickerToggle:'#compact-view',hasPicker:role=>role!=='variants'});
+const tabConfig=[
+ {id:'mots-tab-theory',mode:0,role:'theory',panel:'study',attrs:'data-mode="0"'},
+ {id:'mots-tab-practice',mode:1,role:'practice',panel:'study',attrs:'data-mode="1"'},
+ {id:'mots-tab-variants',mode:3,role:'variants',panel:'exam',attrs:'data-mode="3"'},
+ {id:'mots-tab-review',mode:2,role:'review',panel:'study',attrs:'data-mode="2"'}
+];
+$('tabs').setAttribute('role','tablist');$('tabs').innerHTML=TrainerShell.tabs(tabConfig);
+TrainerShell.mount({nav:'#tabs',tabs:tabConfig,pickerToggle:'#compact-view',hasPicker:role=>role!=='variants',onSelect:(_,spec)=>openMode(spec.mode)});
 function filterCards(){opened.clear();anchor=-1;refresh();toggleMenu(true)}
 $('search').oninput=filterCards;$('group').onchange=filterCards;
 function step(d){if(!list.length)return;show(list[(list.indexOf(current)+d+list.length)%list.length]);toggleMenu(false);if($('view').getBoundingClientRect().top<0)$('view').scrollIntoView()}
@@ -911,7 +918,7 @@ const preferInitial=initialCode!==null&&(!savedView||savedView.mode!==3||changed
 if(ticketStore.state.active&&!ticketStore.state.viewClosed){ticketStore.setView(ticketStore.state.active);$('ticket-code').value=ticketStore.view.code}
 if(preferInitial){
  mode=3;$('ticket-code').value=initialCode.slice(0,512);
- if(initialAttemptId&&!changedCode){ticketStore.restore(initialAttemptId);showAttempt()}
+ if(initialAttemptId&&!changedCode)ticketSession.restore(initialAttemptId)
  else if(!loadTicketCode(initialCode))ticketStore.setView(null);
  openMode(3);
 }else openMode(0);
@@ -926,9 +933,8 @@ window.TrainerView?.mount({
    if(![0,1,2,3].includes(v.mode))return;
    if(v.mode===3){
      mode=3;ticketStore.reload();
-     if(v.attemptId)ticketStore.restore(v.attemptId);
-     else ticketStore.setView(null);
-     showAttempt();
+     if(v.attemptId)ticketSession.restore(v.attemptId);
+     else ticketSession.setView(null);
    }
    openMode(v.mode);
    if(v.mode===3)return;

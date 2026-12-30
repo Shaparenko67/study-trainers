@@ -1,14 +1,14 @@
 <!DOCTYPE html>
 <html lang="ru">
-<head>
+<head><script src="../shared/escape.js?v=1"></script><script src="../shared/storage.js?v=1"></script><script src="../shared/dom.js?v=1"></script><script src="../shared/labels.js?v=1"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Scilab: тренажёр к экзамену</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&family=JetBrains+Mono:wght@400;600&display=swap">
-<link rel="stylesheet" href="../shared/theme.css?v=3">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script><style>
+<link rel="stylesheet" href="../shared/theme.css">
+<link rel="stylesheet" href="../shared/vendor/katex-0.16.9/katex.min.css">
+<script src="../shared/vendor/katex-0.16.9/katex.min.js"></script>
+<script src="../shared/vendor/katex-0.16.9/contrib/auto-render.min.js"></script><style>
 /* VOICE everyday study tool, calm and exact
    IDEA the exam ticket: one question to say, one program to write at the computer
    PICTURE tiles coloured by your result; the open item in one reading column below
@@ -95,19 +95,14 @@ html[data-compact-picker] .trainer-topic-grid{gap:4px}
 html body button.study-picker-item{display:grid;width:100%;min-height:44px;padding:5px 8px;grid-template-columns:3em minmax(0,1fr) 1.4em;align-items:center;gap:8px;text-align:left;overflow-wrap:anywhere;white-space:normal}
 html body button.study-picker-item:hover{background:var(--tint)}
 .study-picker-title{min-width:0}
-</style><link rel="stylesheet" href="../shared/trainer-overview.css?v=3">
-<link rel="stylesheet" href="../shared/trainer-variants.css?v=2"><script src="../shared/trainer-view.js?v=4"></script><link rel="stylesheet" href="../shared/trainer-card.css?v=6"><script src="../shared/trainer-card.js?v=3"></script><link rel="stylesheet" href="../shared/trainer-assessment.css?v=4"><script src="../shared/trainer-assessment.js?v=5"></script><link rel="stylesheet" href="../shared/trainer-shell.css?v=1"><script src="../shared/trainer-shell.js?v=1"></script><link rel="stylesheet" href="../shared/trainer-journal.css?v=2"><script src="../shared/trainer-journal.js?v=1"></script><link rel="stylesheet" href="../shared/trainer-clipboard.css?v=1"><script src="../shared/trainer-clipboard.js?v=1"></script></head>
+</style><link rel="stylesheet" href="../shared/trainer-overview.css?v=4">
+<link rel="stylesheet" href="../shared/trainer-variants.css?v=6"><script src="../shared/trainer-view.js?v=5"></script><script src="../shared/editor-links.js?v=1"></script><link rel="stylesheet" href="../shared/trainer-card.css?v=6"><script src="../shared/trainer-card.js?v=5"></script><link rel="stylesheet" href="../shared/trainer-assessment.css?v=4"><script src="../shared/trainer-assessment.js?v=6"></script><link rel="stylesheet" href="../shared/trainer-shell.css?v=1"><link rel="stylesheet" href="../shared/trainer-journal.css?v=2"><link rel="stylesheet" href="../shared/trainer-clipboard.css?v=1"><script src="../shared/trainer-clipboard.js?v=2"></script></head>
 <body><nav class="trainer-nav" data-quiet-sync-success data-close-to-title aria-label="Навигация по тренажёрам"><a href="../">← Все тренажёры</a><a href="../account/">Аккаунт и синхронизация</a></nav>
 <div class="wrap">
 <h1>Scilab: тренажёр к экзамену</h1>
 <p class="lead">10 вопросов теории и задачи по практическим работам 1–5 и курсовой. Решения проверены в Scilab 2024.0.</p>
 <p id="prog"></p><p id="grade-warning" role="alert" hidden></p>
-<div class="tabs" id="scilab-tabs" role="tablist" aria-label="Разделы">
-  <button class="tab" role="tab" id="t1" aria-controls="p1" aria-selected="true">Теория<small>10 вопросов СДО</small></button>
-  <button class="tab" role="tab" id="t2" aria-controls="p2" aria-selected="false">Задачи<small>код и Xcos</small></button>
-  <button class="tab" role="tab" id="t4" aria-controls="p4" aria-selected="false">Варианты<small>вопрос + задача</small></button>
-  <button class="tab" role="tab" id="t3" aria-controls="p3" aria-selected="false">Шпаргалка<small>задача → функция</small></button>
-</div>
+<div class="tabs trainer-shell-tabs" id="scilab-tabs" role="tablist" aria-label="Разделы"></div>
 <section role="tabpanel" id="p1" aria-labelledby="t1"><div class="trainer-overview-bar"><button type="button" class="trainer-overview-toggle" data-study-overview-toggle aria-pressed="false" aria-controls="th-picker">Свернуть</button></div><details class="compact-picker" open id="th-picker"><summary>Выбрать вопрос</summary><div class="picker-body"><div class="trainer-progress-key" aria-label="Обозначения прогресса"><span data-progress-mark="3"><b aria-hidden="true">✓</b> Самостоятельно</span><span data-progress-mark="2"><b aria-hidden="true">◐</b> С подсказкой</span><span data-progress-mark="1"><b aria-hidden="true">↻</b> Повторить</span></div><div class="trainer-topic-panels" id="thgrid"></div></div></details><article class="card" id="thcard" tabindex="-1" aria-live="polite"></article></section>
 <section role="tabpanel" id="p2" aria-labelledby="t2" hidden><div class="trainer-overview-bar"><button type="button" class="trainer-overview-toggle" data-study-overview-toggle aria-pressed="false" aria-controls="tk-picker">Свернуть</button></div><details class="compact-picker" open id="tk-picker"><summary>Выбрать задачу</summary><div class="picker-body"><div class="trainer-progress-key" aria-label="Обозначения прогресса"><span data-progress-mark="3"><b aria-hidden="true">✓</b> Самостоятельно</span><span data-progress-mark="2"><b aria-hidden="true">◐</b> С подсказкой</span><span data-progress-mark="1"><b aria-hidden="true">↻</b> Повторить</span></div><div class="trainer-topic-panels" id="topics"></div></div></details><article class="card" id="tkcard" tabindex="-1" aria-live="polite"></article></section>
 <section role="tabpanel" id="p3" aria-labelledby="t3" hidden><table class="cheat" id="cheat"></table></section>
@@ -117,12 +112,12 @@ html body button.study-picker-item:hover{background:var(--tint)}
 </section>
 <footer>Отметки хранятся в этом браузере. Графические окна в эталонах проверялись без отрисовки; числа в задачах со случайными данными меняются от запуска.</footer>
 </div>
-<script src="../shared/sync.js?v=2"></script>
-<script src="../shared/study.js?v=5"></script>
-<script src="../shared/trainer-variants.js?v=6"></script>
+<script src="../shared/sync.js?v=5"></script>
+<script src="../shared/voice.js?v=1"></script><script src="../shared/journal-store.js?v=1"></script><script src="../shared/journal-view.js?v=1"></script><script src="../shared/source-archive.js?v=2" data-mount-trainer></script><script src="../shared/study.js?v=7"></script><script src="../shared/trainer-journal.js?v=3"></script>
+<script src="../shared/trainer-variants.js?v=8"></script><script src="../shared/trainer-grade-store.js?v=1"></script><script src="../shared/trainer-session.js?v=1"></script><script src="../shared/trainer-shell.js?v=3"></script>
 <script>
 (async () => {
-const trainerStorage = window.TrainerSync ?? localStorage;
+const trainerStorage = TrainerStorage.synced();
 try {
   await window.TrainerSync?.start();
 } catch (error) {
@@ -241,7 +236,24 @@ const CHEAT=[
 ['Константы','<code>%pi</code>, <code>%e</code>, <code>%i</code>, <code>%t</code>/<code>%f</code>, <code>%inf</code>, <code>%eps</code>, последний элемент <code>$</code>'],
 ['Блоки Xcos','STEP_FUNCTION, GENSIN_f, CONST — источники; CSCOPE, AFFICH_m, TOWS_c — приёмники; CLOCK_c — часы; GAINBLK_f, BIGSOM_f, SUMMATION, PROD — операции; INTEGRAL_f, CLR, CLSS — непрерывные; MUX, SPLIT — маршрутизация; LOGICAL_OP — логика']
 ];
-const CODE={"M1": "// СЛАУ тремя способами и проверка\nA = [2 1 -1; -3 -1 2; -2 1 2];\nb = [8; -11; -3];\nx1 = A\\b;                       // метод обратной матрицы (левое деление)\nx2 = inv(A)*b;                  // то же явно через inv\nD = det(A);\nx3 = zeros(3,1);\nfor k = 1:3\n  Ak = A; Ak(:,k) = b;          // заменить k-й столбец на b\n  x3(k) = det(Ak)/D;            // Крамер\nend\nR = rref([A b]);                // Жордан-Гаусс\nx4 = R(:, $);\ndisp('A\\b =', x1', 'Крамер =', x3', 'rref =', x4')\ndisp('Проверка A*x - b =', (A*x1 - b)')", "M2": "// Характеристики матрицы\nA = [4 -2 7 1; 3 0 5 -6; 8 2 -1 4; -5 9 3 2];\ndisp('det =', det(A), 'след =', trace(A), 'размер =', size(A))\ndisp('A^T =', A')\ndisp('обратная =', inv(A))\n[m, im] = max(A, 'r');          // максимум по столбцам и номера строк\ndisp('максимумы столбцов =', m, 'в строках', im)\ndisp('суммы строк =', sum(A, 'c')')\ndisp('диагональ =', diag(A)')", "M3": "// Подматрицы и поэлементные операции\nA = matrix(1:25, 5, 5)';        // 1..25 по строкам\nB = A(2:4, [1 3 5]);            // строки 2-4, столбцы 1,3,5\nC = A; C(:, 2) = [];            // удалить 2-й столбец\nD = A([5 4 3 2 1], :);          // строки в обратном порядке\nv = 2:3:20;                     // вектор с шагом\ndisp('B =', B, 'size(C) =', size(C), 'D(1,:) =', D(1,:))\ndisp('v =', v, 'v.^2 =', v.^2, 'v*v'' =', v*v')", "G1": "// Функция, график, корни (fsolve)\nfunction y = f(x)\n  y = x.^3 - 3*x + 1;\nendfunction\nx = -2.5:0.01:2.5;\nplot(x, f(x)); xgrid; xtitle('f(x) = x^3 - 3x + 1', 'x', 'y')\n// по графику три корня около -1.9, 0.3, 1.5\nr = [fsolve(-1.9, f), fsolve(0.3, f), fsolve(1.5, f)];\ndisp('корни =', r, 'f(корни) =', f(r))", "G2": "// Минимум и максимум (optim) — функция возвращает значение и производную\nfunction [y, g, ind] = fmin(x, ind)\n  y = x.^4 - 3*x.^2 + x;\n  g = 4*x.^3 - 6*x + 1;\nendfunction\nfunction [y, g, ind] = fmax(x, ind)     // максимум = минимум от -f\n  y = -(x.^4 - 3*x.^2 + x);\n  g = -(4*x.^3 - 6*x + 1);\nendfunction\n[y1, x1] = optim(fmin, -1.5);\n[y2, x2] = optim(fmin, 1);\n[y3, x3] = optim(fmax, 0);\ndisp('минимумы: x =', [x1 x2], 'y =', [y1 y2])\ndisp('максимум: x =', x3, 'y =', -y3)", "G3": "// Несколько графиков: subplot, стиль линий\nx = 0:0.05:2*%pi;\nsubplot(2, 1, 1)\nplot(x, sin(x), 'r-', x, cos(x), 'b--')\nxgrid; xtitle('sin и cos', 'x', 'y')\nlegend('sin', 'cos')\nsubplot(2, 1, 2)\nplot(x, exp(-x/2).*sin(3*x), 'k')\nxgrid; xtitle('затухающие колебания', 'x', 'y')\ndisp('точек:', length(x))", "S1": "// Нормальный шум: характеристики и гистограмма\nX = grand(1000, 1, 'nor', 5, 2);       // mu = 5, sigma = 2\ndisp('среднее =', mean(X), 'СКО =', stdev(X), 'дисперсия =', variance(X))\ndisp('медиана =', median(X), 'min/max =', [min(X) max(X)])\nhistplot(30, X); xtitle('N(5, 2^2)', 'x', 'плотность')", "S2": "// Равномерное и экспоненциальное: сравнить с теорией\nU = grand(2000, 1, 'unf', 2, 8);       // равномерное на [2, 8)\nE = grand(2000, 1, 'exp', 3);          // экспоненциальное, среднее 3\ndisp('U: среднее', mean(U), 'теория', (2+8)/2, 'дисперсия', variance(U), 'теория', (8-2)^2/12)\ndisp('E: среднее', mean(E), 'теория', 3, 'СКО', stdev(E), 'теория', 3)\nsubplot(1,2,1); histplot(25, U); xtitle('равномерное')\nsubplot(1,2,2); histplot(25, E); xtitle('экспоненциальное')", "S3": "// Корреляция зависимых и независимых величин\nX = grand(500, 1, 'nor', 0, 1);\nY = 2*X + grand(500, 1, 'nor', 0, 0.5); // зависит от X\nZ = grand(500, 1, 'nor', 0, 1);         // не зависит\nC = cov([X Y]);\ndisp('cov(X,Y) =', C(1,2), 'correl(X,Y) =', correl(X, Y), 'correl(X,Z) =', correl(X, Z))", "L1": "// Кусочная функция циклом for и условием if\nh = 0.1; i = 1;\nfor x = -4:h:6\n  if x < 0 then\n    y(i) = x^2;\n  elseif x <= 2 then\n    y(i) = 2*x;\n  else\n    y(i) = 4*exp(-(x-2));\n  end\n  xs(i) = x; i = i + 1;\nend\nplot(xs, y); xgrid; xtitle('кусочная функция', 'x', 'y')\ndisp('число точек', length(y), 'y(x=0) =', y(41), 'y(x=2) =', y(61))", "L2": "// while: сумма ряда 1/n^2 до точности 1e-4\ns = 0; n = 1; a = 1;\nwhile a >= 1e-4\n  a = 1/n^2;\n  s = s + a;\n  n = n + 1;\nend\ndisp('слагаемых', n-1, 'сумма', s, 'pi^2/6 =', %pi^2/6)", "L3": "// Обработка вектора: подсчёт и выбор элементов\nv = [3 -7 12 0 5 -2 8 -9 4 6];\ncnt = 0; s = 0;\nfor k = 1:length(v)\n  if v(k) > 0 & modulo(v(k), 2) == 0 then\n    cnt = cnt + 1; s = s + v(k);\n  end\nend\ndisp('чётных положительных', cnt, 'их сумма', s)\n// то же без цикла\nw = v(v > 0 & modulo(v, 2) == 0);\ndisp('find/логическая маска:', w, 'индексы', find(v < 0))\n// select/case\nfor d = [1 3 7]\n  select d\n  case 1 then disp('один')\n  case 3 then disp('три')\n  else disp('другое')\n  end\nend", "L4": "// Таблица истинности F = ¬A¬B D ∨ ¬A B C ∨ ¬C ¬D (практическая 5, вариант 27)\nF0 = [1 1 1 1 0 0 1 0 1 0 0 0 1 0 1 0];   // значения из задания\nok = %t; k = 1;\nfor D = 0:1\n  for C = 0:1\n    for B = 0:1\n      for A = 0:1\n        F = (~A & ~B & D) | (~A & B & C) | (~C & ~D);\n        if bool2s(F) <> F0(k) then ok = %f; end\n        k = k + 1;\n      end\n    end\n  end\nend\ndisp('упрощённая формула совпадает с таблицей:', ok)", "T1": "// Передаточная функция и переходная характеристика\ns = poly(0, 's');\nW = syslin('c', 4, s^2 + 2*s + 4);     // W(s) = 4/(s^2+2s+4)\nt = 0:0.01:10;\nh = csim('step', t, W);                // реакция на единичный скачок\nplot(t, h); xgrid; xtitle('переходная характеристика', 't', 'h(t)')\ndisp('полюса =', roots(W.den), 'h(10) =', h($), 'максимум =', max(h))", "T2": "// Соединения звеньев и устойчивость замкнутой системы\ns = poly(0, 's');\nW1 = syslin('c', 5, 0.5*s + 1);        // апериодическое\nW2 = syslin('c', 1, s);                // интегрирующее\nW = W1*W2;                             // последовательное соединение\nWz = W /. 1;                           // единичная отрицательная обратная связь\ndisp(Wz)\np = roots(Wz.den);\ndisp('полюса =', p, 'устойчива:', and(real(p) < 0))\nh = csim('step', 0:0.01:8, Wz);\ndisp('установившееся значение', h($))", "T3": "// Модель в пространстве состояний (как блок CLSS в практической 5)\nA = [-3 7 1; -3 -9 -5; 0 0 -1];\nB = [0; 2; 1];\nC = [1 2 3];\nsys = syslin('c', A, B, C, 0, [0; 0; 0]);   // D = 0, x(0) = 0\nt = 0:0.01:6;\n[y, x] = csim('step', t, sys);              // y — выход, x — состояния\nplot(t, x', t, y, 'k'); xgrid; legend('x1', 'x2', 'x3', 'y')\ndisp('собственные числа A =', spec(A)')\ndisp('y(6) =', y($), 'теория -C*inv(A)*B =', -C*inv(A)*B)\nW = ss2tf(sys);                             // та же система как передаточная функция\ndisp(W)", "T4": "// ОДУ через ode: y'' + 2y' + 4y = 4, y(0) = 0, y'(0) = 0\nfunction dz = rhs(t, z)       // z = [y; y']\n  dz = [z(2); 4 - 2*z(2) - 4*z(1)];\nendfunction\nt = 0:0.01:10;\nz = ode([0; 0], 0, t, rhs);\nplot(t, z(1,:)); xgrid; xtitle('y(t)', 't', 'y')\ndisp('y(10) =', z(1,$), 'максимум =', max(z(1,:)))\n// сравни с csim для 4/(s^2+2s+4) из задачи про syslin — совпадает"};
+const CODE={
+ "M1": "// СЛАУ тремя способами и проверка\nA = [2 1 -1; -3 -1 2; -2 1 2];\nb = [8; -11; -3];\nx1 = A\\b;                       // метод обратной матрицы (левое деление)\nx2 = inv(A)*b;                  // то же явно через inv\nD = det(A);\nx3 = zeros(3,1);\nfor k = 1:3\n  Ak = A; Ak(:,k) = b;          // заменить k-й столбец на b\n  x3(k) = det(Ak)/D;            // Крамер\nend\nR = rref([A b]);                // Жордан-Гаусс\nx4 = R(:, $);\ndisp('A\\b =', x1', 'Крамер =', x3', 'rref =', x4')\ndisp('Проверка A*x - b =', (A*x1 - b)')",
+ "M2": "// Характеристики матрицы\nA = [4 -2 7 1; 3 0 5 -6; 8 2 -1 4; -5 9 3 2];\ndisp('det =', det(A), 'след =', trace(A), 'размер =', size(A))\ndisp('A^T =', A')\ndisp('обратная =', inv(A))\n[m, im] = max(A, 'r');          // максимум по столбцам и номера строк\ndisp('максимумы столбцов =', m, 'в строках', im)\ndisp('суммы строк =', sum(A, 'c')')\ndisp('диагональ =', diag(A)')",
+ "M3": "// Подматрицы и поэлементные операции\nA = matrix(1:25, 5, 5)';        // 1..25 по строкам\nB = A(2:4, [1 3 5]);            // строки 2-4, столбцы 1,3,5\nC = A; C(:, 2) = [];            // удалить 2-й столбец\nD = A([5 4 3 2 1], :);          // строки в обратном порядке\nv = 2:3:20;                     // вектор с шагом\ndisp('B =', B, 'size(C) =', size(C), 'D(1,:) =', D(1,:))\ndisp('v =', v, 'v.^2 =', v.^2, 'v*v'' =', v*v')",
+ "G1": "// Функция, график, корни (fsolve)\nfunction y = f(x)\n  y = x.^3 - 3*x + 1;\nendfunction\nx = -2.5:0.01:2.5;\nplot(x, f(x)); xgrid; xtitle('f(x) = x^3 - 3x + 1', 'x', 'y')\n// по графику три корня около -1.9, 0.3, 1.5\nr = [fsolve(-1.9, f), fsolve(0.3, f), fsolve(1.5, f)];\ndisp('корни =', r, 'f(корни) =', f(r))",
+ "G2": "// Минимум и максимум (optim) — функция возвращает значение и производную\nfunction [y, g, ind] = fmin(x, ind)\n  y = x.^4 - 3*x.^2 + x;\n  g = 4*x.^3 - 6*x + 1;\nendfunction\nfunction [y, g, ind] = fmax(x, ind)     // максимум = минимум от -f\n  y = -(x.^4 - 3*x.^2 + x);\n  g = -(4*x.^3 - 6*x + 1);\nendfunction\n[y1, x1] = optim(fmin, -1.5);\n[y2, x2] = optim(fmin, 1);\n[y3, x3] = optim(fmax, 0);\ndisp('минимумы: x =', [x1 x2], 'y =', [y1 y2])\ndisp('максимум: x =', x3, 'y =', -y3)",
+ "G3": "// Несколько графиков: subplot, стиль линий\nx = 0:0.05:2*%pi;\nsubplot(2, 1, 1)\nplot(x, sin(x), 'r-', x, cos(x), 'b--')\nxgrid; xtitle('sin и cos', 'x', 'y')\nlegend('sin', 'cos')\nsubplot(2, 1, 2)\nplot(x, exp(-x/2).*sin(3*x), 'k')\nxgrid; xtitle('затухающие колебания', 'x', 'y')\ndisp('точек:', length(x))",
+ "S1": "// Нормальный шум: характеристики и гистограмма\nX = grand(1000, 1, 'nor', 5, 2);       // mu = 5, sigma = 2\ndisp('среднее =', mean(X), 'СКО =', stdev(X), 'дисперсия =', variance(X))\ndisp('медиана =', median(X), 'min/max =', [min(X) max(X)])\nhistplot(30, X); xtitle('N(5, 2^2)', 'x', 'плотность')",
+ "S2": "// Равномерное и экспоненциальное: сравнить с теорией\nU = grand(2000, 1, 'unf', 2, 8);       // равномерное на [2, 8)\nE = grand(2000, 1, 'exp', 3);          // экспоненциальное, среднее 3\ndisp('U: среднее', mean(U), 'теория', (2+8)/2, 'дисперсия', variance(U), 'теория', (8-2)^2/12)\ndisp('E: среднее', mean(E), 'теория', 3, 'СКО', stdev(E), 'теория', 3)\nsubplot(1,2,1); histplot(25, U); xtitle('равномерное')\nsubplot(1,2,2); histplot(25, E); xtitle('экспоненциальное')",
+ "S3": "// Корреляция зависимых и независимых величин\nX = grand(500, 1, 'nor', 0, 1);\nY = 2*X + grand(500, 1, 'nor', 0, 0.5); // зависит от X\nZ = grand(500, 1, 'nor', 0, 1);         // не зависит\nC = cov([X Y]);\ndisp('cov(X,Y) =', C(1,2), 'correl(X,Y) =', correl(X, Y), 'correl(X,Z) =', correl(X, Z))",
+ "L1": "// Кусочная функция циклом for и условием if\nh = 0.1; i = 1;\nfor x = -4:h:6\n  if x < 0 then\n    y(i) = x^2;\n  elseif x <= 2 then\n    y(i) = 2*x;\n  else\n    y(i) = 4*exp(-(x-2));\n  end\n  xs(i) = x; i = i + 1;\nend\nplot(xs, y); xgrid; xtitle('кусочная функция', 'x', 'y')\ndisp('число точек', length(y), 'y(x=0) =', y(41), 'y(x=2) =', y(61))",
+ "L2": "// while: сумма ряда 1/n^2 до точности 1e-4\ns = 0; n = 1; a = 1;\nwhile a >= 1e-4\n  a = 1/n^2;\n  s = s + a;\n  n = n + 1;\nend\ndisp('слагаемых', n-1, 'сумма', s, 'pi^2/6 =', %pi^2/6)",
+ "L3": "// Обработка вектора: подсчёт и выбор элементов\nv = [3 -7 12 0 5 -2 8 -9 4 6];\ncnt = 0; s = 0;\nfor k = 1:length(v)\n  if v(k) > 0 & modulo(v(k), 2) == 0 then\n    cnt = cnt + 1; s = s + v(k);\n  end\nend\ndisp('чётных положительных', cnt, 'их сумма', s)\n// то же без цикла\nw = v(v > 0 & modulo(v, 2) == 0);\ndisp('find/логическая маска:', w, 'индексы', find(v < 0))\n// select/case\nfor d = [1 3 7]\n  select d\n  case 1 then disp('один')\n  case 3 then disp('три')\n  else disp('другое')\n  end\nend",
+ "L4": "// Таблица истинности F = ¬A¬B D ∨ ¬A B C ∨ ¬C ¬D (практическая 5, вариант 27)\nF0 = [1 1 1 1 0 0 1 0 1 0 0 0 1 0 1 0];   // значения из задания\nok = %t; k = 1;\nfor D = 0:1\n  for C = 0:1\n    for B = 0:1\n      for A = 0:1\n        F = (~A & ~B & D) | (~A & B & C) | (~C & ~D);\n        if bool2s(F) <> F0(k) then ok = %f; end\n        k = k + 1;\n      end\n    end\n  end\nend\ndisp('упрощённая формула совпадает с таблицей:', ok)",
+ "T1": "// Передаточная функция и переходная характеристика\ns = poly(0, 's');\nW = syslin('c', 4, s^2 + 2*s + 4);     // W(s) = 4/(s^2+2s+4)\nt = 0:0.01:10;\nh = csim('step', t, W);                // реакция на единичный скачок\nplot(t, h); xgrid; xtitle('переходная характеристика', 't', 'h(t)')\ndisp('полюса =', roots(W.den), 'h(10) =', h($), 'максимум =', max(h))",
+ "T2": "// Соединения звеньев и устойчивость замкнутой системы\ns = poly(0, 's');\nW1 = syslin('c', 5, 0.5*s + 1);        // апериодическое\nW2 = syslin('c', 1, s);                // интегрирующее\nW = W1*W2;                             // последовательное соединение\nWz = W /. 1;                           // единичная отрицательная обратная связь\ndisp(Wz)\np = roots(Wz.den);\ndisp('полюса =', p, 'устойчива:', and(real(p) < 0))\nh = csim('step', 0:0.01:8, Wz);\ndisp('установившееся значение', h($))",
+ "T3": "// Модель в пространстве состояний (как блок CLSS в практической 5)\nA = [-3 7 1; -3 -9 -5; 0 0 -1];\nB = [0; 2; 1];\nC = [1 2 3];\nsys = syslin('c', A, B, C, 0, [0; 0; 0]);   // D = 0, x(0) = 0\nt = 0:0.01:6;\n[y, x] = csim('step', t, sys);              // y — выход, x — состояния\nplot(t, x', t, y, 'k'); xgrid; legend('x1', 'x2', 'x3', 'y')\ndisp('собственные числа A =', spec(A)')\ndisp('y(6) =', y($), 'теория -C*inv(A)*B =', -C*inv(A)*B)\nW = ss2tf(sys);                             // та же система как передаточная функция\ndisp(W)",
+ "T4": "// ОДУ через ode: y'' + 2y' + 4y = 4, y(0) = 0, y'(0) = 0\nfunction dz = rhs(t, z)       // z = [y; y']\n  dz = [z(2); 4 - 2*z(2) - 4*z(1)];\nendfunction\nt = 0:0.01:10;\nz = ode([0; 0], 0, t, rhs);\nplot(t, z(1,:)); xgrid; xtitle('y(t)', 't', 'y')\ndisp('y(10) =', z(1,$), 'максимум =', max(z(1,:)))\n// сравни с csim для 4/(s^2+2s+4) из задачи про syslin — совпадает"};
 
 const KEY="scilab-exam-trainer-v1",REV="assessmentRevisionV1";
 // Keep the old binary values recognizable by older synced clients. The only
@@ -260,28 +272,37 @@ const rawGrade=(kind,id)=>S[kind][id];
 const revisionKey=(kind,id)=>kind+":"+id;
 const rawRevision=(kind,id)=>S[REV]?.[revisionKey(kind,id)];
 function revision(kind,id){try{const r=JSON.parse(rawRevision(kind,id));return object(r)&&typeof r.rev==="string"&&r.after===(rawGrade(kind,id)??null)?r:null}catch{return null}}
-function currentStamp(kind,id){return JSON.stringify([rawRevision(kind,id)??null,rawGrade(kind,id)??null])}
+// The subject adapter owns only the old synced JSON shape and conversion
+// between its string grades/receipt field and the common conflict-safe store.
+const splitGradeKey=key=>{const i=key.indexOf(":");return [key.slice(0,i),key.slice(i+1)]};
+const canonicalSnapshot=(kind,id)=>({grade:rawGrade(kind,id),revision:rawRevision(kind,id)});
+const gradeStore=TrainerGradeStore.create({
+  read(key){S=readCanonical();return canonicalSnapshot(...splitGradeKey(key))},
+  write(key,value,expected){
+    const [kind,id]=splitGradeKey(key);S=readCanonical();
+    if(!TrainerGradeStore.same(canonicalSnapshot(kind,id),expected))return false;
+    const draft={...S,[kind]:{...S[kind]},[REV]:{...S[REV]}};
+    if(value.grade===undefined)delete draft[kind][id];else draft[kind][id]=value.grade;
+    if(value.revision===undefined)delete draft[REV][key];else draft[REV][key]=value.revision;
+    trainerStorage.setItem(KEY,JSON.stringify(draft));S=readCanonical();
+    return TrainerGradeStore.same(canonicalSnapshot(kind,id),value);
+  }
+});
+function currentStamp(kind,id){return canonicalSnapshot(kind,id)}
 function writeCanonical(kind,id,next,{source="card",before=rawGrade(kind,id),reversible=true}={}){
-  const key=revisionKey(kind,id),prior={grade:rawGrade(kind,id),revision:rawRevision(kind,id)};
+  const key=revisionKey(kind,id),expected=canonicalSnapshot(kind,id);
   const record={rev:TrainerShared.uid(),after:next??null,before:before??null,source,reversible};
-  const encoded=JSON.stringify(record),draft={...S,[kind]:{...S[kind]},[REV]:{...S[REV],[key]:encoded}};
-  if(next===undefined)delete draft[kind][id];else draft[kind][id]=next;
-  try{trainerStorage.setItem(KEY,JSON.stringify(draft));S=readCanonical();if(rawRevision(kind,id)!==encoded||rawGrade(kind,id)!==next)throw Error("Оценка была изменена в другой вкладке");return {kind,id,prior,record,encoded}}
-  catch{gradeWarning("Не удалось сохранить оценку. Попробуйте снова.");return false}
+  try{
+    const receipt=gradeStore.commit(key,{grade:next,revision:JSON.stringify(record)},{expected,meta:{record}});
+    if(receipt)return receipt;
+  }catch{}
+  gradeWarning("Не удалось сохранить оценку. Попробуйте снова.");return false;
 }
-function rollbackCanonical(receipt){
-  if(!receipt||receipt.noop)return true;
-  const {kind,id,prior,record,encoded}=receipt;if(!refreshCanonical())return false;
-  if(rawRevision(kind,id)!==encoded||rawGrade(kind,id)!==(record.after??undefined))return true;
-  const key=revisionKey(kind,id),draft={...S,[kind]:{...S[kind]},[REV]:{...S[REV]}};
-  if(prior.grade===undefined)delete draft[kind][id];else draft[kind][id]=prior.grade;
-  if(prior.revision===undefined)delete draft[REV][key];else draft[REV][key]=prior.revision;
-  try{trainerStorage.setItem(KEY,JSON.stringify(draft));S=readCanonical();return true}catch{return false}
-}
+function rollbackCanonical(receipt){return !receipt||receipt.noop||gradeStore.rollback(receipt)}
 function gradeWarning(message){const el=document.getElementById("grade-warning");if(el){el.textContent=message;el.hidden=!message}}
 
-const $=id=>document.getElementById(id);
-const esc=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const $=TrainerDom.byId;
+const esc=TrainerEscape.text;
 const kind=t=>t.ex?'разбор':'сам';
 function prog(){
   const k=TH.filter(q=>gradeOf(S.th[q.id])===2).length,c=TK.filter(t=>gradeOf(S.tk[t.id])===2).length;
@@ -331,7 +352,7 @@ function wireRes(box,kind,id,after,attempt=null){
   });
   undo.onclick=()=>{
     if(!refreshCanonical())return;
-    if(stamp!==currentStamp(kind,id)){cardGradeMessage(box,"Оценка уже изменилась в другой вкладке. Последняя отметка сохранена.");refresh();after();return}
+    if(!TrainerGradeStore.same(stamp,currentStamp(kind,id))){cardGradeMessage(box,"Оценка уже изменилась в другой вкладке. Последняя отметка сохранена.");refresh();after();return}
     if(!currentCanUndo(kind,id))return;
     const previous=revision(kind,id)?.before??undefined;
     if(writeCanonical(kind,id,previous,{source:"undo",reversible:false})){gradeWarning("");refresh();after()}
@@ -339,8 +360,7 @@ function wireRes(box,kind,id,after,attempt=null){
 }
 /* theory */
 const positionKey='study-position-scilab-v1';
-function readPosition(){try{const p=JSON.parse(localStorage.getItem(positionKey));return p&&typeof p==='object'&&!Array.isArray(p)?p:{}}catch{return {}}}
-function savePosition(key,value){try{localStorage.setItem(positionKey,JSON.stringify({...readPosition(),[key]:value}))}catch{}}
+const {read:readPosition,save:savePosition}=TrainerStorage.position(positionKey);
 const savedPosition=readPosition();
 let curQ=TH.some(q=>q.id===savedPosition.theory)?savedPosition.theory:TH[0].id;
 const compactOverview=()=>document.documentElement.hasAttribute('data-compact-picker');
@@ -417,23 +437,25 @@ const ticketStore=TrainerVariants.create({slug:"scilab",resolveEntry:e=>
 const ticketKey=(kind,id)=>TrainerVariants.entryKey({kind,id});
 function ticketRating(attempt,kind,id){const g=attempt?.results[ticketKey(kind,id)]?.grade;return [0,1,2].includes(g)?g:undefined}
 function codeError(message){const el=$("ticket-code-error");el.textContent=message;el.hidden=!message;$("ticket-code").setAttribute("aria-invalid",String(Boolean(message)));if(message)$("ticket-code-disclosure").open=true}
-function parseTicket(raw){
-  const parsed=ticketStore.parse(raw,{resolveToken:token=>{
-    const theory=token.replace(/^B/u,"В");
-    if(TH.some(q=>q.id===theory))return {kind:"th",id:theory};
-    if(TK.some(t=>t.id===token))return {kind:"tk",id:token};
-    return null;
-  }});
-  if(parsed.entries.length!==2||parsed.entries[0].kind!=="th"||parsed.entries[1].kind!=="tk")throw Error("Укажите один вопрос, затем одну задачу. Например, В1-G2.");
-  return parsed;
+function resolveTicketToken(token){
+  const theory=token.replace(/^B/u,"В");
+  if(TH.some(q=>q.id===theory))return {kind:"th",id:theory};
+  if(TK.some(t=>t.id===token))return {kind:"tk",id:token};
+  return null;
 }
+const ticketParseOptions={resolveToken:resolveTicketToken,validateTokens:tokens=>{
+  const entries=tokens.map(resolveTicketToken);
+  // Unknown IDs and duplicates keep the existing shared parser diagnostics.
+  if(entries.some(e=>!e)||new Set(entries.map(TrainerVariants.entryKey)).size!==entries.length)return true;
+  return entries.length===2&&entries[0].kind==="th"&&entries[1].kind==="tk"?true:"Укажите один вопрос, затем одну задачу. Например, В1-G2.";
+}};
 function validTicket(a){return a&&a.entries.length===2&&a.entries[0].kind==="th"&&TH.some(q=>q.id===a.entries[0].id)&&a.entries[1].kind==="tk"&&TK.some(t=>t.id===a.entries[1].id)}
 function ticketCommit(attemptId,kind,id,next,expected){
   if(!ticketStore.reload())return false;
   const a=ticketStore.view;
   if(a?.id!==attemptId||a.finishedAt||ticketStore.state.active?.id!==attemptId){ticketWarning("Этот вариант больше не активен. Откройте его снова из истории.");return false}
   const key=ticketKey(kind,id);
-  const success=ticketStore.commitGrade({
+  const success=TrainerGradeStore.commitVariant(ticketStore,{
     applyCanonical:()=>{
       const prior=ticketStore.view?.results[key];
       if(next===undefined&&JSON.stringify(prior??null)!==expected){ticketWarning("Оценка варианта уже изменилась. Последняя отметка сохранена.");return false}
@@ -447,7 +469,7 @@ function ticketCommit(attemptId,kind,id,next,expected){
     },rollbackCanonical,
     change:(view,receipt)=>{
       if(next===undefined)delete view.results[key];
-      else view.results[key]={...view.results[key],grade:next,globalBefore:receipt.record.before,globalRevision:receipt.record.rev};
+      else view.results[key]={...view.results[key],grade:next,globalBefore:receipt.meta.record.before,globalRevision:receipt.meta.record.rev};
     }
   });
   if(success){ticketWarning("");gradeWarning("");return true}return false;
@@ -498,35 +520,44 @@ function paper(){
   restoreTicketReveal($("tq"),a,"th",q.id);restoreTicketReveal($("tt"),a,"tk",t.id);ticketControls.render();
 }
 function showTicket(){codeError("");paper();syncTicketURL()}
+const ticketSession=TrainerSession.create({store:ticketStore,parseOptions:ticketParseOptions,parseError:"Не удалось открыть вариант.",
+  before:({operation})=>{if(ticketStore.reload())return true;if(operation==="parse")throw Error("Не удалось открыть вариант.");return false},
+  render:({operation})=>{
+    // Initial/direct and browser-history restoration select the tab afterwards.
+    // Preserve the established URL and invalid-code diagnostic in those paths.
+    if(operation==="restore"||operation==="setView")return;
+    showTicket();if(operation==="start"||operation==="parse")$("ticket-code-disclosure").open=false;if(operation==="open")$("ticket-history").open=false;
+  },
+  onError:(error,operation)=>(operation==="parse"?codeError:ticketWarning)(error?.message||String(error))
+});
 function randomTicket(){
-  if(!ticketStore.reload())return;
-  if(!refreshCanonical())return;const q=pick(TH,S.th),t=pick(TK.filter(x=>!x.ex),S.tk);
-  if(ticketStore.start([{kind:"th",id:q.id},{kind:"tk",id:t.id}],{source:"random",fresh:true})){showTicket();$("ticket-code-disclosure").open=false}
+  if(!refreshCanonical())return;
+  const q=pick(TH,S.th),t=pick(TK.filter(x=>!x.ex),S.tk);
+  return ticketSession.start([{kind:"th",id:q.id},{kind:"tk",id:t.id}],{source:"random",fresh:true});
 }
-function loadTicketCode(raw){
-  try{const {entries}=parseTicket(raw);if(!ticketStore.reload()||!ticketStore.start(entries))throw Error("Не удалось открыть вариант.");showTicket();$("ticket-code-disclosure").open=false;return true}
-  catch(e){codeError(e.message);return false}
-}
-function openTicket(id){if(ticketStore.reload()&&ticketStore.open(id)){showTicket();$("ticket-history").open=false}}
-function deleteTicket(id){if(ticketStore.reload()&&ticketStore.remove(id))showTicket()}
-function finishTicket(){if(ticketStore.reload()&&ticketStore.complete())showTicket()}
-function repeatTicket(){if(ticketStore.reload()&&ticketStore.repeat())showTicket()}
-function closeTicket(){if(ticketStore.reload()){ticketStore.close();showTicket()}}
+const loadTicketCode=raw=>ticketSession.parse(raw);
+const openTicket=id=>ticketSession.open(id);
+const deleteTicket=id=>ticketSession.remove(id);
+const finishTicket=()=>ticketSession.complete();
+const repeatTicket=()=>ticketSession.repeat();
+const closeTicket=()=>ticketSession.close();
 
 const ticketControls=TrainerVariants.mountControls({random:"newticket",codeForm:"ticket-code-form",codeInput:"ticket-code",codeButton:"ticket-code-submit",codeSummary:"ticket-code-summary",historySummary:"ticket-history-summary",historyCounter:"ticket-history-count",historyHost:"ticket-history-list",close:"ticket-close",complete:"ticket-finish",repeat:"ticket-repeat",status:"ticket-progress",store:ticketStore,onRandom:randomTicket,onCode:loadTicketCode,onClose:closeTicket,onComplete:finishTicket,onRepeat:repeatTicket,historyOptions:{onOpen:openTicket,onDelete:deleteTicket}});
 /* tabs */
-const tabs=[...document.querySelectorAll("[role=tab]")];
+const tabConfig=[{id:"t1",role:"theory",panel:"p1",description:"10 вопросов СДО",selected:true},{id:"t2",role:"practice",panel:"p2",description:"код и Xcos"},{id:"t4",role:"variants",panel:"p4",description:"вопрос + задача"},{id:"t3",role:"reference",panel:"p3",description:"задача → функция"}];
+$("scilab-tabs").innerHTML=TrainerShell.tabs(tabConfig);
+const tabs=[...$("scilab-tabs").querySelectorAll("[role=tab]")];
 function sel(tab,{updateURL=true}={}){gradeWarning("");if(refreshCanonical()){thGrid();tkGrid();prog();$("thcard").refreshGrade?.();$("tkcard").refreshGrade?.()}savePosition("tab",tab.id);tabs.forEach(t=>{const on=t===tab;t.setAttribute("aria-selected",on);t.tabIndex=on?0:-1;$(t.getAttribute("aria-controls")).hidden=!on});if(tab.id==="t4")paper();if(updateURL)syncTicketURL()}
 tabs.forEach((t,i)=>{t.onclick=()=>sel(t);t.onkeydown=e=>{const d=e.key==="ArrowRight"?1:e.key==="ArrowLeft"?-1:0;if(d){e.preventDefault();const n=tabs[(i+d+tabs.length)%tabs.length];n.focus();sel(n)}}});
-TrainerShell.mount({nav:"#scilab-tabs",tabs:[{selector:"#t1",role:"theory"},{selector:"#t2",role:"practice"},{selector:"#t4",role:"variants"},{selector:"#t3",role:"reference"}]});
+TrainerShell.mount({nav:"#scilab-tabs",tabs:tabConfig});
 initStudyOverview();thGrid();renderQ($("thcard"),curQ);tkGrid();renderT($("tkcard"),curT);prog();
 const initialCode=new URLSearchParams(location.search).get("ticket"),savedView=history.state?.trainerViewV2?.view?.extra;
 const initialAttemptId=history.state?.[ticketStateKey];
-if(ticketStore.state.active&&!ticketStore.state.viewClosed)ticketStore.setView(ticketStore.state.active);
+if(ticketStore.state.active&&!ticketStore.state.viewClosed)ticketSession.setView(ticketStore.state.active.id);
 if(initialCode!==null&&!savedView){
   sel($("t4"),{updateURL:false});
-  if(initialAttemptId){ticketStore.restore(initialAttemptId);showTicket()}
-  else if(!loadTicketCode(initialCode)){ticketStore.setView(null);paper();$("ticket-code").value=initialCode.slice(0,64)}
+  if(initialAttemptId){ticketSession.restore(initialAttemptId);showTicket()}
+  else if(!loadTicketCode(initialCode)){ticketSession.setView(null);paper();$("ticket-code").value=initialCode.slice(0,64)}
 }else sel(tabs.find(t=>t.id===savedPosition.tab)??tabs[0],{updateURL:!savedView});
 window.TrainerView?.mount({
  capture:()=>({tab:tabs.find(t=>t.getAttribute("aria-selected")==="true")?.id,curQ,curT,attemptId:ticketStore.view?.id??null}),
@@ -536,8 +567,7 @@ window.TrainerView?.mount({
    if(v.tab==="t1"&&TH.some(q=>q.id===v.curQ)&&curQ!==v.curQ){curQ=v.curQ;thGrid();renderQ($("thcard"),curQ)}
    if(v.tab==="t2"&&TK.some(t=>t.id===v.curT)&&curT!==v.curT){curT=v.curT;tkGrid();renderT($("tkcard"),curT)}
    if(v.tab==="t4"){
-     ticketStore.reload();
-     if(v.attemptId)ticketStore.restore(v.attemptId);else if(v.attemptId===null)ticketStore.setView(null);
+     if(v.attemptId)ticketSession.restore(v.attemptId);else if(v.attemptId===null)ticketSession.setView(null);
    }
    sel(tab);
  }

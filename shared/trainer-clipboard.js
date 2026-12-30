@@ -5,8 +5,8 @@
   if(root)root.TrainerClipboard=api;
 })(typeof window==='object'?window:null,function(root){
   'use strict';
-  const labels=Object.freeze({condition:'Условие',answer:'Ответ',solution:'Разбор',statement:'Формулировка',proof:'Доказательство',scheme:'Схема'});
-  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const labels=(typeof module==='object'&&module.exports?require('./labels.js'):root.TrainerLabels).copy;
+  const esc=(typeof module==='object'&&module.exports?require('./escape.js'):root.TrainerEscape).html;
   const feedbackTimers=new WeakMap();
   const ignored='script,style,.equation-scroll,.equation-number,.katex-html,.proof-note-bank';
   const blocks='p,div,section,blockquote,h2,h3,h4,h5,h6,ul,ol';
