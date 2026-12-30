@@ -59,6 +59,12 @@ const PAGES=[
   assert.match(await box.locator('[aria-current="true"]').evaluate(n=>getComputedStyle(n).boxShadow),/4px 0px 0px 0px inset/);
   assert.notEqual(await card(spec.marks[0][0]).evaluate(n=>getComputedStyle(n).backgroundColor),await box.locator('[data-progress-mark="0"]:not([aria-current="true"])').first().evaluate(n=>getComputedStyle(n).backgroundColor));
   await cards.nth(2).click();assert.equal(await fold.evaluate(n=>n.open),false);assert.equal(await cards.nth(2).getAttribute('aria-current'),'true');
+  // A list opens at the current card, and a list with its own filter opens at the filter.
+  await cards.last().evaluate(n=>n.click());await fold.evaluate(n=>{n.open=true});
+  await p.waitForFunction(([fold,box])=>{
+   const body=document.querySelector(fold+' .picker-body'),frame=body.getBoundingClientRect(),row=document.querySelector(box+' [aria-current="true"]').getBoundingClientRect();
+   return body.querySelector('input,select')?body.scrollTop===0:row.height>0&&row.top>=frame.top-1&&row.bottom<=frame.bottom+1;
+  },[spec.fold,spec.box]);
   await toggle.click();assert.equal(await p.evaluate(k=>localStorage.getItem(k),spec.view),'no');assert.equal(await box.locator('.study-picker-title').count(),0);
   // Tiles have nothing to open the fold with, so it does not stay closed.
   await fold.evaluate(n=>{n.open=false});await p.waitForFunction(q=>document.querySelector(q).open,spec.fold);
@@ -68,6 +74,9 @@ const PAGES=[
    assert.ok(found>1&&found<spec.cards);assert.equal(await p.locator('#thsearch-status').innerText(),'Найдено: '+found);
    assert.equal(await box.locator('.trainer-topic').count(),0);assert.equal(await box.locator('.study-picker-title').count(),found);
    const first=await cards.first().getAttribute('data-card');await input.press('Enter');assert.equal(await card(first).getAttribute('aria-current'),'true');assert.ok(await focused());
+   // Typed with the list folded, a search opens it at the best match.
+   await toggle.click();await fold.evaluate(n=>{n.open=true;n.querySelector('.picker-body').scrollTop=9999;n.open=false});await input.evaluate(n=>{n.value='е';n.dispatchEvent(new Event('input',{bubbles:true}))});
+   await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));assert.equal(await fold.evaluate(n=>n.open&&n.querySelector('.picker-body').scrollTop),0);await toggle.click();
    await input.fill('щщщ');assert.equal(await cards.count(),0);assert.equal(await p.locator('#thsearch-status').innerText(),'Ничего не найдено');
    await input.press('Escape');assert.equal(await box.locator('.trainer-topic').count(),spec.topics);assert.equal(await p.locator('#thsearch-status').innerText(),'');
   }

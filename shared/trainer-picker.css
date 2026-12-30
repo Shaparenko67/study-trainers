@@ -24,4 +24,5 @@ html[data-compact-picker] .trainer-topic-note{margin:0}
 .trainer-topic h3:has(>small){display:flex;justify-content:space-between;align-items:baseline;gap:5px}
 .trainer-topic h3>small{flex:none;font-weight:400;font-size:11px;color:var(--soft)}
 .th-results{display:grid;grid-template-columns:minmax(0,1fr);max-height:min(46vh,24rem);overflow:auto;border:1px solid var(--line);border-top:0}
+.th-results:empty{border:0}
 html[data-compact-picker] .th-results{gap:0;max-height:none}

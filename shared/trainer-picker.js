@@ -28,10 +28,11 @@
       try{root.localStorage.setItem(key,value?'yes':'no')}catch{}
       onChange();
     });
-    // An opened list shows the current card.
+    // An opened list shows the current card. Search results start with the best match,
+    // and a list with its own filter or search field must not scroll that field away.
     function reveal(fold){
-      const body=fold.querySelector('.picker-body'),row=body.querySelector('.study-picker-item[aria-current="true"]');
-      if(!compact()||!fold.open||!row)return;
+      const body=fold.querySelector('.picker-body'),row=body.querySelector('.trainer-topic [aria-current="true"]');
+      if(!compact()||!fold.open||!row||body.querySelector('input,select'))return;
       const frame=body.getBoundingClientRect(),place=row.getBoundingClientRect();
       if(place.bottom>frame.bottom||place.top<frame.top)body.scrollTop+=place.top-frame.top-60;
     }
