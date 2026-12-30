@@ -27,5 +27,13 @@ jobs:
           printf '%s  %s\n' 'a0ccc017a6bff9e9dbc014b324e5203c52df16aeff105d971e916ce65b552733' "$tmp/katex.tgz" | sha256sum --check
           tar -xzf "$tmp/katex.tgz" -C "$tmp" package/dist
           echo "KATEX_DIST=$tmp/package/dist" >> "$GITHUB_ENV"
+      - name: Fetch pinned Supabase SDK
+        run: |
+          set -euo pipefail
+          tmp=$(mktemp -d)
+          curl --fail --silent --show-error --location --retry 3 https://registry.npmjs.org/@supabase/supabase-js/-/supabase-js-2.120.0.tgz -o "$tmp/supabase.tgz"
+          printf '%s  %s\n' '6a117574ed33494a1e71e18b0955c62543689ac692c8b77a0f8a8bb2afb1ca50' "$tmp/supabase.tgz" | sha256sum --check
+          tar -xzf "$tmp/supabase.tgz" -C "$tmp" package/dist/umd/supabase.js
+          echo "SUPABASE_DIST=$tmp/package/dist/umd" >> "$GITHUB_ENV"
       - name: Browser parity and historic data
         run: npm run test:browser

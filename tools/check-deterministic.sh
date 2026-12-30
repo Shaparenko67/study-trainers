@@ -19,3 +19,5 @@ node --test \
   tests/trainer-audit.test.cjs
 
 node tools/audit-trainers.cjs
+
+node tools/format-trainer-banks.cjs --check
