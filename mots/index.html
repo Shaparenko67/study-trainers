@@ -39,6 +39,7 @@ article code{white-space:pre-wrap;display:block}
 @media(max-width:550px){article .katex{font-size:1em}.work.result{padding:12px 8px}}
 #layout.empty>:is(.trainer-overview-bar,.compact-picker){display:none}
 #layout article{margin-top:0}
+#legend strong,html body #pick button small{color:var(--brick)}
 @media(max-width:800px){#group{width:100%}}
 #legend .proof-footnote{min-height:0;padding:0 3px;line-height:inherit;vertical-align:baseline;color:inherit;font-weight:400;text-decoration:none}#legend .proof-footnote .footnote-label{text-decoration:underline;text-underline-offset:.18em;text-decoration-thickness:1px}#legend .proof-footnote:focus{outline:none}#legend .proof-footnote:hover .footnote-label,#legend .proof-footnote:focus-visible .footnote-label{text-decoration-thickness:2px}
 .undo-grade{font-size:13px;padding:5px 8px}
@@ -52,7 +53,7 @@ article code{white-space:pre-wrap;display:block}
 .optimization-steps{margin:8px 0 12px;padding-inline-start:24px}
 .optimization-steps li{padding-left:3px;margin:0 0 9px}
 .optimization-steps li p{margin:0;line-height:1.55}
-</style><link rel="stylesheet" href="../shared/proof-notes.css?v=9"><link rel="stylesheet" href="../shared/trainer-picker.css?v=3"><link rel="stylesheet" href="../shared/trainer-overview.css?v=5"><link rel="stylesheet" href="../shared/trainer-variants.css?v=6"><script src="../shared/trainer-view.js?v=5"></script><script src="../shared/editor-links.js?v=1"></script><link rel="stylesheet" href="../shared/trainer-card.css?v=6"><script src="../shared/trainer-card.js?v=5"></script><link rel="stylesheet" href="../shared/trainer-assessment.css?v=4"><script src="../shared/trainer-assessment.js?v=6"></script><link rel="stylesheet" href="../shared/trainer-shell.css?v=1"><link rel="stylesheet" href="../shared/trainer-journal.css?v=2"><link rel="stylesheet" href="../shared/trainer-clipboard.css?v=1"><script src="../shared/trainer-clipboard.js?v=2"></script></head>
+</style><link rel="stylesheet" href="../shared/proof-notes.css?v=9"><link rel="stylesheet" href="../shared/trainer-picker.css?v=3"><link rel="stylesheet" href="../shared/trainer-overview.css?v=5"><link rel="stylesheet" href="../shared/trainer-variants.css?v=6"><script src="../shared/trainer-view.js?v=5"></script><script src="../shared/editor-links.js?v=2"></script><link rel="stylesheet" href="../shared/trainer-card.css?v=6"><script src="../shared/trainer-card.js?v=5"></script><link rel="stylesheet" href="../shared/trainer-assessment.css?v=4"><script src="../shared/trainer-assessment.js?v=6"></script><link rel="stylesheet" href="../shared/trainer-shell.css?v=1"><link rel="stylesheet" href="../shared/trainer-journal.css?v=2"><link rel="stylesheet" href="../shared/trainer-clipboard.css?v=1"><script src="../shared/trainer-clipboard.js?v=2"></script></head>
 <body><nav class="trainer-nav" data-quiet-sync-success><a href="../">← Все тренажёры</a><a href="../account/">Аккаунт и синхронизация</a></nav>
 <main><h1>Математические основы теории систем</h1>
 <div id="stats" aria-live="polite"></div><progress max="115" value="0" aria-label="Самостоятельно"></progress>
@@ -582,12 +583,6 @@ const viewKey='study-compact-view-mots-v1';
 // Until the shared picker the view was saved under another key.
 try{const old=localStorage.getItem('mots-compact-view-v1');if(old!==null&&localStorage.getItem(viewKey)===null)localStorage.setItem(viewKey,old==='1'?'yes':'no')}catch{}
 const picker=TrainerPicker.create({key:viewKey,onChange:()=>options()});
-// An opened list shows the current card.
-$('card-picker').addEventListener('toggle',()=>{
- const body=$('pick').parentElement,button=$('pick').querySelector('[aria-current=true]');if(!$('card-picker').open||!button)return;
- const frame=body.getBoundingClientRect(),box=button.getBoundingClientRect();
- if(box.bottom>frame.bottom||box.top<frame.top)body.scrollTop+=box.top-frame.top-60;
-});
 function options(){
  const groups=topics.map(([title])=>({title,items:[],count:true}));
  for(const c of list)groups[c.topic].items.push({id:displayId(c),key:c.id,card:c,title:c.title||c.q,mark:scores[c.id]||0,current:c===current,...(c.focus&&{badge:'★',note:'Возможная тема'})});

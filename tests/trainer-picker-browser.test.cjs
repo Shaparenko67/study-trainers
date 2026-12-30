@@ -55,8 +55,13 @@ const PAGES=[
   await toggle.click();assert.equal(await p.evaluate(k=>localStorage.getItem(k),spec.view),'yes');assert.equal(await fold.evaluate(n=>n.open),false);
   await p.reload({waitUntil:'domcontentloaded'});await ready();assert.equal(await toggle.innerText(),'Развернуть');assert.equal(await toggle.getAttribute('aria-pressed'),'true');
   await fold.evaluate(n=>{n.open=true});assert.equal(await box.locator('.study-picker-title').count(),spec.cards);
+  // One look of a row on every page: the current card has a bar, a graded one is tinted.
+  assert.match(await box.locator('[aria-current="true"]').evaluate(n=>getComputedStyle(n).boxShadow),/4px 0px 0px 0px inset/);
+  assert.notEqual(await card(spec.marks[0][0]).evaluate(n=>getComputedStyle(n).backgroundColor),await box.locator('[data-progress-mark="0"]:not([aria-current="true"])').first().evaluate(n=>getComputedStyle(n).backgroundColor));
   await cards.nth(2).click();assert.equal(await fold.evaluate(n=>n.open),false);assert.equal(await cards.nth(2).getAttribute('aria-current'),'true');
   await toggle.click();assert.equal(await p.evaluate(k=>localStorage.getItem(k),spec.view),'no');assert.equal(await box.locator('.study-picker-title').count(),0);
+  // Tiles have nothing to open the fold with, so it does not stay closed.
+  await fold.evaluate(n=>{n.open=false});await p.waitForFunction(q=>document.querySelector(q).open,spec.fold);
   if(spec.search){
    // A search lists what it has found in either view; Enter opens the first card and Escape returns the topics.
    const input=p.locator('#thsearch');await input.fill(spec.search);const found=await cards.count();

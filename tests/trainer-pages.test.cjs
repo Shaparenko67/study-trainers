@@ -142,6 +142,14 @@ const UTILITY_CONSUMERS = {
   'study.js': ['escape.js', 'storage.js', 'voice.js', 'journal-store.js', 'journal-view.js']
 };
 
+test('ссылка «Редактировать» находит карточку на каждой странице', () => {
+  const [, map] = read('shared/editor-links.js').match(/const selector=\{([^}]+)\}/);
+  for (const [, subject, selectors] of map.matchAll(/(\w+):'([^']+)'/g)) {
+    const html = read(`${subject}/index.html`);
+    for (const [, id] of selectors.matchAll(/#([\w-]+)/g)) assert.ok(html.includes(`id="${id}"`), `${subject}: нет #${id}`);
+  }
+});
+
 test('общие утилиты подключены раньше модулей, которые их используют', () => {
   const problems = [];
   for (const page of PAGES) {
