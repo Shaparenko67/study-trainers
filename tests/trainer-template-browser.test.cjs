@@ -36,7 +36,7 @@ const server=http.createServer((req,res)=>{
   const context=await b.newContext({viewport:{width,height:850},permissions:['clipboard-read','clipboard-write']}),p=await context.newPage(),errors=[];
   p.on('pageerror',e=>errors.push(e.message));p.on('dialog',d=>d.accept());await p.goto(base);
   assert.equal(await p.locator('#picker').isVisible(),true);await p.locator('#v').click();assert.equal(await p.locator('#picker').isVisible(),false);await p.locator('#p').click();assert.equal(await p.locator('#picker').isVisible(),true);
-  await p.locator('#newticket').click();assert.equal(await p.locator('#ticket-finish').isDisabled(),true);
+  await p.locator('#newticket').click();assert.equal(await p.locator('#ticket-finish').isDisabled(),true);const disabledStyle=await p.locator('#ticket-finish').evaluate(b=>{const s=getComputedStyle(b);return {opacity:Number(s.opacity),cursor:s.cursor,background:s.backgroundColor}});assert.ok(disabledStyle.opacity<1);assert.equal(disabledStyle.cursor,'not-allowed');if(process.env.TRAINER_TEMPLATE_SCREENSHOTS)await p.locator('.trainer-variant-header').screenshot({path:process.env.TRAINER_TEMPLATE_SCREENSHOTS+'/disabled-finish-'+width+'.png'});
   await p.evaluate(()=>{store.view.results['p:1']={grade:2};store.save();controls.render()});assert.equal(await p.locator('#ticket-finish').isDisabled(),true);
   await p.evaluate(()=>{store.view.results['p:2']={grade:1};store.save();controls.render()});assert.equal(await p.locator('#ticket-finish').isEnabled(),true);
   await p.locator('#ticket-finish').click();assert.match(await p.locator('#ticket-progress').innerText(),/Вариант завершён/);await p.locator('#ticket-close').click();assert.equal(await p.locator('#ticket-close').isVisible(),false);
