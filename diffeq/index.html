@@ -1849,13 +1849,20 @@ function readable(text){
   });
 }
 
+// Select the canonical result steps, without adding or rewriting any mathematical content.
+function problemAnswerMarkup(item){
+ const last=item.steps.length-1, special={D1:[0,last],D2:[0,2,last],D3:[0,last],D4:[0,1,last],F5:[0,2,last]};
+ const indices=special[item.id]||((item.tr==='C'||item.tr==='F')?[last-1,last]:[last]);
+ const answer=indices.map(i=>'<div class="stage"><h4>'+item.steps[i][0]+'</h4>'+readable(item.steps[i][1])+'</div>').join('');
+ return '<details class="ticket-answer problem-answer u-details"><summary>Ответ</summary><div class="answer">'+answer+'</div></details>';
+}
 const problemSolutionMarkup=(p,from=0)=>`<button type="button" class="reveal all" aria-expanded="${from===p.steps.length}">${from===p.steps.length?'Скрыть все шаги':'Открыть все шаги'}</button>
   <ol class="steps">${p.steps.map((s,i)=>`<li class="${i>=from?'hid':''}"><div class="sh"><span class="neutral-heading">${neutralHeading(p,i)}</span><span class="answer-heading">${s[0]}</span></div><button type="button" class="reveal" aria-expanded="${i<from}">${i>=from?'Показать шаг':'Скрыть шаг'}</button><div class="body"><div>${readable(s[1])}</div>${s[2]?'<p class="why">'+s[2]+'</p>':''}</div></li>`).join('')}</ol>`;
 const show=n=>{
   const p=ALL.find(q=>q.id===cur[n]),k=p.steps.length,from=p.rung===1?k:0;
   const el=document.getElementById('prob'+n);
   el.innerHTML=`<div class="ph"><h3>Задача ${p.id}</h3><span>${KIND(p)}</span></div>
-  <div class="cond">${p.cond}</div>${problemSolutionMarkup(p,from)}
+  <div class="cond">${p.cond}</div>${problemAnswerMarkup(p)}${problemSolutionMarkup(p,from)}
   <div class="res"><b>Как получилось?</b><button class="btn" data-r="clean" aria-pressed="${st[p.id]==='clean'}">Без ошибок</button><button class="btn" data-r="err" aria-pressed="${st[p.id]==='err'}">Были ошибки</button></div>`;
   math(el);augmentProblem(el,p);
 };
@@ -2212,12 +2219,7 @@ function ensureTicketPanel(){
  newTicket();
 }
 function ticketAnswer(entry,item){
- if(entry.kind==='p'){
-  const last=item.steps.length-1, special={D1:[0,last],D2:[0,2,last],D3:[0,last],D4:[0,1,last],F5:[0,2,last]};
-  const indices=special[item.id]||((item.tr==='C'||item.tr==='F')?[last-1,last]:[last]);
-  const answer=indices.map(i=>'<div class="stage"><h4>'+item.steps[i][0]+'</h4>'+readable(item.steps[i][1])+'</div>').join('');
-  return '<details class="ticket-answer u-details"><summary>Ответ</summary><div class="answer">'+answer+'</div></details><div class="ticket-solution">'+problemSolutionMarkup(item)+'</div>';
- }
+ if(entry.kind==='p')return problemAnswerMarkup(item)+'<div class="ticket-solution">'+problemSolutionMarkup(item)+'</div>';
  if(entry.id.startsWith('Q'))return '<details class="ticket-answer u-details"><summary>Ответ</summary><div class="answer">'+item.answer+'</div></details>';
  return '<div data-book-card="'+esc(entry.id)+'"><details class="ticket-answer u-details"><summary>Формулировка</summary><div class="answer">'+item.f+'</div></details>'+(entry.kind==='proof'?'<details class="ticket-answer u-details"><summary>Доказательство</summary><div class="answer">'+item.proof+(item.idea?details('Идея доказательства',item.idea):'')+'</div></details>':'')+'</div>';
 }
@@ -2256,7 +2258,7 @@ function renderTicket(){
   const title=task?'Задача '+item.id:esc(item.id)+'. '+(q?item.title:esc(item.heading)+(item.cardReworked?'<small class="card-reworked" title="Карточка переработана относительно источника">Переработано</small>':''));
   const prompt=task?item.cond:entry.kind==='proof'?'Сформулируйте и докажите.':q?'Ответьте на вопрос.':'Сформулируйте.';
   const source=!task&&!q?'<div class="mode">'+item.src+'</div>':'';
-  return '<article class="tk" data-ticket-entry="'+i+'"><h3>'+String(i+1)+'. '+title+'</h3><div class="cond">'+prompt+'</div>'+source+ticketAnswer(entry,item)+ticketAssessment(a,entry)+noteMarkup(entry.id)+btn('Открыть исходную карточку','ticket-jump')+'</article>';
+  return '<article class="tk" data-ticket-entry="'+i+'"><h3>'+String(i+1)+'. '+title+'</h3><div class="cond">'+prompt+'</div>'+source+ticketAnswer(entry,item)+ticketAssessment(a,entry)+noteMarkup(entry.id)+'</article>';
  }).join('');
  math(box);
  for(const card of box.querySelectorAll('[data-ticket-entry]')){const entry=a.entries[Number(card.dataset.ticketEntry)];if(entry.kind==='p')wireStepToggles(card);wireNotes(card,entry.id);}
@@ -2308,7 +2310,6 @@ $('tickets').addEventListener('click',e=>{
  const entry=ticketView.entries[Number(card.dataset.ticketEntry)];
  if(button.dataset.act==='ticket-grade')recordTicketGrade(entry,+button.dataset.grade);
  else if(button.dataset.act==='ticket-undo')undoTicketGrade(entry);
- else if(button.dataset.act==='ticket-jump')jump(entry.id,entry.kind==='p'?'problem':entry.kind);
 });
 $('ticket-history-list').addEventListener('click',e=>{const b=e.target.closest('[data-act="ticket-history"]');if(b)openSavedTicket(b.dataset.attempt)});
 $('ticket-footer').addEventListener('click',e=>{
