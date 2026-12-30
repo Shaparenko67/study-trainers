@@ -389,6 +389,12 @@
     }
   }
   // Existing subject controls can keep their IDs and layout; shared wiring and labels remain identical.
+  function progressText(attempt,count=0){
+    if(!attempt)return '';
+    const total=Array.isArray(attempt.entries)?attempt.entries.length:0;
+    const graded=Number.isFinite(count)?Math.max(0,Math.min(total,Math.trunc(count))):0;
+    return (attempt.finishedAt?'Вариант завершён · ':'')+'Оценено '+graded+' из '+total;
+  }
   function mountControls({random,codeForm,codeInput,codeButton,codeSummary,historySummary,historyCounter,close,complete,repeat,
     bottomComplete,onRandom,onCode,onClose,onComplete,onRepeat,historyHost,store,historyOptions={},status}={}){
     const get=element,r=get(random),form=get(codeForm),input=get(codeInput),submit=get(codeButton),hs=get(historySummary),
@@ -401,7 +407,7 @@
     function render(a=store?.view){
       if(store&&historyHost)store.renderHistory({host:historyHost,counter:historyCounter,...historyOptions});
       const n=a&&store?store.count(a):0,total=a?.entries.length||0;
-      if(st){st.hidden=!a;st.textContent=a?(a.finishedAt?'Вариант завершён · '+(store?.summary(a)||''):'Оценено '+n+' из '+total):''}
+      if(st){st.hidden=!a;st.textContent=progressText(a,n)}
       for(const el of [f,f?null:b])if(el){el.hidden=!a||!!a.finishedAt;el.disabled=!a||!!a.finishedAt||n!==total}
       if(f&&b)b.hidden=true;
       if(c)c.hidden=!a;if(rp)rp.hidden=!a?.finishedAt;
@@ -452,5 +458,5 @@
     function dispose(){pause();unsubscribe();root.document?.removeEventListener('visibilitychange',visibility);root.removeEventListener?.('pagehide',pause)}
     return {start,pause,reset,setDuration,elapsed,remaining,status,tick,dispose,get running(){return !!run}};
   }
-  return {create,normalize,parse,labels,errors,entryKey,renderHistoryRows,mountControls,replaceTicketURL,createTimer};
+  return {create,normalize,parse,labels,errors,entryKey,renderHistoryRows,mountControls,progressText,replaceTicketURL,createTimer};
 });

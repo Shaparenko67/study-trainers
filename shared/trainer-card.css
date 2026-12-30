@@ -32,5 +32,5 @@ details.trainer-fold+details.trainer-fold{margin-block-start:0}
   padding:10px 14px;margin:8px 0;
 }
 .trainer-theory-assessment.compact-assessment>b{flex:1 1 100%}
-.trainer-theory-assessment.compact-assessment :is(.u-btn,.btn){border:1px solid var(--ink)}
+.trainer-theory-assessment.compact-assessment :is(.u-btn,.btn){border:1px solid var(--line)}
 .trainer-theory-assessment.compact-assessment .u-result{font-size:.875rem;color:var(--soft)}

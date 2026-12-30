@@ -33,7 +33,7 @@ const server=http.createServer((req,res)=>{
     assert.equal(await tab.evaluate(e=>[...e.childNodes].find(n=>n.nodeType===3&&n.textContent.trim())?.textContent.trim()),'Варианты',name+' canonical caption');
     const header=p.locator('.trainer-variant-header:visible');assert.equal(await header.count(),1,name+' common header');
     const finish=p.getByRole('button',{name:'Завершить вариант',exact:true});assert.equal(await finish.count(),1,name+' sole finish');assert.equal(await finish.isEnabled(),false,name+' incomplete disabled');
-    assert.ok(await header.getByRole('button',{name:'Закрыть вариант',exact:true}).isVisible(),name+' close in common header');
+    assert.ok(await header.getByRole('button',{name:'Закрыть вариант',exact:true}).isVisible(),name+' close in common header');const status=header.locator('.trainer-variant-status:visible');assert.equal(await status.count(),1,name+' single progress line');assert.match(await status.innerText(),/^Оценено 0 из [1-9]\d*$/,name+' only canonical progress');
     assert.equal(await p.getByRole('button',{name:'Свернуть',exact:true}).count()>0?await p.getByRole('button',{name:'Свернуть',exact:true}).first().isVisible():false,false,name+' no redundant picker toggle');
     await shot(header,name+'-variant-header');
   };
@@ -51,7 +51,7 @@ const server=http.createServer((req,res)=>{
     assert.equal(await s.locator('.trainer-fold-body').first().isVisible(),true,name+' full breakdown visible');
     const gradeButtons=card.locator('[data-assessment-grade]');const labels=await gradeButtons.allTextContents();
     assert.deepEqual(labels.map(t=>t.trim()).sort(),['Повторить','С подсказкой','Самостоятельно'].sort(),name+' exact three common grades');
-    assert.equal(await gradeButtons.evaluateAll(nodes=>nodes.every(n=>n.classList.contains('trainer-assessment-button'))),true,name+' shared module renders controls');
+    assert.equal(await gradeButtons.evaluateAll(nodes=>nodes.every(n=>n.classList.contains('trainer-assessment-button'))),true,name+' shared module renders controls');assert.equal(await gradeButtons.evaluateAll(nodes=>nodes.every(n=>{const style=getComputedStyle(n),panel=getComputedStyle(n.closest('.trainer-assessment-panel'));return style.borderTopWidth==='1px'&&style.borderTopColor===panel.borderTopColor;})),true,name+' thin neutral assessment borders');
     assert.equal(await s.locator('button').filter({hasText:/Показать (все )?шаги?|Открыть все подсказки|Скрыть все шаги/}).count(),0,name+' no step control');
 
   };

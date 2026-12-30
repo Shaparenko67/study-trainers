@@ -2,7 +2,7 @@
 button.trainer-assessment-button[data-assessment-grade]{
   box-sizing:border-box;min-width:0;max-width:100%;
   min-height:40px;padding:7px 10px;
-  border:1px solid var(--ink);border-radius:0;
+  border:1px solid var(--line);border-radius:0;
   background:var(--panel);color:var(--ink);
   font:500 .92rem/1.35 system-ui,sans-serif;
   text-align:center;white-space:normal;overflow-wrap:anywhere;cursor:pointer;
@@ -34,3 +34,6 @@ div.trainer-assessment-panel .trainer-assessment-button[data-assessment-grade]{
   flex:0 1 auto;width:auto;
 }
 div.trainer-assessment-panel> :is(.u-result,.grade-status,[data-theory-result]){margin:6px 0 0;color:var(--soft);font-size:.875rem;flex-basis:100%}
+
+/* Keep ordinary and auxiliary controls at the same subdued frame weight. */
+div.trainer-assessment-panel button:not([aria-pressed=true]){border:1px solid var(--line)}

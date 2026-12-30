@@ -39,7 +39,7 @@ const server=http.createServer((req,res)=>{
   await p.locator('#newticket').click();assert.equal(await p.locator('#ticket-finish').isDisabled(),true);const disabledStyle=await p.locator('#ticket-finish').evaluate(b=>{const s=getComputedStyle(b);return {opacity:Number(s.opacity),cursor:s.cursor,background:s.backgroundColor}});assert.ok(disabledStyle.opacity<1);assert.equal(disabledStyle.cursor,'not-allowed');if(process.env.TRAINER_TEMPLATE_SCREENSHOTS)await p.locator('.trainer-variant-header').screenshot({path:process.env.TRAINER_TEMPLATE_SCREENSHOTS+'/disabled-finish-'+width+'.png'});
   await p.evaluate(()=>{store.view.results['p:1']={grade:2};store.save();controls.render()});assert.equal(await p.locator('#ticket-finish').isDisabled(),true);
   await p.evaluate(()=>{store.view.results['p:2']={grade:1};store.save();controls.render()});assert.equal(await p.locator('#ticket-finish').isEnabled(),true);
-  await p.locator('#ticket-finish').click();assert.match(await p.locator('#ticket-progress').innerText(),/Вариант завершён/);await p.locator('#ticket-close').click();assert.equal(await p.locator('#ticket-close').isVisible(),false);
+  await p.locator('#ticket-finish').click();assert.equal(await p.locator('#ticket-progress').innerText(),'Вариант завершён · Оценено 2 из 2');await p.locator('#ticket-close').click();assert.equal(await p.locator('#ticket-close').isVisible(),false);
   assert.equal(await p.locator('#newticket').count(),1);assert.equal(await p.locator('#ticket-finish').count(),1);
   const journal=p.locator('#journal details[data-trainer-journal]');
   assert.equal(await journal.evaluate(e=>e.open),false);assert.match(await journal.locator('summary').innerText(),/\(0\)/);

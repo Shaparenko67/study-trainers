@@ -185,3 +185,10 @@ test('history keyboard focus survives redraw; unavailable rows keep deletion',()
   assert.equal(doc.activeElement.dataset.ticketDelete,'two');
   assert.equal(host.querySelectorAll('button').length,1);
 });
+
+test('one compact header progress format, detailed history remains independent',()=>{
+  const attempt={entries:[{}, {}, {}]};
+  assert.equal(V.progressText(attempt,1),'Оценено 1 из 3');
+  assert.equal(V.progressText({...attempt,finishedAt:123},3),'Вариант завершён · Оценено 3 из 3');
+  assert.equal(V.progressText(null,0),'');
+});
