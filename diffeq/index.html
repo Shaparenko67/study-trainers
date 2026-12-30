@@ -971,14 +971,21 @@ $$\left\|\frac{t^mA^{m+1}}{m!}\right\|\le\|A\|a_m,\qquad \sum_{m=1}^\infty \|A\|
 <header><span class="num">К19</span><h4>Устойчивость линейной системы по собственным значениям</h4><span class="tags">лекции 12–13</span></header>
 <details class="ans"><summary>Ответ</summary>
 <p class="source"><b>Источник:</b> <a class="filippov-ref" href="https://djvu.online/file/5ajKi0yqEf74d" data-filippov="130,131,166,167" title="Филиппов, 2-е изд., 2007 · § 18, теорема 2, кн. с. 165–166 (PDF с. 166–167) · § 14, теорема 16, кн. с. 129–130 (PDF с. 130–131)">Филиппов: § 14, теорема 16; § 18, теорема 2</a></p>
-<div class="f">
+<div class="f"><div class="proof-with-notes">
 <p>Пусть в системе $dx/dt=Ax$ матрица $A$ имеет собственные значения $\lambda_1,\ldots,\lambda_n$.</p>
 <p><b>Теорема 2.</b></p>
 <ol>
 <li>Если все $\operatorname{Re}\lambda_j&lt;0$, то нулевое решение асимптотически устойчиво.</li>
-<li>Если все $\operatorname{Re}\lambda_j\le0$ и для тех $\lambda_j$, у которых $\operatorname{Re}\lambda_j=0$, число линейно независимых собственных векторов равно кратности этого собственного значения как корня характеристического уравнения, то нулевое решение устойчиво.</li>
-<li>Если имеется $\lambda_j$, у которого $\operatorname{Re}\lambda_j&gt;0$, или у которого $\operatorname{Re}\lambda_j=0$ и число линейно независимых собственных векторов меньше кратности этого корня, то нулевое решение неустойчиво.</li>
+<li>Если все $\operatorname{Re}\lambda_j\le0$ и для тех $\lambda_j$, у которых $\operatorname{Re}\lambda_j=0$, все жордановы клетки<sup><button type="button" class="proof-footnote" data-proof-note="1" aria-label="Сноска: жорданова клетка">1</button></sup> размера $1$, то нулевое решение устойчиво.</li>
+<li>Если имеется $\lambda_j$, у которого $\operatorname{Re}\lambda_j&gt;0$, или у которого $\operatorname{Re}\lambda_j=0$ и есть жорданова клетка<sup><button type="button" class="proof-footnote" data-proof-note="1" aria-label="Сноска: жорданова клетка">1</button></sup> размера $\ge2$, то нулевое решение неустойчиво.</li>
 </ol>
+<div class="proof-note-bank" hidden><section data-note="1"><h4>Что такое жорданова клетка?</h4>
+<p>Жорданова клетка — квадратный блок матрицы в жордановой форме. На главной диагонали стоит одно и то же собственное значение $\lambda$, над диагональю — единицы, остальные элементы равны нулю.</p>
+$J_1(\lambda)=(\lambda),\qquad J_2(\lambda)=\begin{pmatrix}\lambda&amp;1\\0&amp;\lambda\end{pmatrix}.$
+<p>Размер клетки — число её строк (или столбцов). Например, у обеих матриц ниже собственное значение $0$ имеет кратность $2$:</p>
+$A=\begin{pmatrix}0&amp;0\\0&amp;0\end{pmatrix},\qquad B=\begin{pmatrix}0&amp;1\\0&amp;0\end{pmatrix}.$
+<p>У $A$ две отдельные клетки размера $1$; у $B$ одна клетка размера $2$. Поэтому система $x'=Ax$ устойчива, а $x'=Bx$ неустойчива: во втором случае $x_2(t)=C_2$, $x_1(t)=C_1+C_2t$.</p>
+<p>Таким образом, кратность корня сама по себе не определяет размер клетки.</p></section></div></div>
 </div>
 <div class="proof-idea">
 <ol>
@@ -989,7 +996,6 @@ $$\left\|\frac{t^mA^{m+1}}{m!}\right\|\le\|A\|a_m,\qquad \sum_{m=1}^\infty \|A\|
 </ol>
 </div>
 <div class="proof-with-notes"><div class="pf">
-<p>Геометрическая кратность собственного значения равна числу его жордановых клеток, а алгебраическая — сумме их размеров. Поэтому кратности равны тогда и только тогда, когда все соответствующие клетки имеют размер $1$.</p>
 <p>По <button type="button" class="equation-ref" data-proof-note="1" aria-label="Открыть пояснение: теореме 16 § 14">теореме 16 § 14</button> любое решение имеет следующий вид в векторной записи</p>
 <div class="equation-target" data-equation-target="11" tabindex="-1" role="group" aria-label="Формула (11)"><div class="equation-expression">$$x=\mathcal P_1(t)e^{\lambda_1t}+\ldots+\mathcal P_m(t)e^{\lambda_mt},$$</div><span class="equation-number" aria-hidden="true">(11)</span></div>
 <p>где $\mathcal P_j(t)$ — многочлен степени не выше $k_j-1$, $k_j$ — размер наибольшей из жордановых клеток, содержащих $\lambda_j$; коэффициенты многочленов могут быть комплексными; для вещественных решений сопряжённые слагаемые объединяются. При $\lambda=\alpha+\beta i$</p>
@@ -1786,7 +1792,7 @@ const TH=theorySource.filter(card=>card.id.startsWith('qk')).map(card=>({
   cardReworked:card.hasAttribute('data-card-reworked'),
   f:card.querySelector('.f').innerHTML,
   idea:card.querySelector('.proof-idea')?.innerHTML||'',
-  proof:(card.querySelector('.proof-with-notes')||card.querySelector('.pf')).outerHTML
+  proof:(card.querySelector('.pf').closest('.proof-with-notes')||card.querySelector('.pf')).outerHTML
 }));
 let curT=[savedPosition.theory,st.ct,'К1'].find(id=>TH.some(t=>t.id===id));
 
