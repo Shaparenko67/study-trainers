@@ -203,7 +203,7 @@
   const storage=(function(root,labels,schema,operations,renderHistoryRows){
   'use strict';
   const {entryKey,empty,validEntry,normalize,parse}=schema;
-  const {copy,equal,own,makeOperation,replay}=operations;
+  const {attempts,copy,equal,own,makeOperation,replay}=operations;
   function create(options){
     const {slug,resolveEntry,codeFor,createExtra=()=>({}),uid=()=>root.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),
       now=Date.now,onStorageError=()=>{},strictStorage=true,identityKey=options.entryKey||entryKey}=options;
@@ -220,6 +220,8 @@
     function notifyError(e){storageAvailable=false;onStorageError(e)}
     function all(){return [state.active,...state.paused,...state.completed].filter(Boolean)}
     function find(id){return all().find(a=>a.id===id)||null}
+    // What the history holds now, without touching the state in memory.
+    function stored(id){try{return attempts(readJournal().next).find(a=>a.id===id)||null}catch{return null}}
     function readJournal(){
       const migrated=storage.getItem(migrationKey),legacy=storage.getItem(storageKey);
       const raw=migrated??legacy;
@@ -421,7 +423,7 @@
     }
     reload();
     return {storageKey,state,get view(){return view},get storageAvailable(){return storageAvailable},
-      all,find,reload,save,count,grades,summary,start,open,pause,close,remove,complete,repeat,commitGrade,unavailableEntries,
+      all,find,stored,reload,save,count,grades,summary,start,open,pause,close,remove,complete,repeat,commitGrade,unavailableEntries,
       parse:(raw,opts)=>parse(raw,{codeFor,duplicateKey:identityKey,...opts}),renderHistory,setView,restore,beforeChange};
   }
   return {create};

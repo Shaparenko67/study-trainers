@@ -162,6 +162,9 @@ const REFUSED=/Не удалось сохранить/,DAMAGED=/Сохранён
   await p.evaluate(()=>{window.full=true});await fields.nth(3).fill('4');await fields.nth(3).press('Tab');
   await p.locator('#closeMock').click();await p.locator('#ticket-history-summary').evaluate(n=>{n.closest('details').open=true});await p.locator('[data-ticket-resume]').first().click();
   assert.equal(await fields.nth(3).inputValue(),'4');await p.evaluate(()=>{window.full=false});await p.locator('#ticket-history-summary').click();assert.equal((await inputs(p))[3],'4');
+  // A variant resumed after a refusal is the active one: its grade is accepted when space is back.
+  await p.locator('#closeMock').click();await p.evaluate(()=>{window.full=true});await p.locator('[data-ticket-resume]').first().click();await fields.nth(3).fill('5');await fields.nth(3).press('Tab');
+  await p.evaluate(()=>{window.full=false});await p.locator('#mcard-1 [data-assessment-grade="2"]').click();assert.match(await p.locator('#mcard-1 .mfeedback').innerText(),/Самостоятельно/);assert.equal((await inputs(p))[3],'5');
   // Refused here, then another field of the same task stored by the other tab: both answers stay.
   await p.evaluate(()=>{window.full=true});await fields.nth(0).fill('8.6');await fields.nth(0).press('Tab');await theirs.nth(1).fill('2.5');await theirs.nth(1).press('Tab');
   await p.evaluate(()=>{window.full=false});await p.locator('#ticket-history-summary').click();assert.deepEqual((await inputs(p)).slice(0,2),['8.6','2.5']);
@@ -175,7 +178,11 @@ const REFUSED=/Не удалось сохранить/,DAMAGED=/Сохранён
   const fields=p.locator('#mcard-1 .fields input');await fields.first().waitFor();await fields.nth(0).fill('8.5');await fields.nth(0).press('Tab');await fields.nth(1).fill('2');await fields.nth(1).press('Tab');
   await p.locator('#mcard-1 [data-assessment-grade="1"]').click();assert.match(await p.locator('#mcard-1 .mfeedback').innerText(),/Не удалось сохранить/);
   assert.equal(await fields.nth(0).inputValue(),'8.5');await p.evaluate(()=>{window.full=false});await fields.nth(2).fill('3');await fields.nth(2).press('Tab');
-  assert.deepEqual(await p.evaluate(()=>TrainerVariants.create({slug:'electrical',resolveEntry:()=>true,codeFor:es=>es.map(e=>e.id).join('-')}).state.active.inputs['1'].slice(0,3)),['8.5','2','3']);await t.close();
+  assert.deepEqual(await p.evaluate(()=>TrainerVariants.create({slug:'electrical',resolveEntry:()=>true,codeFor:es=>es.map(e=>e.id).join('-')}).state.active.inputs['1'].slice(0,3)),['8.5','2','3']);
+  // Finished in another tab: the answers are locked here too.
+  await p.locator('#mcard-1 [data-assessment-grade="1"]').click();const other=await t.context.newPage();await other.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+  await other.goto(p.url(),{waitUntil:'domcontentloaded'});await other.locator('#mcard-1').waitFor();await other.locator('#finishMock').click();
+  await fields.nth(3).fill('4');await fields.nth(3).press('Tab');await p.waitForFunction(()=>document.querySelector('#mcard-1 .fields input').disabled);await t.close();
  }
  { // Электротехника: повреждённый прогресс виден сразу, а сброс оставляет его копию.
   const KEY='ee-exam-trainer-v1';
