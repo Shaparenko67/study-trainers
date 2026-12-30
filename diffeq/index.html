@@ -979,13 +979,13 @@ $$\left\|\frac{t^mA^{m+1}}{m!}\right\|\le\|A\|a_m,\qquad \sum_{m=1}^\infty \|A\|
 <li>Если все $\operatorname{Re}\lambda_j\le0$ и для тех $\lambda_j$, у которых $\operatorname{Re}\lambda_j=0$, все жордановы клетки<sup><button type="button" class="proof-footnote" data-proof-note="1" aria-label="Сноска: жорданова клетка">1</button></sup> размера $1$, то нулевое решение устойчиво.</li>
 <li>Если имеется $\lambda_j$, у которого $\operatorname{Re}\lambda_j&gt;0$, или у которого $\operatorname{Re}\lambda_j=0$ и есть жорданова клетка<sup><button type="button" class="proof-footnote" data-proof-note="1" aria-label="Сноска: жорданова клетка">1</button></sup> размера $\ge2$, то нулевое решение неустойчиво.</li>
 </ol>
-<div class="proof-note-bank" hidden><section data-note="1"><h4>Что такое жорданова клетка?</h4>
-<p>Жорданова клетка — квадратный блок матрицы в жордановой форме. На главной диагонали стоит одно и то же собственное значение $\lambda$, над диагональю — единицы, остальные элементы равны нулю.</p>
-$J_1(\lambda)=(\lambda),\qquad J_2(\lambda)=\begin{pmatrix}\lambda&amp;1\\0&amp;\lambda\end{pmatrix}.$
-<p>Размер клетки — число её строк (или столбцов). Например, у обеих матриц ниже собственное значение $0$ имеет кратность $2$:</p>
-$A=\begin{pmatrix}0&amp;0\\0&amp;0\end{pmatrix},\qquad B=\begin{pmatrix}0&amp;1\\0&amp;0\end{pmatrix}.$
-<p>У $A$ две отдельные клетки размера $1$; у $B$ одна клетка размера $2$. Поэтому система $x'=Ax$ устойчива, а $x'=Bx$ неустойчива: во втором случае $x_2(t)=C_2$, $x_1(t)=C_1+C_2t$.</p>
-<p>Таким образом, кратность корня сама по себе не определяет размер клетки.</p></section></div></div>
+<div class="proof-note-bank" hidden><section data-note="1"><h4>Равносильное условие</h4>
+<p>Для собственного значения $\lambda$ сравниваем кратность корня характеристического уравнения с числом линейно независимых собственных векторов.</p>
+<ul><li>Если эти числа равны, все его жордановы клетки имеют размер $1$.</li><li>Если независимых собственных векторов меньше, чем кратность корня, есть клетка размера не менее $2$.</li></ul>
+<p>Например, у обеих матриц собственное значение $0$ имеет кратность $2$:</p>
+$$A=\begin{pmatrix}0&amp;0\\0&amp;0\end{pmatrix},\qquad B=\begin{pmatrix}0&amp;1\\0&amp;0\end{pmatrix}.$$
+<p>У $A$ два независимых собственных вектора: условие выполняется. У $B$ только один: условие не выполняется.</p>
+</section></div></div>
 </div>
 <div class="proof-idea">
 <ol>
