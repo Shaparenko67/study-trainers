@@ -15,6 +15,10 @@ test('external bank builds through actual live projection without executing remo
   for(const subject of Object.keys(StudyCards.banks)){
    const file=subject+'/index.html',data=fs.readFileSync(path.join(root,file));
    write(repo,file,data);write(site,file,data);
+   for(const name of ['bank.js','adapter.js']){
+    const rel=subject+'/'+name,original=path.join(root,rel);
+    if(fs.existsSync(original)){write(repo,rel,fs.readFileSync(original));write(site,rel,fs.readFileSync(original))}
+   }
   }
   const bank='const ITEMS=[{id:"fixture",t:"Исходный термин",ru:"Определение"}];';
   const page='<!doctype html><html><head><meta name="trainer-card-source" content="bank.js"></head><body><script src="bank.js"></script><script data-trainer-adapter src="adapter.js"></script></body></html>';
@@ -43,7 +47,7 @@ test('external bank builds through actual live projection without executing remo
   git('add','.');git('-c','user.name=fixture','-c','user.email=fixture@example.invalid','commit','-qm','Reverse scripts');
   const badSite=path.join(temp,'bad/session');fs.mkdirSync(badSite,{recursive:true});
   for(const subject of Object.keys(StudyCards.banks))write(badSite,subject+'/index.html',fs.readFileSync(path.join(repo,subject,'index.html')));
-  for(const name of ['bank.js','adapter.js'])write(badSite,'glossary/'+name,fs.readFileSync(path.join(repo,'glossary',name)));
+  for(const subject of Object.keys(StudyCards.banks))for(const name of ['bank.js','adapter.js']){const rel=subject+'/'+name;if(fs.existsSync(path.join(repo,rel)))write(badSite,rel,fs.readFileSync(path.join(repo,rel)));}
   assert.throws(()=>cp.execFileSync('node',[path.join(root,'tools/build-live-trainers.cjs'),badSite,git('rev-parse','HEAD').toString().trim()],{cwd:repo,stdio:'pipe'}),err=>String(err.stderr).includes('bank.js must precede data-trainer-adapter'));
 
  }finally{fs.rmSync(temp,{recursive:true,force:true})}
@@ -65,7 +69,8 @@ test('migration parity also protects non-editable answer correctness and routing
   ['scilab',/(\bex\s*:\s*)1(?=\s*[,}])/,(_,prefix)=>prefix+'0']
  ];
  for(const [subject,pattern,replacement] of cases){
-  const before=fs.readFileSync(path.join(root,subject,'index.html'),'utf8'),after=before.replace(pattern,replacement);
+  const {StudyCards}=parser(),index=fs.readFileSync(path.join(root,subject,'index.html'),'utf8');
+  const before=fs.readFileSync(path.join(root,StudyCards.sourcePath(subject,index)),'utf8'),after=before.replace(pattern,replacement);
   assert.notEqual(after,before,subject+' fixture');
   assert.equal(JSON.stringify(manifest(before,subject)),JSON.stringify(manifest(after,subject)),subject+' non-editable atom is intentionally absent from editor manifest');
   assert.throws(()=>verifyMigration(subject,before,after),/literal records or metadata/,subject);
