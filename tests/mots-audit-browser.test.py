@@ -39,7 +39,7 @@ def run(size):
     threading.Thread(target=server.serve_forever, daemon=True).start()
     port = free_port()
     base = f"http://127.0.0.1:{port}"
-    page = f"http://127.0.0.1:{server.server_port}/mots/"
+    page = f"http://127.0.0.1:{server.server_port}/study-trainers/session/mots/"
 
     def request(method, path, data=None):
         body = json.dumps(data).encode() if data is not None else None
@@ -119,8 +119,10 @@ def run(size):
                 time.sleep(.25);request("POST",endpoint+"/back",{})
                 wait("!document.querySelector('#exam').hidden && new URLSearchParams(location.search).get('ticket')==='Z40-Z48-T:T37-T:T38'")
                 p48='#paper [data-ticket-entry="p:З48"]'
-                assert js("return document.querySelector(arguments[0]).textContent.includes('Итог двух шагов')",p48+' .solution')
-                js("document.querySelector(arguments[0]).scrollIntoView({block:'center'})",p48+' .solution');shot('fibonacci-z48')
+                expand(p48+' .answer')
+                assert js("return [...document.querySelectorAll(arguments[0]+' annotation[encoding=\"application/x-tex\"]')].some(n=>n.textContent.includes('[1,3]')&&n.textContent.includes('x_*=m=2'))",p48+' .answer')
+                assert js("return !document.querySelector(arguments[0]).querySelector('.work.result')",p48+' .solution')
+                js("document.querySelector(arguments[0]).scrollIntoView({block:'center'})",p48+' .answer');shot('fibonacci-z48')
                 click(p48+' .optimization-note > .proof-footnote')
                 assert js("return document.querySelector('.proof-note-content').textContent.includes('совпала с сохранённой')")
                 shot('fibonacci-algorithm');click('.proof-note-close')
@@ -136,10 +138,24 @@ def run(size):
                 score=p40+' [data-score="3"]';before=journal();attempt=history()['active']
                 def fail_history_once():
                     js("const key=arguments[0],original=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k.startsWith(key+':op:')){Storage.prototype.setItem=original;throw Error('simulated')}return original.call(this,k,v)}",HISTORY)
+                def fail_canonical_once():
+                    js("const key=arguments[0],original=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k===key){Storage.prototype.setItem=original;throw Error('simulated canonical failure')}return original.call(this,k,v)}",JOURNAL)
+                fail_canonical_once();click(score);assert journal()==before and history()['active']==attempt
+                assert js("return document.querySelector('#warning').textContent.includes('Не удалось')")
                 fail_history_once();click(score);assert journal()==before and history()['active']==attempt
                 click(score);assert journal()['motsRatings']['З40']==3 and history()['active']['results']['p:З40']['grade']==2
                 rated=journal();rated_attempt=history()['active'];fail_history_once();click(p40+' [data-undo-grade]');assert journal()==rated and history()['active']==rated_attempt
                 click(p40+' [data-undo-grade]');assert journal()['motsRatings']['З40']==2 and 'p:З40' not in history()['active']['results']
+                # Legacy shared-journal grades without revision tokens and an old review receipt remain usable.
+                ordinary(1,'З40')
+                js("const j=JSON.parse(localStorage.getItem(arguments[0]));j.motsRatings['З40']=2;delete j.motsRatingVersions['З40'];j.notes['old-mots-note']={scope:'mots:З40',text:'Старая ошибка',time:1700000000000,closed:false};j.drafts['mots:З40']='Старый черновик';localStorage.setItem(arguments[0],JSON.stringify(j))",JOURNAL)
+                request("POST",endpoint+"/refresh",{});wait("""window.TrainerView?.ready && document.querySelector('#view [data-score="2"]').getAttribute('aria-pressed')==='true'""")
+                legacy=journal();ordinary(2,'');assert js("""return document.querySelector('#tabs [data-mode="2"]').getAttribute('aria-selected')==='true' && document.querySelectorAll('#tabs [aria-selected=true]').length===1""")
+                click('#view [data-score="3"]');review=js("return JSON.parse(localStorage.getItem('mots-review-undo-v1'))")
+                assert review['id']=='З40' and review['undo']['receipt']['id']=='З40' and review['undo']['receipt']['before']=={'grade':2,'version':None}
+                request("POST",endpoint+"/refresh",{});wait("window.TrainerView?.ready && !document.querySelector('#review-undo').hidden")
+                click('#review-undo');current=journal();assert current['motsRatings']['З40']==2 and current['motsRatingVersions']['З40']!=review['undo']['receipt']['after']['version']
+                assert current['notes']==legacy['notes'] and current['drafts']==legacy['drafts']
                 assert js("return document.documentElement.scrollWidth <= innerWidth+1")
                 print(f'MOTS audit actual browser {width}×{height}: source methods, Fibonacci terminal, URL, persisted review undo, scoped transaction rollback and retry PASS')
             finally:

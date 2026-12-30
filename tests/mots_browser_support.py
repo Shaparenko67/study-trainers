@@ -16,6 +16,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         pass
 
     def translate_path(self, path):
+        prefix = "/study-trainers/session/"
+        if path.startswith(prefix):
+            path = "/" + path[len(prefix):]
         filename = Path(super().translate_path(path))
         try:
             suffix = filename.relative_to(Path(self.directory) / PREFIX)

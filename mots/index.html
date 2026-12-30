@@ -111,7 +111,7 @@ article code{white-space:pre-wrap;display:block}
 <p>Задачи тренировочные. Номера параграфов относятся к практикуму Л. Д. Певзнера по математическим основам теории систем, 2013. Ссылки на занятия ведут к общим темам.</p>
 </details></footer></main>
 <script src="../shared/vendor/katex-0.16.9/katex.min.js"></script>
-<script src="../shared/sync.js?v=4"></script><script src="../shared/study.js?v=6"></script><script src="../shared/trainer-journal.js?v=2"></script><script src="../shared/trainer-variants.js?v=7"></script><script src="../shared/trainer-shell.js?v=2"></script><script type="module" src="../shared/proof-notes.js?v=9"></script>
+<script src="../shared/sync.js?v=4"></script><script src="../shared/study.js?v=6"></script><script src="../shared/trainer-journal.js?v=2"></script><script src="../shared/trainer-variants.js?v=7"></script><script src="../shared/trainer-session.js?v=1"></script><script src="../shared/trainer-grade-store.js?v=1"></script><script src="../shared/trainer-shell.js?v=2"></script><script type="module" src="../shared/proof-notes.js?v=9"></script>
 <script>
 (async()=>{
 'use strict';
@@ -232,7 +232,6 @@ const theoryMethod={"Т37":["analytic","lagrange","linear"],"Т38":["dichotomy",
 const lectures=[985870,985871,985872,985873,985875,987734,989719,992431,992432,994338,994339,996210,996211,997022], practices=[985876,985878,985879,985880,985882,987771,989720,992438,992440,994341,994342,996227,996228,997023];
 const bank=rows.map(([id,n,q,h,a,title,book,focus])=>({id,n,q,h,a,title,book,focus,type:id[0]}));
 const $=TrainerDom.byId, esc=TrainerShared.esc;
-const labels=['Теория','Задачи','Повторение','Варианты'];
 const focusNames=['','Эквивалентность автоматов','Алгоритм Форда','Метод Лагранжа','Из состояния в W','Из W в состояние','Минимизация функции'];
 const marks=['',...TrainerAssessment.labels];
 // Keep ratings in the shared journal so older stable clients preserve them on sync.
@@ -270,55 +269,53 @@ function showAttempt(){
  $('ticket-code').value=a?.code||'';setTicketCodeError('');
  TrainerVariants.replaceTicketURL(a,{stateKey:ticketStateKey});paper();
 }
-function loadTicketCode(raw){
- try{
-  const {entries}=ticketStore.parse(raw,{resolveToken:resolveTicketToken,errors:{unknown:'Неизвестный номер карточки. Например, T:T38, T:D1 или Z11.'}});
-  if(!ticketStore.reload()||!ticketStore.start(entries)){setTicketCodeError('Не удалось открыть вариант.');return false}
-  showAttempt();$('ticket-code-disclosure').open=false;return true;
- }catch(e){setTicketCodeError(e.message);return false}
-}
-function openTicket(id){
- if(ticketStore.reload()&&ticketStore.open(id)){showAttempt();$('ticket-history').open=false;return true}
- return false;
-}
-function closeTicket(){
- if(!ticketStore.reload())return;
- ticketStore.close();showAttempt();
-}
+const ticketSession=TrainerSession.create({
+ store:ticketStore,parseError:'Не удалось открыть вариант.',parseOptions:{resolveToken:resolveTicketToken,errors:{unknown:'Неизвестный номер карточки. Например, T:T38, T:D1 или Z11.'}},
+ render:({operation,view,previous})=>{
+  if(operation==='complete'){
+   $('paper').querySelectorAll('[data-score],[data-undo-grade]').forEach(b=>{b.disabled=true;if(b.hasAttribute('data-undo-grade'))b.hidden=true});
+   ticketControls.render();return;
+  }
+  if(operation==='remove'&&previous?.id===view?.id){ticketControls.render();return}
+  showAttempt();
+  if(operation==='parse'||operation==='start')$('ticket-code-disclosure').open=false;
+  if(operation==='open')$('ticket-history').open=false;
+ },onError:(e,operation)=>{if(operation==='parse')setTicketCodeError(e?.message||'Не удалось открыть вариант.');else $('warning').textContent=e?.message||'Не удалось изменить вариант.'}
+});
+function loadTicketCode(raw){return ticketSession.parse(raw)}
 function deleteTicket(id){
- if(!ticketStore.reload())return;
- const wasCurrent=ticketStore.view?.id===id;
- if(!ticketStore.remove(id))return;
+ if(!ticketSession.remove(id))return;
  for(const k of ticketUndo.keys())if(k.startsWith(id+':'))ticketUndo.delete(k);
- if(wasCurrent)showAttempt();else ticketControls.render();
 }
 function currentTicketActive(){return ticketStore.reload()&&!!ticketStore.view&&!ticketStore.view.finishedAt&&ticketStore.state.active?.id===ticketStore.view.id}
 const gradeUndo=new Map(),reviewUndoKey='mots-review-undo-v1';
-function ratingSnapshot(j,id){return {grade:j.motsRatings?.[id]??null,version:j.motsRatingVersions?.[id]??null}}
-function sameRating(a,b){return a.grade===b.grade&&a.version===b.version}
-function writeRating(j,id,next){
- j.motsRatings={...j.motsRatings};j.motsRatingVersions={...j.motsRatingVersions};
- if(next.grade===null)delete j.motsRatings[id];else j.motsRatings[id]=next.grade;
- if(next.version===null)delete j.motsRatingVersions[id];else j.motsRatingVersions[id]=next.version;
- storage.setItem(key,JSON.stringify(j));scores=journal().motsRatings||{};
-}
+// The shared transaction store operates on complete versioned snapshots. Keep
+// MOTS's historic numeric ratings and revision keys in the shared journal.
+function journalRating(j,id){return {grade:j.motsRatings?.[id]??null,version:j.motsRatingVersions?.[id]??null}}
+const gradeStore=TrainerGradeStore.create({
+ onError:()=>{$('warning').textContent='Не удалось сохранить оценку.'},
+ read:id=>journalRating(journal(),id),
+ write:(id,next,expected)=>{
+  const j=journal();if(expected&&!TrainerGradeStore.same(journalRating(j,id),expected))return false;
+  j.motsRatings={...j.motsRatings};j.motsRatingVersions={...j.motsRatingVersions};
+  if(next.grade===null)delete j.motsRatings[id];else j.motsRatings[id]=next.grade;
+  if(next.version===null)delete j.motsRatingVersions[id];else j.motsRatingVersions[id]=next.version;
+  storage.setItem(key,JSON.stringify(j));scores=journal().motsRatings||{};
+  return true;
+ }
+});
 function setCanonical(id,grade,expected=null){
- const j=journal(),before=ratingSnapshot(j,id);
- if(expected&&!sameRating(before,expected))return false;
- const after={grade:grade??null,version:TrainerShared.uid()};
- writeRating(j,id,after);return {id,before,after};
+ const value={grade:grade??null,version:TrainerShared.uid()},receipt=gradeStore.commit(id,value,expected?{expected}:{});
+ return receipt?{id:receipt.key,before:receipt.before,after:receipt.after}:false;
 }
-function rollbackCanonical(receipt){
- const j=journal();if(!sameRating(ratingSnapshot(j,receipt.id),receipt.after))return false;
- writeRating(j,receipt.id,receipt.before);return true;
-}
+function rollbackCanonical(receipt){return gradeStore.rollback({key:receipt.id,before:receipt.before,after:receipt.after,changed:true})}
 function saveReviewUndo(id,undo){
  reviewUndo=id||undefined;
  try{if(id)localStorage.setItem(reviewUndoKey,JSON.stringify({id,undo}));else localStorage.removeItem(reviewUndoKey)}catch{}
 }
 function loadReviewUndo(){
  try{const item=JSON.parse(localStorage.getItem(reviewUndoKey)||'null');
-  if(!item||!bank.some(c=>c.id===item.id)||!item.undo?.receipt||item.undo.receipt.id!==item.id||!sameRating(ratingSnapshot(journal(),item.id),item.undo.receipt.after)){saveReviewUndo();return}
+  if(!item||!bank.some(c=>c.id===item.id)||!item.undo?.receipt||item.undo.receipt.id!==item.id||!TrainerGradeStore.same(gradeStore.snapshot(item.id),item.undo.receipt.after)){saveReviewUndo();return}
   reviewUndo=item.id;gradeUndo.set(item.id,item.undo);
  }catch{saveReviewUndo()}
 }
@@ -341,11 +338,11 @@ function rate(c,n,host){
   let receipt,previous,attemptId;
   if(inTicket){
    const k=ticketEntryKey(c);
-   if(!ticketStore.commitGrade({applyCanonical:()=>receipt=setCanonical(c.id,n),rollbackCanonical,change:a=>{previous=a.results[k];attemptId=a.id;a.results[k]={grade:n-1,at:Date.now(),attemptId:a.id}}}))return;
+   if(!TrainerGradeStore.commitVariant(ticketStore,{applyCanonical:()=>receipt=setCanonical(c.id,n),rollbackCanonical,change:a=>{previous=a.results[k];attemptId=a.id;a.results[k]={grade:n-1,at:Date.now(),attemptId:a.id}}})){if(!$('warning').textContent)$('warning').textContent='Не удалось сохранить оценку.';return;}
    ticketUndo.set(attemptId+':'+k,{receipt,previous});gradeUndo.delete(c.id);if(reviewUndo===c.id)saveReviewUndo();ticketControls.render();
   }else{
-   if(ratingSnapshot(journal(),c.id).grade===n)return;
-   receipt=setCanonical(c.id,n);gradeUndo.set(c.id,{receipt});if(reviewUndo===c.id)saveReviewUndo();
+   if(gradeStore.snapshot(c.id).grade===n)return;
+   receipt=setCanonical(c.id,n);if(!receipt)throw Error();gradeUndo.set(c.id,{receipt});if(reviewUndo===c.id)saveReviewUndo();
   }
   $('warning').textContent='';
  }catch{$('warning').textContent='Не удалось сохранить оценку.';return}
@@ -358,12 +355,12 @@ function undoGrade(id,host){
  const undo=inTicket?ticketUndo.get(ticketStore.view?.id+':'+ticketEntryKey(c)):gradeUndo.get(id);
  if(!undo)return;
  try{
-  if(!sameRating(ratingSnapshot(journal(),id),undo.receipt.after)){$('warning').textContent='Оценка уже изменилась. Отменить её не удалось.';if(reviewUndo===id)saveReviewUndo();gradeUndo.delete(id);$('review-undo').hidden=true;return}
+  if(!TrainerGradeStore.same(gradeStore.snapshot(id),undo.receipt.after)){$('warning').textContent='Оценка уже изменилась. Отменить её не удалось.';if(reviewUndo===id)saveReviewUndo();gradeUndo.delete(id);$('review-undo').hidden=true;return}
   if(inTicket){
    const k=ticketEntryKey(c),attemptId=ticketStore.view.id;
-   if(!ticketStore.commitGrade({applyCanonical:()=>setCanonical(id,undo.receipt.before.grade,undo.receipt.after),rollbackCanonical,change:a=>{if(undo.previous===undefined)delete a.results[k];else a.results[k]=undo.previous}}))return;
+   if(!TrainerGradeStore.commitVariant(ticketStore,{applyCanonical:()=>setCanonical(id,undo.receipt.before.grade,undo.receipt.after),rollbackCanonical,change:a=>{if(undo.previous===undefined)delete a.results[k];else a.results[k]=undo.previous}})){if(!$('warning').textContent)$('warning').textContent='Не удалось отменить оценку.';return;}
    ticketUndo.delete(attemptId+':'+k);ticketControls.render();
-  }else{if(!setCanonical(id,undo.receipt.before.grade,undo.receipt.after))return;gradeUndo.delete(id)}
+  }else{if(!setCanonical(id,undo.receipt.before.grade,undo.receipt.after))throw Error();gradeUndo.delete(id)}
  }catch{$('warning').textContent='Не удалось отменить оценку.';return}
  if(reviewUndo===id)saveReviewUndo();
  $('warning').textContent='';$('review-undo').hidden=mode!==2||!reviewUndo;
@@ -836,7 +833,7 @@ function refresh(){
 }
 function openMode(m){
  mode=m;$('study').hidden=m===3;$('exam').hidden=m!==3;
- Array.from($('tabs').children).forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.mode)===m));
+ Array.from($('tabs').children).forEach(b=>{const active=Number(b.dataset.mode)===m;b.setAttribute('aria-pressed',active);b.setAttribute('aria-selected',active)});
  if(m===3){paper();TrainerVariants.replaceTicketURL(ticketStore.view,{stateKey:ticketStateKey});return}
  TrainerVariants.replaceTicketURL(null,{stateKey:ticketStateKey});
  $('search').value='';opened.clear();anchor=-1;toggleMenu(false);
@@ -859,27 +856,21 @@ function paper(){
  TrainerCard.begin($('paper'),ticketStore.view?.id||'empty');$('paper').replaceChildren(...attemptCards().map(card));TrainerCard.end($('paper'));ticketControls.render();
 }
 function randomTicket(){
- if(!ticketStore.reload())return;
  const items=[...draw(bank.filter(c=>c.type==='Т'||($('pool').selectedIndex===1&&c.type==='Д')),2),...draw(bank.filter(c=>c.type==='З'),3)];
- if(ticketStore.start(items.map(ticketEntry),{source:'random',fresh:true})){showAttempt();$('ticket-code-disclosure').open=false}
+ ticketSession.start(items.map(ticketEntry),{source:'random',fresh:true});
 }
-function finishTicket(){
- if(!ticketStore.reload()||!ticketStore.complete())return;
- $('paper').querySelectorAll('[data-score],[data-undo-grade]').forEach(b=>{b.disabled=true;if(b.hasAttribute('data-undo-grade'))b.hidden=true});
- ticketControls.render();
-}
-function repeatTicket(){if(ticketStore.reload()&&ticketStore.repeat())showAttempt()}
 const ticketControls=TrainerShell.mountVariants('#ticket-header',{
  ids:{random:'new',codeForm:'ticket-code-form',codeInput:'ticket-code',codeButton:'ticket-code-submit',codeSummary:'ticket-code-summary',codeDisclosure:'ticket-code-disclosure',codeError:'ticket-code-error',historySummary:'ticket-history-summary',historyCounter:'ticket-history-count',historyHost:'ticket-history-list',close:'ticket-close',complete:'finish',repeat:'ticket-repeat',status:'ticket-progress'},
  settingsHTML:'<select aria-label="Теория в варианте" id="pool"><option>40 вопросов СДО</option><option>СДО и дополнения по лекциям</option></select>',
  codeHelp:'Код открывает выбранные карточки в указанном порядке вместо случайного варианта. Например: <code>T:T38-T:D1-Z11-Z48</code>, где <code>T:T38</code> — вопрос Т38, <code>T:D1</code> — дополнительная теория Д1, <code>Z11</code> и <code>Z48</code> — задачи №11 и №48. Можно использовать кириллицу: <code>Т38-Д1-З11-З48</code>. До 30 разных карточек, через дефис, запятую или пробел.',
  extraHTML:'<p class="meta">Случайный вариант: два вопроса и три задачи.</p>'
 },{store:ticketStore,
- onRandom:randomTicket,onCode:loadTicketCode,onClose:closeTicket,onComplete:finishTicket,onRepeat:repeatTicket,
- historyOptions:{onOpen:openTicket,onDelete:deleteTicket}
+ onRandom:randomTicket,onCode:loadTicketCode,onClose:()=>ticketSession.close(),onComplete:()=>ticketSession.complete(),onRepeat:()=>ticketSession.repeat(),
+ historyOptions:{onOpen:id=>ticketSession.open(id),onDelete:deleteTicket}
 });
-[0,1,3,2].forEach(k=>{const b=document.createElement('button');b.dataset.mode=String(k);b.textContent=labels[k];b.onclick=()=>openMode(k);$('tabs').append(b)});
-TrainerShell.mount({nav:'#tabs',tabs:[{selector:'[data-mode="0"]',role:'theory'},{selector:'[data-mode="1"]',role:'practice'},{selector:'[data-mode="3"]',role:'variants'},{selector:'[data-mode="2"]',role:'review'}],pickerToggle:'#compact-view',hasPicker:role=>role!=='variants'});
+const tabConfig=[{mode:0,role:'theory'},{mode:1,role:'practice'},{mode:3,role:'variants'},{mode:2,role:'review'}].map(t=>({...t,selector:'[data-mode="'+t.mode+'"]',attrs:'data-mode="'+t.mode+'"',panel:t.mode===3?'exam':'study'}));
+$('tabs').setAttribute('role','tablist');$('tabs').innerHTML=TrainerShell.tabs(tabConfig);
+TrainerShell.mount({nav:'#tabs',tabs:tabConfig,pickerToggle:'#compact-view',hasPicker:role=>role!=='variants',onSelect:(_,spec)=>openMode(spec.mode)});
 function filterCards(){opened.clear();anchor=-1;refresh();toggleMenu(true)}
 $('search').oninput=filterCards;$('group').onchange=filterCards;
 function step(d){if(!list.length)return;show(list[(list.indexOf(current)+d+list.length)%list.length]);toggleMenu(false);if($('view').getBoundingClientRect().top<0)$('view').scrollIntoView()}
@@ -911,7 +902,7 @@ const preferInitial=initialCode!==null&&(!savedView||savedView.mode!==3||changed
 if(ticketStore.state.active&&!ticketStore.state.viewClosed){ticketStore.setView(ticketStore.state.active);$('ticket-code').value=ticketStore.view.code}
 if(preferInitial){
  mode=3;$('ticket-code').value=initialCode.slice(0,512);
- if(initialAttemptId&&!changedCode){ticketStore.restore(initialAttemptId);showAttempt()}
+ if(initialAttemptId&&!changedCode)ticketSession.restore(initialAttemptId)
  else if(!loadTicketCode(initialCode))ticketStore.setView(null);
  openMode(3);
 }else openMode(0);
@@ -926,9 +917,8 @@ window.TrainerView?.mount({
    if(![0,1,2,3].includes(v.mode))return;
    if(v.mode===3){
      mode=3;ticketStore.reload();
-     if(v.attemptId)ticketStore.restore(v.attemptId);
-     else ticketStore.setView(null);
-     showAttempt();
+     if(v.attemptId)ticketSession.restore(v.attemptId);
+     else ticketSession.setView(null);
    }
    openMode(v.mode);
    if(v.mode===3)return;
