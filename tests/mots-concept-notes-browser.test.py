@@ -97,7 +97,7 @@ def run(size):
                 allcards=[]
                 for nums in [range(1,31),range(31,54)]:
                     load("-".join("Z"+str(i) for i in nums))
-                    assert entries()==["p:З"+str(i) for i in nums]
+                    assert entries()==["p:З"+str(i) for i in nums],(entries(),js("return document.querySelector('#ticket-code-error').textContent"),js("return location.href"))
                     js("document.querySelectorAll('#paper article details[data-trainer-fold]').forEach(e=>e.open=true)")
                     rows=js(r'''return [...document.querySelectorAll('#paper article')].map(a=>{const b=[...a.querySelectorAll('button[data-proof-note]')].filter(e=>/^\d+$/.test(e.dataset.proofNote));return {id:a.dataset.ticketEntry,count:b.length,missing:b.filter(e=>!e.closest('.proof-with-notes')?.querySelector('.proof-note-bank')?.querySelector('[data-note="'+e.dataset.proofNote+'"]')).length,titles:[...new Set(b.map(e=>e.getAttribute('aria-label')))],errors:a.querySelectorAll('.katex-error').length}})''')
                     assert all(not x['missing'] and x['errors']==0 for x in rows),[x for x in rows if x['missing'] or x['errors']]
