@@ -11,7 +11,7 @@ html[data-compact-picker] .electrical-picker-item{display:grid;grid-template-col
 .ee-task-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}.ee-task-heading h3{margin:0 0 7px}.ee-copy{flex:none}.trainer-fold>summary>.ee-copy{margin-block:-3px 0}.ee-schematic-copy{display:flex;justify-content:flex-end;margin:0 4px 3px}.ee-schematic-copy .ee-copy{width:auto;padding:0 7px;display:inline-flex;gap:5px;font-size:12px}.ee-copy-status{min-height:0;font-size:13px;color:var(--soft);margin:0}.ee-copy-status:empty{display:none}</style><link rel="stylesheet" href="../shared/trainer-overview.css?v=4"><script src="../shared/trainer-view.js?v=5"></script><script src="../shared/editor-links.js?v=1"></script><link rel="stylesheet" href="../shared/math-layout.css?v=2"><link rel="stylesheet" href="../shared/vendor/katex-0.16.9/katex.min.css">
 <style>.ee-sub-note .proof-footnote{vertical-align:super;font-size:.75em;padding:0 2px;line-height:1}.example-link{color:inherit;text-decoration:underline;text-underline-offset:.18em;white-space:nowrap}.example-link:hover,.example-link:focus-visible{color:var(--ink);text-decoration-thickness:2px}.refcard{scroll-margin-top:5rem}#worked-list,#reference{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}.refcard summary{cursor:pointer;font-weight:650}.ee-math{max-width:100%;overflow-x:auto;padding:.2em 0;white-space:nowrap}.ee-math .katex-display{margin:.5em 0}.ee-circuit{display:block;width:min(100%,360px);margin:auto}.ee-circuit text{stroke:none;fill:currentColor;font:14px sans-serif}.step{min-width:0}.refcard .step{margin-top:12px}</style>
 <script src="../shared/vendor/katex-0.16.9/katex.min.js"></script><link rel="stylesheet" href="../shared/proof-notes.css?v=9"><link rel="stylesheet" href="../shared/scan-viewer.css?v=7"><script src="../shared/scan-viewer.js?v=10" defer></script><link rel="stylesheet" href="../shared/trainer-shell.css?v=1"><link rel="stylesheet" href="../shared/trainer-journal.css?v=2"><link rel="stylesheet" href="../shared/trainer-clipboard.css?v=1"><script src="../shared/trainer-clipboard.js?v=2"></script><link rel="stylesheet" href="../shared/trainer-card.css?v=6"><script src="../shared/trainer-card.js?v=5"></script><link rel="stylesheet" href="../shared/trainer-assessment.css?v=4"><script src="../shared/trainer-assessment.js?v=6"></script></head><body><nav class="trainer-nav" data-quiet-sync-success data-close-to-title aria-label="Навигация по тренажёрам"><a href="../">← Все тренажёры</a><a href="../account/">Аккаунт и синхронизация</a></nav><main class="wrap"><h1>Электротехника: тренажёр к экзамену</h1><div class="note">Основные задачи — непосредственно из <a href="../archive/files/electrical/%D0%AD%D0%BA%D0%B7%D0%B0%D0%BC%D0%B5%D0%BD/%23%D0%9C%D0%B0%D1%82%D0%B5%D1%80%D0%B8%D0%B0%D0%BB%20%D0%B4%D0%BB%D1%8F%20%D0%BF%D0%BE%D0%B4%D0%B3%D0%BE%D1%82%D0%BE%D0%B2%D0%BA%D0%B8%20%D0%BA%20%D0%B7%D0%B0%D1%89%D0%B8%D1%82%D0%B0%D0%BC%202026%20%2824.11.2026%29.pdf#page=1" data-scan-pdf>методички к защитам от 24.11.2026</a>. Дополнительные тренировочные задачи — по темам СДО и ДЗ.</div><p class="note" id="answer-precision">Промежуточные значения не округляйте. Численные ответы вводите с точностью до 3 знаков после запятой (точка или запятая; сохраняйте знак отрицательного ответа). Допуск — 1% от модуля ответа или 0,001, берётся больший.</p><p id="overall" class="meter"></p><div class="progress" id="overallbar"></div><nav id="ee-tabs" class="tabs" role="tablist" aria-label="Разделы электротехники"></nav><section id="practice" role="tabpanel" aria-labelledby="ee-tab-practice"><div class="trainer-overview-bar"><button type="button" class="trainer-overview-toggle" id="picker-view-toggle" aria-pressed="false" aria-controls="electrical-picker">Свернуть</button></div><details id="electrical-picker" class="compact-picker" open><summary>Выбрать задачу</summary><div class="picker-body"><div class="controls"><label for="filter">Тема</label><select id="filter"></select><button type="button" class="btn" id="nextWeak">Следующая нерешённая</button></div><div class="trainer-progress-key" aria-label="Обозначения прогресса"><span data-progress-mark="3"><b>✓</b> Самостоятельно</span><span data-progress-mark="2"><b>◐</b> С подсказкой</span><span data-progress-mark="1"><b>↻</b> Повторить</span></div><div id="tiles" class="trainer-topic-panels"></div></div></details><div id="task" class="card" tabindex="-1"></div></section><section id="mock" role="tabpanel" aria-labelledby="ee-tab-mock" hidden><div id="ee-variant-header"></div><div id="mockbody"></div></section><section id="ref" role="tabpanel" aria-labelledby="ee-tab-ref" hidden><h2>Шпаргалка</h2><div class="controls"><button type="button" class="btn" aria-controls="reference" id="ref-collapse">Свернуть всё</button><button type="button" class="btn" aria-controls="reference" id="ref-expand">Развернуть всё</button></div><div class="ref" id="reference"></div></section><section id="examples" role="tabpanel" aria-labelledby="ee-tab-examples" hidden><h2>Разбор задач</h2><div class="controls"><button type="button" class="btn" aria-controls="worked-list" id="examples-collapse">Свернуть всё</button><button type="button" class="btn" aria-controls="worked-list" id="examples-expand">Развернуть всё</button></div><div class="ref" id="worked-list"></div></section><footer>Хранение прогресса локально; при запрете localStorage — только до закрытия страницы. <button type="button" class="btn" id="reset">Сбросить прогресс</button></footer></main><script src="../shared/sync.js?v=6"></script>
-<script src="../shared/proof-notes.js?v=10"></script><script src="../shared/voice.js?v=1"></script><script src="../shared/journal-store.js?v=1"></script><script src="../shared/journal-view.js?v=1"></script><script src="../shared/source-archive.js?v=2" data-mount-trainer></script><script src="../shared/study.js?v=7"></script><script src="../shared/trainer-journal.js?v=3"></script><script src="../shared/trainer-variants.js?v=8"></script><script src="../shared/trainer-session.js?v=1"></script><script src="../shared/trainer-grade-store.js?v=1"></script><script src="../shared/trainer-shell.js?v=3"></script>
+<script src="../shared/proof-notes.js?v=10"></script><script src="../shared/voice.js?v=1"></script><script src="../shared/journal-store.js?v=1"></script><script src="../shared/journal-view.js?v=2"></script><script src="../shared/source-archive.js?v=2" data-mount-trainer></script><script src="../shared/study.js?v=7"></script><script src="../shared/trainer-journal.js?v=3"></script><script src="../shared/trainer-variants.js?v=8"></script><script src="../shared/trainer-session.js?v=1"></script><script src="../shared/trainer-grade-store.js?v=1"></script><script src="../shared/trainer-shell.js?v=3"></script>
 <script src="bank.js"></script>
 <script data-trainer-adapter>
 (async () => {
@@ -422,7 +422,7 @@ function examples(){
 
 
 
-const $=TrainerDom.query, key='ee-exam-trainer-v1';let progress={},storage=true;try{progress=JSON.parse(trainerStorage.getItem(key)||'{}')||{}}catch(e){storage=false}const positionKey='study-position-electrical-v1';
+const $=TrainerDom.query, key='ee-exam-trainer-v1',eventsKey='__gradeEvents';const progressStore=TrainerStorage.guarded(key,{valid:TrainerStorage.shape(eventsKey)});let progress={},storage=true;try{progress=progressStore.read({});storage=!progressStore.damaged()}catch(e){storage=false}const positionKey='study-position-electrical-v1';
 const {read:readPosition,save:savePosition}=TrainerStorage.position(positionKey);
 const savedPosition=readPosition();
 let selected=BANK.find(t=>t.id===savedPosition.problem)?.id??preferredBank[0].id,level=0,practiceAnswerSeen=false;
@@ -446,11 +446,10 @@ function noteWorkedVisit(id,fromMock=false){
 }
 // Legacy synchronized layout is a flat numeric status map plus __gradeEvents.
 // The adapter only encodes/decodes a single card and writes the freshly read map.
-const eventsKey='__gradeEvents';
-function readProgress(){const raw=JSON.parse(trainerStorage.getItem(key)||'{}');if(!TrainerStorage.shape(eventsKey)(raw))throw Error('Неверный формат прогресса');return raw}
+function readProgress(){if(progressStore.damaged())throw Error('Неверный формат прогресса');return progressStore.read({})}
 function refreshGrades(){stats();tiles();refreshPracticeGrade()}
-function save(next=progress){
- try{trainerStorage.setItem(key,JSON.stringify(next));progress=readProgress();storage=true;return true}
+function save(next,store=progressStore.write){
+ try{store(next);progress=readProgress();storage=true;return true}
  catch(e){storage=false;return false}
 }
 const gradeSnapshot=(id,p=progress)=>({status:p[id]??null,event:p[eventsKey]?.[id]??null});
@@ -473,7 +472,7 @@ function rollbackGrade(receipt){
  if(!receipt?.changed)return true;
  const ok=canonicalGrades.rollback(receipt);refreshGrades();return ok;
 }
-function stats(){let ok=BANK.filter(t=>progress[t.id]==='ok').length,bad=BANK.filter(t=>progress[t.id]==='bad').length,seen=BANK.filter(t=>progress[t.id]==='guided').length;$('#overall').textContent=`Самостоятельно: ${ok}/${BANK.length} · с подсказкой: ${seen} · повторить: ${bad}`+(storage?'':' · прогресс не сохраняется');$('#overallbar').innerHTML=`<span style="width:${100*ok/BANK.length}%;background:var(--ink)"></span><span style="width:${100*seen/BANK.length}%;background:#a99b80"></span><span style="width:${100*bad/BANK.length}%;background:var(--brick)"></span>`}
+function stats(){let ok=BANK.filter(t=>progress[t.id]==='ok').length,bad=BANK.filter(t=>progress[t.id]==='bad').length,seen=BANK.filter(t=>progress[t.id]==='guided').length;$('#overall').textContent=`Самостоятельно: ${ok}/${BANK.length} · с подсказкой: ${seen} · повторить: ${bad}`+(storage?'':' · '+(progressStore.damaged()?TrainerLabels.storage.damaged:'прогресс не сохраняется'));$('#overallbar').innerHTML=`<span style="width:${100*ok/BANK.length}%;background:var(--ink)"></span><span style="width:${100*seen/BANK.length}%;background:#a99b80"></span><span style="width:${100*bad/BANK.length}%;background:var(--brick)"></span>`}
 function label(g){return GROUPS.find(a=>a[0]===g)[1]}
 function num(v){return Number(String(v).trim().replace(',','.').replace('−','-'))}
 function fmt(v){return Number(v.toPrecision(7)).toString().replace('.',',')}
@@ -771,10 +770,20 @@ function saveTicketHistory(){
 }
 // Every save is a permanent operation of the shared history, so a typed answer is
 // stored when the field is left. Click and popstate come before handlers that reread the history.
-let pendingInputs=null;
+// Only the edited fields are written over the stored card: another tab may have filled the others.
+let pendingInputs=null; // {attempt,cards:{id:{size,edits:{index:value}}}}, kept until the history accepts it
+function applyTicketInputs({attempt,cards}){
+ for(const [id,{size,edits}] of Object.entries(cards)){const old=attempt.inputs?.[id];(attempt.inputs??={})[id]=Array.from({length:size},(_,i)=>edits[i]??old?.[i]??'')}
+}
+function editTicketInput(attempt,id,size,index,value){
+ if(pendingInputs?.attempt!==attempt)pendingInputs={attempt,cards:{}};
+ (pendingInputs.cards[id]??={size,edits:{}}).edits[index]=value;applyTicketInputs(pendingInputs);
+}
 function flushTicketInputs(){
- const pending=pendingInputs;pendingInputs=null;
- if(pending&&!pending.attempt.finishedAt&&ticketStore.view===pending.attempt){pending.capture();saveTicketHistory()}
+ const pending=pendingInputs;if(!pending)return;
+ ticketStore.reload();
+ if(pending.attempt.finishedAt||ticketStore.view!==pending.attempt){pendingInputs=null;return}
+ applyTicketInputs(pending);if(saveTicketHistory())pendingInputs=null;
 }
 for(const [target,types] of [[document,['change','click','visibilitychange']],[window,['pagehide','popstate']]])for(const type of types)target.addEventListener(type,flushTicketInputs,true);
 function ticketError(message){const el=$('#ticket-code-error');el.textContent=message;el.hidden=!message;$('#ticket-code').setAttribute('aria-invalid',String(!!message));if(message)$('#ticket-code-disclosure').open=true}
@@ -868,7 +877,7 @@ function renderTicket(a){
  TrainerCard.begin($('#mockbody'),a.id);$('#mockbody').innerHTML=a.entries.map((e,i)=>{const t=taskById(e.id);return `<article class="ticket-card" id="mcard-${t.id}" data-trainer-fold-scope="${t.id}">${taskMeta(t,`${i+1} из ${a.entries.length}`)}${question(t,'m')}<div class="controls">${t.answers.length?`<button type="button" class="btn primary" data-ticket-check ${finished?'disabled':''}>Проверить</button>`:''}</div>${TrainerCard.fold('answer',answer(t),{className:'ticket-answer',controls:copyButton('answer')})}${TrainerCard.fold('solution','<div class="ticket-hints">'+t.steps.map((_,j)=>`<div class="step">${worked(t,j)}</div>`).join('')+'</div>',{className:'ticket-answer',controls:copyButton('solution')})}${TrainerAssessment.panel({heading:'Самооценка',actionsClass:'controls',attrs:'aria-label="Самооценка"',actionsHTML:TrainerAssessment.buttons(g=>({className:'btn',attrs:{'data-ticket-grade':g},pressed:false,disabled:finished}))+'<button type="button" class="btn" data-ticket-undo hidden>'+TrainerAssessment.undoLabel+'</button><button type="button" class="btn" data-ticket-reset-hints hidden>Сбросить просмотр подсказок</button>',statusHTML:'<p class="mfeedback grade-status" role="status"></p>'})}${TrainerJournal.fold('',{className:'ticket-journal',scope:'electrical:variant:'+t.id})}</article>`}).join('');
  TrainerCard.end($('#mockbody'));formatElectricalProse($('#mockbody'));a.inputs=a.inputs||{};a.revealed=a.revealed||{};a.hintLevels=a.hintLevels||{};
  for(const e of a.entries){const t=taskById(e.id),id=String(t.id),card=$('#mcard-'+id),fields=[...card.querySelectorAll('.fields input')];
-  fields.forEach((f,i)=>{if(typeof a.inputs[id]?.[i]==='string')f.value=a.inputs[id][i];f.disabled=finished;f.addEventListener('input',()=>{if(a.finishedAt||ticketStore.view!==a)return;pendingInputs={attempt:a,capture:()=>{(a.inputs??={})[id]=fields.map(x=>x.value)}};pendingInputs.capture()})});
+  fields.forEach((f,i)=>{if(typeof a.inputs[id]?.[i]==='string')f.value=a.inputs[id][i];f.disabled=finished;f.addEventListener('input',()=>{if(!a.finishedAt&&ticketStore.view===a)editTicketInput(a,id,fields.length,i,f.value)})});
   if(fields.length&&a.results[ticketEntryKey(id)]&&fields.every(f=>f.value.trim()))grade(t,'m');
   const track=TrainerCard.watchHelp(card,{copySelector:'.theorem-copy,[data-ee-copy]',seen:!!a.revealed[id]||Number(a.hintLevels[id])>0,onChange:value=>{
    if(finished||ticketStore.view!==a)return;
@@ -947,7 +956,7 @@ for(const parent of ['#task','#mockbody','#reference','#worked-list']){
   }else goToSection(btn.dataset.destination,btn.dataset.topic);
  });
 }
-document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{if(b.dataset.tab!=='mock'){pauseTimer();setTicketURL(null)}else if(ticketStore.view)setTicketURL(ticketStore.view);currentSection=null;savePosition('tab',b.dataset.tab);document.querySelectorAll('.tab').forEach(x=>{x.setAttribute('aria-selected',x===b?'true':'false');$('#'+x.dataset.tab).hidden=x!==b});if(b.dataset.tab==='practice')TrainerJournal.mount($('#task'),'electrical:'+selected,{scopeKey:'electrical:practice:'+selected});if(b.dataset.tab==='mock')ticketJournals()});$('#reset').onclick=()=>{if(confirm('Удалить весь сохранённый прогресс?')){if(save({}))refreshGrades();else{stats();alert('Не удалось удалить прогресс. Повторите попытку.')}}};stats();openTask(selected);
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{if(b.dataset.tab!=='mock'){pauseTimer();setTicketURL(null)}else if(ticketStore.view)setTicketURL(ticketStore.view);currentSection=null;savePosition('tab',b.dataset.tab);document.querySelectorAll('.tab').forEach(x=>{x.setAttribute('aria-selected',x===b?'true':'false');$('#'+x.dataset.tab).hidden=x!==b});if(b.dataset.tab==='practice')TrainerJournal.mount($('#task'),'electrical:'+selected,{scopeKey:'electrical:practice:'+selected});if(b.dataset.tab==='mock')ticketJournals()});$('#reset').onclick=()=>{if(confirm('Удалить весь сохранённый прогресс? '+TrainerLabels.storage.cloud)){if(save({},progressStore.replace))refreshGrades();else{stats();alert('Не удалось удалить прогресс. Повторите попытку.')}}};stats();openTask(selected);
 TrainerShell.mount({
  nav:'#ee-tabs',
  tabs:eeTabs,

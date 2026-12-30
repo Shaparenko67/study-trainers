@@ -49,6 +49,7 @@ const REFUSED=/Не удалось сохранить/,DAMAGED=/Сохранён
   assert.equal(await field.inputValue(),'вторая');assert.match(await journal.locator('.voice-status').innerText(),REFUSED);
   assert.doesNotMatch(await journal.innerText(),/вторая/);assert.deepEqual(await saved(),['первая']);
   await journal.locator('[data-note-delete]').click();assert.match(await journal.innerText(),/первая/);assert.deepEqual(await saved(),['первая']);
+  await p.locator('#pcard [data-grade="p:A1:problem:2"]').click(); // a refused grade rereads the record; the typed text must survive that
   await p.locator('[data-tab="ref"]').click();await p.locator('#reset').click();await t.said(/Прогресс не сброшен/);
   await p.locator('#import').setInputFiles(file({th:{},p:{A2:'ok'},mode:{}}));await t.said(/Прежний прогресс не изменён/);assert.deepEqual(await saved(),['первая']);
   await t.refuse();await p.locator('[data-tab="practice"]').click();if(!await journal.evaluate(n=>n.open))await journal.locator('summary').click();
@@ -144,6 +145,32 @@ const REFUSED=/Не удалось сохранить/,DAMAGED=/Сохранён
   assert.deepEqual((await inputs())['1'],['8.500','-2.1666666667','0.75','1.4166666667']);
   await p.locator('#mcard-59 .fields input').first().pressSequentially('1.2');await p.reload();await p.locator('#mcard-59 .fields input').first().waitFor();
   assert.equal(await p.locator('#mcard-59 .fields input').first().inputValue(),'1.2');assert.equal(await first.nth(3).inputValue(),'1.4166666667');await t.close();
+ }
+ { // Электротехника: ответ, который не удалось записать, записывается при следующей возможности; вторая вкладка не теряет поля.
+  const t=await open('electrical/?ticket=1'),p=t.p,fields=p.locator('#mcard-1 .fields input');await fields.first().waitFor();
+  const inputs=page=>page.evaluate(()=>TrainerVariants.create({slug:'electrical',resolveEntry:()=>true,codeFor:es=>es.map(e=>e.id).join('-')}).state.active.inputs['1']);
+  await p.evaluate(()=>{const write=Storage.prototype.setItem;window.full=true;Storage.prototype.setItem=function(k,v){if(window.full)throw new DOMException('full','QuotaExceededError');return write.call(this,k,v)}});
+  await fields.nth(0).fill('8.5');await fields.nth(0).press('Tab');assert.equal(await p.locator('#ticket-storage-message').isVisible(),true);
+  await p.evaluate(()=>{window.full=false});await p.locator('#mcard-1 [data-assessment-grade="1"]').click();
+  assert.equal((await inputs(p))[0],'8.5');assert.equal(await p.locator('#ticket-storage-message').isVisible(),false);
+  const other=await t.context.newPage();await other.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+  await other.goto(p.url(),{waitUntil:'domcontentloaded'});const theirs=other.locator('#mcard-1 .fields input');await theirs.first().waitFor();
+  await fields.nth(1).fill('2');await fields.nth(1).press('Tab');await theirs.nth(2).fill('3');await theirs.nth(2).press('Tab');
+  assert.deepEqual((await inputs(other)).slice(0,3),['8.5','2','3']);await t.close();
+ }
+ { // Электротехника: повреждённый прогресс виден сразу, а сброс оставляет его копию.
+  const KEY='ee-exam-trainer-v1';
+  for(const broken of ['{"19":"ok"','{"__gradeEvents":[]}']){
+   const t=await open('electrical/',{[KEY]:broken}),p=t.p;assert.match(await p.locator('#overall').innerText(),DAMAGED);
+   await p.locator('#task [data-manual-grade="1"]').click();assert.equal(await t.raw(KEY),broken);
+   await p.locator('#reset').click();await p.waitForFunction(k=>localStorage.getItem(k)==='{}',KEY);
+   assert.deepEqual(await t.copies(KEY),[broken]);assert.doesNotMatch(await p.locator('#overall').innerText(),DAMAGED);await t.close();
+  }
+ }
+ { // Аккаунт: повреждённая запись одного предмета названа, а страница работает.
+  const context=await b.newContext(),p=await context.newPage();await p.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+  await p.addInitScript(()=>localStorage.setItem('matan-exam-trainer-2027-v1','{"p":[]}'));await p.goto(origin+'account/',{waitUntil:'domcontentloaded'});
+  await p.waitForFunction(()=>!document.getElementById('login').disabled);assert.match(await p.locator('#summary').innerText(),/Не удалось прочитать.*Математический анализ/);await context.close();
  }
  console.log('Refused saves and damaged records: matan, diffeq, java, electrical');
 }finally{await b?.close();server.close()}})().catch(e=>{console.error(e);process.exitCode=1});

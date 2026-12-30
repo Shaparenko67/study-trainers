@@ -27,7 +27,7 @@
       for(const {key,text,copy,before,after} of started.reverse())try{
         if(local.getItem(key)===after)put(key,after,before);
         if(copy)local.removeItem(copy);
-      }catch{lost=true;sync?.accept(key,text)} // so that the page's next save of this record is written as is
+      }catch{lost=true;sync?.accept(key,text,false)} // so that the page's next save of this record is written as is
       throw Object.assign(Error('Records were not replaced',{cause}),{lost});
     }
     for(const {key,text,before,after} of writes)sync?.accept(key,text,before!==after);
