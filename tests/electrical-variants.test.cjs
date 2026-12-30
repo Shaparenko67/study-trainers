@@ -31,7 +31,7 @@ const server = http.createServer((req,res)=>{
       }
       return r.abort();
     });
-    const history=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('trainer-ticket-history-v1:electrical')));
+    const history=()=>page.evaluate(()=>TrainerVariants.create({slug:'electrical',resolveEntry:()=>true,codeFor:es=>es.map(e=>e.id).join('-')}).state);
     const progress=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('ee-exam-trainer-v1')||'{}'));
     const ids=()=>page.locator('#mockbody .ticket-card').evaluateAll(nodes=>nodes.map(n=>n.id.slice(6)));
     const code=page.locator('#ticket-code-disclosure');
@@ -76,7 +76,7 @@ const server = http.createServer((req,res)=>{
       assert.deepEqual(await page.locator('#mockbody .ee-card-meta').evaluateAll(nodes=>nodes.map(el=>Number(el.dataset.displayNo))),stable.map(n));
     }
     // Simulate an existing pre-numbering assessment and error for permanent card 19.
-    await page.evaluate(()=>{const progress=JSON.parse(localStorage.getItem('ee-exam-trainer-v1')||'{}');progress['19']='ok';localStorage.setItem('ee-exam-trainer-v1',JSON.stringify(progress));const j=JSON.parse(localStorage.getItem('trainers-journal-v1')||'{"notes":{},"drafts":{}}');j.notes.legacy19={scope:'electrical:19',text:'Старая ошибка №19',time:Date.now(),closed:false};localStorage.setItem('trainers-journal-v1',JSON.stringify(j));const h=JSON.parse(localStorage.getItem('trainer-ticket-history-v1:electrical'));if(h.active)h.paused.unshift(h.active);h.paused=h.paused.filter(a=>a.code!=='19');h.active={id:'legacy-stable19',code:'19',startedAt:Date.now(),entries:[{kind:'p',id:'19'}],results:{'p:19':{grade:2,at:Date.now()}}};localStorage.setItem('trainer-ticket-history-v1:electrical',JSON.stringify(h))});
+    await page.evaluate(()=>{const progress=JSON.parse(localStorage.getItem('ee-exam-trainer-v1')||'{}');progress['19']='ok';localStorage.setItem('ee-exam-trainer-v1',JSON.stringify(progress));const j=JSON.parse(localStorage.getItem('trainers-journal-v1')||'{"notes":{},"drafts":{}}');j.notes.legacy19={scope:'electrical:19',text:'Старая ошибка №19',time:Date.now(),closed:false};localStorage.setItem('trainers-journal-v1',JSON.stringify(j));const h=TrainerVariants.create({slug:'electrical',resolveEntry:()=>true,codeFor:es=>es.map(e=>e.id).join('-')}).state;for(const k of Object.keys(localStorage))if(k.startsWith('trainer-ticket-history-v1:electrical:'))localStorage.removeItem(k);if(h.active)h.paused.unshift(h.active);h.paused=h.paused.filter(a=>a.code!=='19');h.active={id:'legacy-stable19',code:'19',startedAt:Date.now(),entries:[{kind:'p',id:'19'}],results:{'p:19':{grade:2,at:Date.now()}}};localStorage.setItem('trainer-ticket-history-v1:electrical',JSON.stringify(h))});
     await page.goto(base+'?ticket=N48');await page.locator('#mcard-19').waitFor();assert.equal((await history()).active.id,'legacy-stable19');assert.equal((await history()).active.results['p:19'].grade,2);assert.equal((await progress())['19'],'ok');assert.equal((await progress())['48'],undefined);await page.locator('#mcard-19 .ticket-journal>summary').click();assert.match(await page.locator('#mcard-19 .trainer-journal').innerText(),/Старая ошибка №19/);assert.match(await page.locator('#mcard-19 .ee-card-meta').innerText(),/задача №48/);
 
     // All original conditions retain their literal text while electrical symbols, expressions and units are rendered in KaTeX.
@@ -111,7 +111,7 @@ const server = http.createServer((req,res)=>{
 
     for(const width of [390,1250]){
       await page.setViewportSize({width,height:850});
-      await page.evaluate(()=>{let p=JSON.parse(localStorage.getItem('ee-exam-trainer-v1')||'{}');p['19']='guided';localStorage.setItem('ee-exam-trainer-v1',JSON.stringify(p));localStorage.setItem('study-position-electrical-v1',JSON.stringify({tab:'practice',problem:19,filter:''}));localStorage.setItem('study-compact-view-electrical-v1','no');localStorage.removeItem('trainer-ticket-history-v1:electrical');window.history.replaceState(null,'',location.href)});
+      await page.evaluate(()=>{let p=JSON.parse(localStorage.getItem('ee-exam-trainer-v1')||'{}');p['19']='guided';localStorage.setItem('ee-exam-trainer-v1',JSON.stringify(p));localStorage.setItem('study-position-electrical-v1',JSON.stringify({tab:'practice',problem:19,filter:''}));localStorage.setItem('study-compact-view-electrical-v1','no');for(const k of Object.keys(localStorage))if(k==='trainer-ticket-history-v1:electrical'||k.startsWith('trainer-ticket-history-v1:electrical:'))localStorage.removeItem(k);window.history.replaceState(null,'',location.href)});
       await page.goto(base);await page.locator('#tiles button[data-id="19"]').first().waitFor();await page.locator('[data-tab=practice]').click();await page.locator('#tiles button[data-id="19"]').click();
       assert.equal(await page.locator('#practice-undo').isVisible(),true);assert.equal(await page.locator('#task [data-manual-grade="1"]').getAttribute('aria-pressed'),'true');
       const journal=await page.evaluate(()=>localStorage.getItem('trainers-journal-v1'));
@@ -135,7 +135,7 @@ const server = http.createServer((req,res)=>{
     // Deletion affects only its own attempt metadata, never grades or journal entries.
     for(const width of [390,1250]){
       await page.setViewportSize({width,height:850});
-      await page.evaluate(()=>{localStorage.removeItem('trainer-ticket-history-v1:electrical');window.history.replaceState(null,'',location.href)});
+      await page.evaluate(()=>{for(const k of Object.keys(localStorage))if(k==='trainer-ticket-history-v1:electrical'||k.startsWith('trainer-ticket-history-v1:electrical:'))localStorage.removeItem(k);window.history.replaceState(null,'',location.href)});
       await page.goto(base+'?ticket=N48');await page.locator('#mcard-19').waitFor();
       assert.equal(await code.evaluate(e=>e.open),false);assert.equal(await sourceOnly.isVisible(),true);
       assert.equal(await page.locator('#mcard-19 .ticket-answer').last().locator('summary').textContent(),'Разбор');
@@ -166,6 +166,80 @@ const server = http.createServer((req,res)=>{
       await page.goBack();await page.waitForTimeout(100);assert.equal(await ids().then(x=>x.length),0);assert.equal((await history()).active,null);
       await page.goForward();await page.waitForTimeout(100);assert.equal(await ids().then(x=>x.length),0);
       await page.reload();await page.locator('#ticket-history-summary').waitFor();assert.equal(await ids().then(x=>x.length),0);assert.equal(await page.locator('#ticket-history-summary').textContent(),'История вариантов (0)');assert.deepEqual(await progress(),p);assert.equal(await page.evaluate(()=>localStorage.getItem('trainers-journal-v1')),journal);
+    }
+    // Audit regressions: exact worked card exposure is persisted without a grade;
+    // a different similar card remains independent. Explicit reset is reversible.
+    await page.goto(base);
+    await page.locator('[data-tab=practice]').click();
+    await page.locator('#tiles button[data-id="77"]').click();
+    if(await page.locator('#practice-undo').isVisible())await page.locator('#practice-undo').click();
+    await page.locator('#task a[data-destination="examples"]').click();
+    assert.equal(await page.locator('#worked-list .refcard').count(),24);
+    assert.equal(await page.locator('#worked-count').textContent(),'24 примера по шагам');
+    assert.equal((await progress())['77'],undefined);
+    await page.locator('#examples-source-77 button[data-try="77"]').click();
+    await page.reload();await page.locator('#task #check').waitFor();
+    assert.equal(await page.locator('#practice-reset-hints').isVisible(),true);
+    await page.locator('#task .fields input').fill('0.429');await page.locator('#check').click();
+    assert.equal((await progress())['77'],'guided');
+    await page.locator('#practice-undo').click();
+    await page.locator('#task .fields input').fill('0.429');await page.locator('#check').click();
+    assert.equal((await progress())['77'],'ok');
+    await page.locator('[data-tab=examples]').click();
+    if(!await page.locator('#examples-basic').evaluate(n=>n.open))await page.locator('#examples-basic>summary').click();
+    await page.locator('#examples-basic button[data-try="53"]').click();
+    assert.equal(await page.locator('#practice-reset-hints').isVisible(),false);
+    // A same-grade independent mark is a distinct event and cannot be undone by this prior variant.
+    await page.goto(base+'?ticket=N8');await page.locator('#mcard-77').waitFor();
+    const card77=page.locator('#mcard-77');
+    await card77.locator('[data-ticket-grade="1"]').click();
+    const prior=(await history()).active.results['p:77'].appliedEvent.id;
+    assert.equal((await progress())['77'],'guided');
+    await page.locator('[data-tab=practice]').click();
+    assert.equal(await page.evaluate(()=>new URL(location.href).searchParams.has('ticket')),false);
+    await page.locator('#tiles button[data-id="77"]').click();
+    await page.locator('#task [data-manual-grade="1"]').click();
+    assert.notEqual((await progress()).__gradeEvents['77'].id,prior);
+    await page.locator('[data-tab=mock]').click();
+    assert.equal(await page.evaluate(()=>new URL(location.href).searchParams.get('ticket')),'N8');
+    await card77.locator('[data-ticket-undo]').click();
+    assert.equal((await progress())['77'],'guided');
+    assert.equal((await history()).active.results['p:77'],undefined);
+    // Simulate denied canonical and variant writes independently. Neither may leave
+    // a one-sided grade. The shared core compensates only the exact revision it wrote.
+    await page.goto(base+'?ticket=N9');await page.locator('#mcard-78').waitFor();
+    const card78=page.locator('#mcard-78'),before78=await progress();
+    const previous78=(await history()).active.results['p:78'];
+    for(const failure of ['canonical','history']){
+      await page.evaluate(failure=>{
+        const original=Storage.prototype.setItem;
+        Storage.prototype.setItem=function(k,v){
+          if((failure==='canonical'&&k==='ee-exam-trainer-v1')||(failure==='history'&&k.startsWith('trainer-ticket-history-v1:electrical:op:')))throw new Error('test storage denied');
+          return original.call(this,k,v);
+        };window.eeTestRestore=()=>{Storage.prototype.setItem=original;delete window.eeTestRestore};
+      },failure);
+      await card78.locator('[data-ticket-grade="0"]').click();
+      await page.evaluate(()=>window.eeTestRestore());
+      assert.deepEqual(await progress(),before78);
+      assert.deepEqual((await history()).active.results['p:78'],previous78);
+      assert.match(await card78.locator('.mfeedback').textContent(),/Не удалось сохранить/);
+    }
+    await card78.locator('[data-ticket-grade="0"]').click();
+    assert.equal((await progress())['78'],'bad');
+    assert.equal((await history()).active.results['p:78'].grade,0);
+    for(const width of [390,1250]){
+      await page.setViewportSize({width,height:850});
+      await page.locator('[data-tab=practice]').click();
+      await page.locator('#tiles button[data-id="78"]').click();
+      const svg=page.locator('#task svg[role="img"]').first();
+      const signs=await svg.locator('text').evaluateAll(nodes=>nodes.filter(n=>['+','−'].includes(n.textContent)).map(n=>({label:n.textContent,x:Number(n.getAttribute('x')),y:Number(n.getAttribute('y'))})));
+      assert.ok(signs.some(n=>n.label==='−'&&n.y===166&&n.x>30&&n.x<60));
+      assert.ok(signs.some(n=>n.label==='+'&&n.y===166&&n.x<360&&n.x>330));
+      assert.equal(await page.locator('#task .ee-find-context .ee-inline-math').first().evaluate(n=>getComputedStyle(n).overflowX),'visible');
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+      await page.locator('#show').click();assert.ok(await page.locator('#steps .ee-math').count());
+      assert.equal(await page.locator('#steps .ee-math').first().evaluate(n=>getComputedStyle(n).overflowX),'auto');
+      if(process.env.EE_SCREENSHOT_DIR)await page.locator('#task .ee-condition').screenshot({path:process.env.EE_SCREENSHOT_DIR+'/ee-audit-'+width+'.png'});
     }
     assert.deepEqual(errors,[]);console.log('Electrical: 96 cards, 20 sourced tasks, all original task conditions, all worked solutions, source links, manual systems and existing variant/progress/journal/timer verified in mobile+desktop Chromium.');
   } finally {if(browser)await browser.close();server.close();}
