@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Real browser regression for MOTS ticket codes; uses an isolated headless Chrome profile."""
+import base64
 import contextlib
 import functools
 import http.server
@@ -91,6 +92,13 @@ def run(size):
                 def entries():
                     return js("return [...document.querySelectorAll('#paper article')].map(e=>e.dataset.ticketEntry)")
 
+                def shot(name,selector):
+                    dest=os.environ.get("MOTS_TEMPLATE_SHOTS")
+                    if dest:
+                        js("document.querySelector(arguments[0]).scrollIntoView({block:'center'})",selector)
+                        out=Path(dest);out.mkdir(parents=True,exist_ok=True)
+                        (out/f"{width}x{height}-{name}.png").write_bytes(base64.b64decode(request("GET",endpoint+"/screenshot")))
+
                 load("T:T38-T:D1-Z11-Z48")
                 assert entries() == ["statement:Т38","statement:Д1","p:З11","p:З48"]
                 assert js("return innerWidth") <= width+10
@@ -100,6 +108,23 @@ def run(size):
                 assert js("return typeof katex==='object' && document.querySelector('#paper .katex')!==null")
                 assert not js("return Boolean(document.querySelector('#paper .katex-error'))")
                 assert js("return document.documentElement.scrollWidth <= innerWidth+1")
+                assert js("return [...document.querySelectorAll('#tabs button')].map(e=>e.textContent.trim()).join('|')==='Теория|Задачи|Варианты|Повторение'")
+                assert js("return document.querySelectorAll('#finish').length===1 && document.querySelector('#ticket-header').contains(document.querySelector('#finish')) && document.querySelector('#finish').compareDocumentPosition(document.querySelector('#paper'))&Node.DOCUMENT_POSITION_FOLLOWING")
+                assert js("return document.querySelector('#pool').options.length===2 && document.querySelector('#finish').disabled")
+                assert js("return [...document.querySelectorAll('#paper article')].every(a=>[...a.querySelectorAll('[data-assessment-grade]')].map(b=>b.textContent.trim()).join('|')==='Повторить|С подсказкой|Самостоятельно'&&!a.querySelector('.log').open)")
+                shot('variant-header','#ticket-header')
+                task='#paper article:nth-child(3)'
+                js("window.copyCapture=[];Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>window.copyCapture.push(text)}})")
+                click(task+' [data-copy-section] .theorem-copy');wait("window.copyCapture.length===1")
+                copied=js("return window.copyCapture[0]");assert '№11' in copied and '$' in copied,copied
+                assert history()['active']['results']=={} and 'motsRatings' not in journal()
+                click(task+' .answer .theorem-copy');wait("window.copyCapture.length===2")
+                assert '$' in js("return window.copyCapture[1]")
+                assert history()['active']['results']=={} and 'motsRatings' not in journal()
+                wait("Array.from(document.querySelectorAll('#paper article:nth-child(3) button')).some(b=>b.textContent==='Сбросить просмотр подсказок'&&!b.hidden)")
+                shot('assessment',task+' .trainer-assessment-panel')
+                js("Array.from(document.querySelectorAll(arguments[0]+' button')).find(b=>b.textContent==='Сбросить просмотр подсказок').click()",task)
+                assert history()['active']['results']=={} and 'motsRatings' not in journal()
                 click("#paper article:nth-child(1) .answer summary")
                 assert js("return document.querySelector('#paper article:nth-child(1) .answer').open")
                 click("#paper article:nth-child(1) [data-score='3']")
@@ -117,6 +142,7 @@ def run(size):
                 click("#paper article:nth-child(3) [data-act='note-save']")
                 assert len([n for n in journal()["notes"].values() if n["scope"]=="mots:З11" and n["text"]=="Тест ошибки"])==1
 
+                wait("document.querySelector('#paper article:nth-child(3) [data-journal-count]').textContent==='(1)'")
                 request("POST",endpoint+"/refresh",{})
                 wait("window.TrainerView?.ready")
                 assert history()["active"]["id"]==original_id
