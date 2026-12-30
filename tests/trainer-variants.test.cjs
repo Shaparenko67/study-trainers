@@ -91,3 +91,97 @@ test('failed save rolls back deletion and completion; confirmation reread preser
   assert.equal(s.remove('del',{confirm:false}),false);assert.equal(s.find('del').id,'del');
   failed=false;assert.equal(s.remove('del'),true);assert.equal(s.find('other').id,'other');assert.equal(JSON.parse(raw).paused.length,1);
 });
+
+function concurrentHarness(initial){
+  const values=new Map();if(initial!==undefined)values.set(storageKey,JSON.stringify(initial));
+  let n=0,clock=1000,fail=false,onWrite;
+  const storage={
+    get length(){return values.size},key:i=>[...values.keys()][i]??null,
+    getItem:k=>values.get(k)??null,
+    setItem(k,v){if(fail)throw Error('quota');onWrite?.(k,v);values.set(k,v)}
+  };
+  const make=()=>V.create({storage,slug:'electrical',resolveEntry:e=>true,codeFor:es=>es.map(e=>e.id).join('-'),
+    uid:()=>String(++n),now:()=>++clock,confirm:()=>true});
+  return {make,values,storage,now:()=>clock,advance:ms=>clock+=ms,fail:v=>fail=v,onWrite:fn=>onWrite=fn};
+}
+test('independent tabs preserve both starts and merge distinct grade fields',()=>{
+  const h=concurrentHarness(),a=h.make(),b=h.make();
+  const first=a.start([entry(1),entry(2)]),second=b.start([entry(19)],{fresh:true});
+  assert.ok(a.reload());assert.deepEqual(new Set(a.all().map(x=>x.id)),new Set([first.id,second.id]));
+  a.open(first.id);b.open(first.id);
+  a.view.results['p:1']={grade:2};a.save();
+  b.view.results['p:2']={grade:1};b.save();
+  a.reload();assert.deepEqual(a.view.results,{'p:1':{grade:2},'p:2':{grade:1}});
+  assert.equal(a.count(a.view),2);
+});
+test('timer pause and deletion do not erase another tab; stale save cannot resurrect',()=>{
+  const h=concurrentHarness(),a=h.make();const first=a.start([entry(1)]),second=a.start([entry(2)],{fresh:true});
+  const timer=V.createTimer({store:a,now:h.now});assert.ok(timer.start());
+  const b=h.make(),third=b.start([entry(19)],{fresh:true});
+  h.advance(500);assert.ok(a.remove(first.id));
+  b.reload();assert.equal(b.state.active.id,third.id);assert.ok(b.find(second.id).timerElapsedMs>=500);
+  const stale=h.make();stale.open(second.id);
+  assert.ok(a.remove(second.id));stale.view.results['p:2']={grade:2};stale.save();
+  b.reload();assert.equal(b.find(second.id),null);assert.ok(b.find(third.id));timer.dispose();
+});
+test('migration retains legacy key and metadata and keeps canonical keys untouched',()=>{
+  const initial={version:1,active:old('legacy',[entry(1)],{inputs:{1:['x']},other:{value:1}}),paused:[],completed:[],custom:'legacy'};
+  const h=concurrentHarness(initial);h.values.set('progress','original');
+  const a=h.make();a.open('legacy');a.view.inputs[1]=['new'];assert.ok(a.save());
+  const b=h.make();assert.equal(b.find('legacy').other.value,1);assert.deepEqual(b.find('legacy').inputs,{1:['new']});
+  assert.equal(b.state.custom,'legacy');assert.deepEqual(JSON.parse(h.values.get(storageKey)),initial);
+  assert.equal(h.values.get('progress'),'original');
+});
+test('grade compensation restores canonical value on quota failure and never changes other fields',()=>{
+  const h=concurrentHarness(),a=h.make();a.start([entry(1)]);
+  let canonical={value:'before',other:123},rolled=0;
+  h.fail(true);
+  assert.equal(a.commitGrade({
+    applyCanonical:()=>{const previous=canonical.value;canonical.value='after';return previous},
+    change:(attempt)=>{attempt.results['p:1']={grade:2}},
+    rollbackCanonical:previous=>{rolled++;if(canonical.value==='after')canonical.value=previous;return true}
+  }),false);
+  assert.deepEqual(canonical,{value:'before',other:123});assert.equal(rolled,1);assert.deepEqual(a.view.results,{});
+  h.fail(false);
+  assert.ok(a.commitGrade({
+    applyCanonical:()=>{canonical.value='after';return 'receipt'},
+    change:(attempt,receipt)=>{assert.equal(receipt,'receipt');attempt.results['p:1']={grade:2}},
+    rollbackCanonical:()=>{throw Error('should not rollback')}
+  }));
+  assert.equal(h.make().state.active.results['p:1'].grade,2);assert.equal(canonical.value,'after');
+});
+test('grade rejected if another tab deletes during canonical change',()=>{
+  const h=concurrentHarness(),a=h.make();const id=a.start([entry(1)]).id,b=h.make();
+  let canonical='before';
+  assert.equal(a.commitGrade({
+    applyCanonical:()=>{canonical='after';b.remove(id);return 'before'},
+    change:attempt=>{attempt.results['p:1']={grade:2}},
+    rollbackCanonical:receipt=>{if(canonical==='after')canonical=receipt;return true}
+  }),false);
+  assert.equal(canonical,'before');assert.equal(h.make().find(id),null);
+});
+test('history keyboard focus survives redraw; unavailable rows keep deletion',()=>{
+  const doc={activeElement:null};
+  class Element{
+    constructor(tag){this.tagName=tag;this.dataset={};this.children=[];this.ownerDocument=doc}
+    append(...items){for(const item of items){item.parent=this;this.children.push(item)}}
+    replaceChildren(){this.children=[]}
+    contains(el){return !!el&&(el===this||this.children.some(c=>c.contains(el)))}
+    matches(q){return q==='button'?this.tagName==='button':q==='[data-attempt-id]'?!!this.dataset.attemptId:q===this.tagName}
+    querySelectorAll(q){return this.children.flatMap(c=>[...(c.matches(q)?[c]:[]),...c.querySelectorAll(q)])}
+    querySelector(q){return this.querySelectorAll(q)[0]||null}
+    closest(q){return this.matches(q)?this:this.parent?.closest(q)}
+    focus(){doc.activeElement=this}
+    addEventListener(){}
+  }
+  doc.createElement=t=>new Element(t);
+  const host=new Element('div'),one=old('one',[entry(1)]),two=old('two',[entry(2)]);
+  const options={host,attempts:[one,two],count:()=>0,summary:()=>'',codeFor:a=>a.code,onOpen:()=>{},onDelete:()=>{}};
+  V.renderHistoryRows(options);
+  host.querySelectorAll('button').find(b=>b.dataset.ticketDelete==='one').focus();
+  V.renderHistoryRows(options);
+  assert.equal(doc.activeElement.dataset.ticketDelete,'one');
+  V.renderHistoryRows({...options,attempts:[two],unavailableEntries:()=>[entry(2)]});
+  assert.equal(doc.activeElement.dataset.ticketDelete,'two');
+  assert.equal(host.querySelectorAll('button').length,1);
+});
