@@ -87,3 +87,185 @@ test('linear plot follows the current bank condition and fails closed on unsuppo
   assert.equal(LinearPlot.parseCondition([condition[0],'$F=x y\\to\\max$',condition[2]]),null);
   assert.equal(LinearPlot.parseCondition([condition[0],condition[1],'$x+y\\le4,0\\le x\\le3,unsupported$']),null);
 });
+
+const FrequencyPlot=require('../shared/trainer-frequency-plot.js');
+const frequencyCases=[
+  [
+    "inertial",
+    [
+      "Найди частотные характеристики апериодического звена: действительную и мнимую части, амплитуду и фазу.",
+      "$W(s)=\\frac{k}{Ts+1},\\quad k>0,\\ T>0$"
+    ]
+  ],
+  [
+    "bode",
+    [
+      "Построй логарифмические амплитудную и фазовую частотные характеристики апериодического звена.",
+      "$W(s)=\\frac{k}{Ts+1},\\quad k>0,\\ T>0$"
+    ]
+  ],
+  [
+    "allpass",
+    [
+      "Построй годографы двух звеньев при возрастании частоты от нуля до бесконечности.",
+      "$W_1(s)=\\frac{s-1}{s+1},\\qquad W_2(s)=\\frac{s+1}{s-1}$"
+    ]
+  ],
+  [
+    "integral",
+    [
+      "Построй годограф интегрирующего звена с инерцией при положительных частотах.",
+      "$W(s)=\\frac{k}{s(Ts+1)},\\quad k>0,\\ T>0$"
+    ]
+  ],
+  [
+    "delay",
+    [
+      "Найди частотные характеристики и построй годограф апериодического звена с запаздыванием.",
+      "$W(s)=\\frac{ke^{-\\tau s}}{Ts+1},\\quad k>0,\\ T>0,\\ \\tau>0$"
+    ]
+  ],
+  [
+    "mikhailov",
+    [
+      "Проверь устойчивость по критерию Михайлова. Покажи, как годограф пересекает оси.",
+      "$D(s)=s^3+4s^2+5s+2"
+    ]
+  ],
+  [
+    "mikhailov",
+    [
+      "Проверь устойчивость по критерию Михайлова. Построй годограф характеристического полинома.",
+      "$D(s)=4s^4+2s^3+3s^2+2s+1$"
+    ]
+  ]
+];
+const sampleFrequency=(i,t)=>FrequencyPlot.sample(...frequencyCases[i],t);
+const closeFrequency=(a,b)=>assert.ok(Math.abs(a-b)<1e-10, a+' != '+b);
+
+test('frequency plots use the current formula and fail closed',()=>{
+  assert.equal(Object.isFrozen(FrequencyPlot),true);
+  frequencyCases.forEach(([kind,lines],i)=>{
+    assert.ok(FrequencyPlot.parseCondition(kind,lines));
+    const svg=FrequencyPlot.render(kind,lines), count=[4,2,1,1,1,1,2][i];
+    assert.match(svg,/data-frequency-kind="[^"]+"/);
+    assert.equal((svg.match(/<svg class="trainer-frequency-plot"/g)||[]).length,count);
+    assert.equal((svg.match(/role="img" aria-label="/g)||[]).length,count);
+    assert.match(svg,/class="trainer-frequency-direction"/);
+    assert.doesNotMatch(svg,/<script|NaN|Infinity|onload=/);
+    assert.equal(FrequencyPlot.render(kind,[lines[0],lines[1]+'x']),'');
+    assert.equal(FrequencyPlot.render(kind,[lines[0]+'; дополнительное условие',lines[1]]),'');
+    assert.equal(FrequencyPlot.render(kind,[...lines,'$x=1$']),'');
+    assert.equal(FrequencyPlot.render(kind,[lines[0],'<svg onload="alert(1)">']),'');
+    assert.equal(FrequencyPlot.sample(kind,lines,-0.1),null);
+    assert.equal(FrequencyPlot.sample(kind,lines,NaN),null);
+  });
+  assert.equal(FrequencyPlot.render('mikhailov3',frequencyCases[5][1]),'');
+  assert.equal(FrequencyPlot.render('inertial',frequencyCases[1][1]),'');
+  assert.equal(FrequencyPlot.render('delay',[frequencyCases[4][1][0],frequencyCases[4][1][1].replace('>0','<0')]),'');
+  assert.ok(FrequencyPlot.parseCondition('mikhailov',[frequencyCases[5][1][0],frequencyCases[5][1][1]+'$']));
+});
+
+test('inertial and Bode curves use analytical normalized frequency characteristics',()=>{
+  const zero=sampleFrequency(0,0),one=sampleFrequency(0,1),two=sampleFrequency(0,2),limit=sampleFrequency(0,Infinity);
+  assert.deepEqual([zero.p,zero.q,zero.amp,zero.phase],[1,0,1,0]);
+  closeFrequency(one.p,.5);closeFrequency(one.q,-.5);closeFrequency(one.amp,1/Math.sqrt(2));closeFrequency(one.phase,-45);
+  assert.ok(two.p<one.p&&two.q>one.q&&two.amp<one.amp&&two.phase<one.phase);
+  assert.deepEqual([limit.p,limit.q,limit.amp,limit.phase],[0,0,0,-90]);
+  closeFrequency(sampleFrequency(1,1).db,-10*Math.log10(2));
+  assert.equal(sampleFrequency(1,.1).asymptote,0);
+  assert.equal(sampleFrequency(1,10).asymptote,-20);
+  assert.equal(sampleFrequency(1,100).asymptote,-40);
+  const bode=FrequencyPlot.render(...frequencyCases[1]);
+  assert.match(bode,/−3,01 дБ/);
+  assert.match(bode,/stroke-dasharray="6 4"/);
+  assert.match(bode,/лог. шкала/);
+});
+
+test('allpass directions, integrating asymptote and delay spiral follow the equations',()=>{
+  assert.deepEqual(sampleFrequency(2,0),{p:-1,q1:0,q2:0});
+  assert.deepEqual(sampleFrequency(2,Infinity),{p:1,q1:0,q2:0});
+  const h=sampleFrequency(2,1);
+  closeFrequency(h.p,0);closeFrequency(h.q1,1);closeFrequency(h.q2,-1);
+  for(const w of [.1,.5,1,2,10]){
+    const v=sampleFrequency(2,w);
+    closeFrequency(v.p*v.p+v.q1*v.q1,1);
+    assert.ok(v.q1>0&&v.q2<0);
+    const next=sampleFrequency(2,w+.1);
+    assert.ok(Math.atan2(next.q1,next.p)<Math.atan2(v.q1,v.p));
+    assert.ok(Math.atan2(next.q2,next.p)>Math.atan2(v.q2,v.p));
+  }
+  assert.deepEqual(sampleFrequency(3,0),{p:-1,q:-Infinity});
+  assert.deepEqual(sampleFrequency(3,Infinity),{p:0,q:0});
+  const i=sampleFrequency(3,1);
+  closeFrequency(i.p,-.5);closeFrequency(i.q,-.5);
+  for(const w of [.01,.1,1,10]){
+    const v=sampleFrequency(3,w),next=sampleFrequency(3,w+.1);
+    assert.ok(v.p<0&&v.q<0&&next.p>v.p&&next.q>v.q);
+  }
+  assert.match(FrequencyPlot.render(...frequencyCases[3]),/асимптота P\/\(kT\)=−1/);
+  const zero=sampleFrequency(4,0),end=sampleFrequency(4,Infinity);
+  assert.deepEqual([zero.p,zero.q,zero.amp,zero.phase],[1,0,1,0]);
+  assert.deepEqual([end.p,end.q,end.amp],[0,0,0]);
+  for(const w of [.1,1,10,30]){
+    const v=sampleFrequency(4,w),next=sampleFrequency(4,w+.1);
+    closeFrequency(Math.hypot(v.p,v.q),1/Math.hypot(1,w));
+    assert.ok(next.phase<v.phase&&next.amp<v.amp);
+  }
+  const delay=FrequencyPlot.render(...frequencyCases[4]);
+  assert.match(delay,/τ\/T = 1/);assert.match(delay,/число витков не ограничено/);
+});
+
+test('Mikhailov plots use the given polynomial and correctly cross the axes',()=>{
+  assert.deepEqual(sampleFrequency(5,0),{p:2,q:0});
+  closeFrequency(sampleFrequency(5,Math.SQRT1_2).p,0);
+  closeFrequency(sampleFrequency(5,Math.SQRT1_2).q,4.5*Math.SQRT1_2);
+  closeFrequency(sampleFrequency(5,Math.sqrt(5)).p,-18);
+  closeFrequency(sampleFrequency(5,Math.sqrt(5)).q,0);
+  const cubic=sampleFrequency(5,3);
+  assert.ok(cubic.p<0&&cubic.q<0);
+  assert.deepEqual(sampleFrequency(6,0),{p:1,q:0});
+  assert.deepEqual(sampleFrequency(6,1),{p:2,q:0});
+  closeFrequency(sampleFrequency(6,Math.sqrt(3/8)).p,7/16);
+  for(const w of [.01,.1,.5,1,1.1,2,10]){
+    const v=sampleFrequency(6,w);
+    assert.ok(v.p>0);
+    assert.ok(w===1?v.q===0:w<1?v.q>0:v.q<0);
+  }
+  assert.match(FrequencyPlot.render(...frequencyCases[5]),/ω=√5/);
+  assert.match(FrequencyPlot.render(...frequencyCases[6]),/IV квадранте/);
+});
+
+test('all sampled SVG curves remain within their chart frames',()=>{
+  for(const args of frequencyCases){
+    const html=FrequencyPlot.render(...args);
+    for(const [svg] of html.matchAll(/<svg[\s\S]*?<\/svg>/g)){
+      const rect=svg.match(/<rect x="(\d+)" y="(\d+)" width="(\d+)" height="(\d+)"/);
+      assert.ok(rect);
+      const [x,y,w,h]=rect.slice(1).map(Number);
+      for(const path of svg.matchAll(/<polyline points="([^"]+)"/g)){
+        const points=path[1].split(' ').map(p=>p.split(',').map(Number));
+        assert.ok(points.length>=3);
+        assert.ok(points.every(([px,py])=>px>=x-1e-5&&px<=x+w+1e-5&&py>=y-1e-5&&py<=y+h+1e-5));
+      }
+    }
+  }
+});
+
+test('frequency diagrams distinguish limits from attained points and keep labels precise',()=>{
+  const inertial=FrequencyPlot.render(...frequencyCases[0]);
+  assert.match(inertial,/max-width:860px/);
+  const bode=FrequencyPlot.render(...frequencyCases[1]);
+  assert.match(bode,/L−20 lg k, дБ/);
+  for(const i of [2,3]){
+    const html=FrequencyPlot.render(...frequencyCases[i]);
+    assert.match(html,/class="trainer-frequency-limit"/);
+  }
+  const delay=FrequencyPlot.render(...frequencyCases[4]);
+  const delaySvg=delay.match(/<svg[\s\S]*?<\/svg>/)[0];
+  assert.doesNotMatch(delaySvg,/<text[^>]*>ω→∞<\/text>|<text[^>]*>τ\/T = 1<\/text>/);
+  assert.match(delay,/τ\/T = 1/);
+  assert.match(delay,/стремится к началу координат/);
+  const quartic=FrequencyPlot.render(...frequencyCases[6]);
+  assert.equal((quartic.match(/<circle /g)||[]).length,4);
+});

@@ -141,12 +141,64 @@ const server=http.createServer((req,res)=>{
   await go('mots/');await p.locator('#tabs button').filter({hasText:'Задачи'}).click();await p.locator('#search').fill('40');const m=p.locator('#view article');await compact(m,'mots-practice');
   assert.equal(await fold(m,'hint').evaluate(e=>e.open),false);assert.ok(await fold(m,'solution').locator('.work').count()>0);await shot(m,'mots-breakdown');
   // Check every real practice answer, including a named concluding section.
-  for(let n=1;n<=53;n++){
+  const answerPlots={37:'locus',39:'phase',45:'nyquist'};
+  const checkAnswerPlot=async(card,name)=>{
+    const a=fold(card,'answer'),s=fold(card,'solution'),canvas=a.locator('canvas[data-plot="'+name+'"]');
+    assert.equal(await canvas.count(),1,name+' graph belongs to answer');
+    assert.equal(await canvas.isVisible(),false,name+' hidden before answer');
+    assert.equal(await s.evaluate(e=>e.open),false,name+' solution closed');
+    await open(a);
+    assert.equal(await canvas.isVisible(),true,name+' visible in answer');
+    assert.ok(await canvas.evaluate(e=>e.getContext('2d').getImageData(0,0,e.width,e.height).data.some((v,i)=>i%4===3&&v>0)),name+' canvas actually drawn');
+    assert.equal(await s.evaluate(e=>e.open),false,name+' still no solution open');
+    await open(s);
+    assert.equal(await card.locator('canvas[data-plot="'+name+'"]').count(),1,name+' no duplicate in solution');
+    await shot(a,'mots-answer-'+name);
+  };
+  const freqKinds={44:'mikhailov',54:'inertial',55:'bode',56:'allpass',57:'integral',58:'delay',59:'mikhailov'};
+  const sourceExpected={54:2,55:3,56:5,57:6,58:7};
+  const checkFrequencyPlot=async(card,n,mode)=>{
+    const a=fold(card,'answer'),s=fold(card,'solution'),plot=a.locator('.trainer-frequency-plots[data-frequency-kind="'+freqKinds[n]+'"]');
+    assert.equal(await plot.count(),1,'frequency graph belongs to answer #'+n);
+    assert.equal(await plot.first().isVisible(),false,'hidden before answer #'+n);
+    assert.equal(await s.evaluate(e=>e.open),false,'solution closed #'+n);
+    await open(a);
+    assert.equal(await plot.first().isVisible(),true,'frequency graph visible #'+n);
+    assert.equal(await plot.locator('svg.trainer-frequency-plot').count(),({54:4,55:2,59:2})[n]||1,'frequency SVG rendered #'+n);
+    const size=await plot.first().boundingBox(),bounds=await card.boundingBox();
+    assert.ok(size.width<=bounds.width&&size.width<=width,'frequency graph fits layout #'+n);
+    assert.equal(await s.evaluate(e=>e.open),false,'still no solution open #'+n);
+    await open(s);
+    assert.equal(await s.locator('.trainer-frequency-plots').count(),0,'no duplicate graph in solution #'+n);
+    if(sourceExpected[n]){
+      const source=card.locator('.meta a').filter({hasText:'Практика 12, с. 1 · №'+sourceExpected[n]});
+      assert.equal(await source.count(),1,'practice source #'+n);
+      assert.match(decodeURIComponent(await source.getAttribute('href')),/Практики\/Пр\.12РР\.pdf#page=1$/);
+    }
+    if(n===59){
+      const source=card.locator('.meta a').filter({hasText:'Лекция 13, с. 3–4 · пример №2'});
+      assert.equal(await source.count(),1,'lecture source #'+n);
+      assert.match(decodeURIComponent(await source.getAttribute('href')),/Лекции\/Лекция 13Р\.pdf#page=3$/);
+    }
+    await shot(a,'mots-'+mode+'-frequency-'+n);
+  };
+  for(let n=1;n<=59;n++){
     await p.locator('#search').fill(String(n));
-    const a=fold(p.locator('#view article'),'answer');await open(a);
+    const a=fold(p.locator('#view article'),'answer');
+    if(answerPlots[n])await checkAnswerPlot(p.locator('#view article'),answerPlots[n]);
+    else if(freqKinds[n])await checkFrequencyPlot(p.locator('#view article'),n,'practice');
+    else await open(a);
     assert.ok((await a.locator('.trainer-fold-body').innerText()).trim(),'МОТС №'+n+' visible answer');
     if(n===48){assert.match(await a.locator('.trainer-fold-body').textContent(),/глобальным минимумом/);await shot(p.locator('#view article'),'mots-48-answer');}
     if(n===52){const card=p.locator('#view article'),plot=card.locator('.trainer-linear-plot');assert.equal(await plot.isVisible(),false);await open(fold(card,'solution'));assert.equal(await plot.isVisible(),true);assert.match(await plot.getAttribute('aria-label'),/\(3; 1\).*11/);const size=await plot.boundingBox(),bounds=await card.boundingBox();assert.ok(size.width<=bounds.width&&size.width<=width,'LP graph fits layout');await shot(card,'mots-52-graph');}
+  }
+  for(const [n,name] of Object.entries(answerPlots)){
+    await go('mots/?ticket=Z'+n);
+    await checkAnswerPlot(p.locator('#paper article').first(),name);
+  }
+  for(const n of Object.keys(freqKinds).map(Number)){
+    await go('mots/?ticket=Z'+n);
+    await checkFrequencyPlot(p.locator('#paper article').first(),n,'variant');
   }
   await go('mots/?ticket=Z48');await unifiedVariant('mots');await compact(p.locator('#paper article').first(),'mots-variant');
   assert.match(await fold(p.locator('#paper article').first(),'answer').locator('.trainer-fold-body').textContent(),/глобальным минимумом/);
