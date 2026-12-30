@@ -15,7 +15,7 @@ button,select,input{font:inherit;background:var(--panel);color:inherit;min-heigh
 button,summary,select{cursor:pointer}button:disabled{opacity:.42;cursor:default}
 button:hover,select:hover{border-color:var(--ink)}
 button[aria-pressed=true],.primary{color:var(--inv);background:var(--ink)}
-#tabs button{flex:auto;font-weight:600}#search{flex:1 1 200px;width:100%}
+#search{flex:1 1 200px;width:100%}
 
 body>.trainer-nav{padding-top:18px;padding-bottom:6px}
 article,.box{background:var(--panel);border:1px solid var(--line);padding:clamp(14px,3vw,28px);margin:14px 0;overflow-wrap:anywhere}
@@ -24,7 +24,7 @@ article details{border-top:1px solid var(--line)}
 details p{max-width:72ch;white-space:pre-line}
 #stats{font-size:14px}progress{width:100%;height:6px;accent-color:var(--ink);display:block}
 footer{margin-top:24px}#warning{color:var(--brick)}
-@media(max-width:550px){main{padding:10px}body>.trainer-nav{padding:9px 4px 1px;gap:0}#tabs{display:grid;grid-template-columns:1fr 1fr}.row button,select{flex:auto;font-size:15px}}
+@media(max-width:550px){main{padding:10px}body>.trainer-nav{padding:9px 4px 1px;gap:0}.row button,select{flex:auto;font-size:15px}}
 .exam-answer p{margin:0 0 11px}.theory-extra>summary{color:var(--soft)}.theory-material .theory-part{margin:0 0 16px}.theory-material .theory-part:last-child{margin-bottom:5px}.theory-material h3{margin:6px 0 8px;font-size:16px;line-height:1.35}.theory-material p{margin:0 0 8px}
 .work{border-top:1px solid var(--line);padding:16px 0 8px}
 .work h3{display:flex;align-items:baseline;gap:10px;font-size:17px;margin:0 0 12px;line-height:1.4}
@@ -79,12 +79,6 @@ article code{white-space:pre-wrap;display:block}
 @media(max-width:800px){#group{width:100%}#legend{gap:2px 10px}}
 #legend .proof-footnote{min-height:0;padding:0 3px;line-height:inherit;vertical-align:baseline;color:inherit;font-weight:400;text-decoration:none}#legend .proof-footnote .footnote-label{text-decoration:underline;text-underline-offset:.18em;text-decoration-thickness:1px}#legend .proof-footnote:focus{outline:none}#legend .proof-footnote:hover .footnote-label,#legend .proof-footnote:focus-visible .footnote-label{text-decoration-thickness:2px}
 .undo-grade{font-size:13px;padding:5px 8px}
-.theorem-copy{float:right;display:inline-grid;place-items:center;margin-left:8px;width:36px;height:30px;min-height:0;padding:0;border:1px solid var(--line);border-radius:5px;background:var(--panel);color:var(--ink);font-size:0;cursor:pointer}
-.theorem-copy::before{content:"";width:16px;height:16px;background:currentColor;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%228%22%20y%3D%228%22%20width%3D%2212%22%20height%3D%2212%22%20rx%3D%222%22%2F%3E%3Cpath%20d%3D%22M16%205a2%202%200%200%200-2-2H5a2%202%200%200%200-2%202v9a2%202%200%200%200%202%202%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat}
-.theorem-copy[data-copy-state="ok"]::before{mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22m5%2012%204%204L19%206%22%2F%3E%3C%2Fsvg%3E")}
-.theorem-copy[data-copy-state="error"]::before{mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22m6%206%2012%2012M18%206%206%2018%22%2F%3E%3C%2Fsvg%3E")}
-.theorem-copy:focus-visible{outline:2px solid currentColor;outline-offset:2px}
-summary:has(>.theorem-copy){min-height:30px}
 .task-copy-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
 .task-copy-heading .theorem-copy{float:none;flex:none;margin-left:0}
 .optimization-note{margin:8px 0 12px;color:var(--soft);font-size:14px}
@@ -95,12 +89,7 @@ summary:has(>.theorem-copy){min-height:30px}
 .optimization-steps{margin:8px 0 12px;padding-inline-start:24px}
 .optimization-steps li{padding-left:3px;margin:0 0 9px}
 .optimization-steps li p{margin:0;line-height:1.55}
-.ticket-code-disclosure,.ticket-history{margin:0 0 12px}.ticket-code-disclosure>summary,.ticket-history>summary{cursor:pointer;color:var(--soft);font-size:.92rem;padding:5px 0}
-.ticket-code-disclosure .row{margin:6px 0}.ticket-code-disclosure input{flex:1 1 200px;min-width:0;width:100%}.ticket-code-disclosure code,.ticket-history code{overflow-wrap:anywhere}
-.ticket-history-count{color:var(--soft);font-size:.9em}.ticket-current{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:12px 0}.ticket-current [hidden]{display:none}
-#ticket-code-error{color:var(--brick)}#ticket-progress{font-size:14px;color:var(--soft)}#finish{margin-bottom:10px}
-#paper .row button[aria-pressed=true]{color:var(--inv);background:var(--ink)}
-</style><link rel="stylesheet" href="../shared/proof-notes.css?v=9"><link rel="stylesheet" href="../shared/trainer-overview.css?v=1"><link rel="stylesheet" href="../shared/trainer-variants.css?v=2"><script src="../shared/trainer-view.js?v=4"></script><link rel="stylesheet" href="../shared/trainer-card.css?v=1"><script src="../shared/trainer-card.js?v=2"></script><link rel="stylesheet" href="../shared/trainer-assessment.css?v=1"><script src="../shared/trainer-assessment.js?v=1"></script></head>
+</style><link rel="stylesheet" href="../shared/proof-notes.css?v=9"><link rel="stylesheet" href="../shared/trainer-overview.css?v=1"><link rel="stylesheet" href="../shared/trainer-variants.css?v=2"><script src="../shared/trainer-view.js?v=4"></script><link rel="stylesheet" href="../shared/trainer-card.css?v=1"><script src="../shared/trainer-card.js?v=3"></script><link rel="stylesheet" href="../shared/trainer-assessment.css?v=1"><script src="../shared/trainer-assessment.js?v=3"></script><link rel="stylesheet" href="../shared/trainer-shell.css?v=1"><script src="../shared/trainer-shell.js?v=1"></script><link rel="stylesheet" href="../shared/trainer-journal.css?v=1"><script src="../shared/trainer-journal.js?v=1"></script><link rel="stylesheet" href="../shared/trainer-clipboard.css?v=1"><script src="../shared/trainer-clipboard.js?v=1"></script></head>
 <body><nav class="trainer-nav" data-quiet-sync-success><a href="../">← Все тренажёры</a><a href="../account/">Аккаунт и синхронизация</a></nav>
 <main><h1>Математические основы теории систем</h1>
 <div id="stats" aria-live="polite"></div><progress max="109" value="0" aria-label="Самостоятельно"></progress>
@@ -108,21 +97,12 @@ summary:has(>.theorem-copy){min-height:30px}
 <section id="study">
 <div class="row"><select id="group" aria-label="Раздел"></select><input type="search" id="search" placeholder="Номер или тема" aria-label="Поиск"></div>
 <p id="focus-note" class="meta" hidden>Шесть тем из моих записей о том, что может попасться на экзамене. Я начал записывать не сразу, поэтому список неполный.</p>
-<div id="legend" class="proof-with-notes"><span data-mark="3"><b>✓</b> Самостоятельно</span><span data-mark="2"><b>◐</b> С подсказкой или разбором</span><span data-mark="1"><b>↻</b> Повторить</span><button id="star-key" type="button" class="proof-footnote" aria-label="Возможная тема: почему тема отмечена" data-proof-note="mots-star"><strong aria-hidden="true">★</strong> <span class="footnote-label">Возможная тема</span></button><button id="paragraph-key" type="button" class="proof-footnote" aria-label="Что означают номера параграфов" data-proof-note="mots-paragraph" hidden><span aria-hidden="true">§</span> <span class="footnote-label">Параграфы</span></button><div class="proof-note-bank" hidden><div data-note="mots-star"><p>Шесть тем из моих записей о том, что может попасться на экзамене. Я начал записывать не сразу, поэтому список неполный.</p></div><div data-note="mots-paragraph"><p>§ — параграф в практикуме Л. Д. Певзнера «Практикум по математическим основам теории систем» (Лань, 2013, 400 с.). Ссылки открывают нужную страницу сохранённой копии PDF.</p><p><a href="../archive/files/mots/%D0%9F%D1%80%D0%B0%D0%BA%D1%82%D0%B8%D0%BA%D1%83%D0%BC/%D0%9F%D1%80%D0%B0%D0%BA%D1%82%D0%B8%D0%BA%D1%83%D0%BC%20%D0%9F%D0%B5%D0%B2%D0%B7%D0%BD%D0%B5%D1%80%D0%B0%20%282013%29.pdf" target="_blank" rel="noopener">Открыть практикум (PDF)</a> · <a href="../archive/files/mots/%D0%9F%D1%80%D0%B0%D0%BA%D1%82%D0%B8%D0%BA%D1%83%D0%BC/%D0%9F%D1%80%D0%B0%D0%BA%D1%82%D0%B8%D0%BA%D1%83%D0%BC%20%D0%9F%D0%B5%D0%B2%D0%B7%D0%BD%D0%B5%D1%80%D0%B0%20%282013%29.pdf" download="Практикум Певзнера (2013).pdf">Скачать практикум (PDF)</a>.</p></div></div></div>
+<div id="legend" class="proof-with-notes"><span data-mark="3"><b>✓</b> Самостоятельно</span><span data-mark="2"><b>◐</b> С подсказкой</span><span data-mark="1"><b>↻</b> Повторить</span><button id="star-key" type="button" class="proof-footnote" aria-label="Возможная тема: почему тема отмечена" data-proof-note="mots-star"><strong aria-hidden="true">★</strong> <span class="footnote-label">Возможная тема</span></button><button id="paragraph-key" type="button" class="proof-footnote" aria-label="Что означают номера параграфов" data-proof-note="mots-paragraph" hidden><span aria-hidden="true">§</span> <span class="footnote-label">Параграфы</span></button><div class="proof-note-bank" hidden><div data-note="mots-star"><p>Шесть тем из моих записей о том, что может попасться на экзамене. Я начал записывать не сразу, поэтому список неполный.</p></div><div data-note="mots-paragraph"><p>§ — параграф в практикуме Л. Д. Певзнера «Практикум по математическим основам теории систем» (Лань, 2013, 400 с.). Ссылки открывают нужную страницу сохранённой копии PDF.</p><p><a href="../archive/files/mots/%D0%9F%D1%80%D0%B0%D0%BA%D1%82%D0%B8%D0%BA%D1%83%D0%BC/%D0%9F%D1%80%D0%B0%D0%BA%D1%82%D0%B8%D0%BA%D1%83%D0%BC%20%D0%9F%D0%B5%D0%B2%D0%B7%D0%BD%D0%B5%D1%80%D0%B0%20%282013%29.pdf" target="_blank" rel="noopener">Открыть практикум (PDF)</a> · <a href="../archive/files/mots/%D0%9F%D1%80%D0%B0%D0%BA%D1%82%D0%B8%D0%BA%D1%83%D0%BC/%D0%9F%D1%80%D0%B0%D0%BA%D1%82%D0%B8%D0%BA%D1%83%D0%BC%20%D0%9F%D0%B5%D0%B2%D0%B7%D0%BD%D0%B5%D1%80%D0%B0%20%282013%29.pdf" download="Практикум Певзнера (2013).pdf">Скачать практикум (PDF)</a>.</p></div></div></div>
 <div id="layout"><aside id="browser"><div class="trainer-overview-bar"><button type="button" class="trainer-overview-toggle" id="compact-view" aria-pressed="false" aria-controls="pick">Свернуть</button><button id="browse" aria-controls="pick" aria-expanded="false">Темы</button></div><nav id="pick" aria-label="Темы и карточки"></nav></aside><div id="content"><div id="view" tabindex="-1"></div><button id="review-undo" type="button" class="undo-grade" hidden>Отменить оценку</button>
 <div class="row" id="move"><button id="prev">← Назад</button><button id="random">Случайная</button><button id="next">Далее →</button></div>
 <small>← → смена карточки</small></div></div>
 </section>
-<section id="exam" hidden>
-<div class="row"><select aria-label="Теория в билете" id="pool"><option>40 вопросов СДО</option><option>СДО и дополнения по лекциям</option></select><button id="new" class="primary">Новый вариант</button></div>
-<p class="meta">Случайный вариант: два вопроса и три задачи.</p>
-<details class="ticket-code-disclosure" id="ticket-code-disclosure"><summary id="ticket-code-summary">Код варианта</summary>
-<form class="row" id="ticket-code-form"><input id="ticket-code" type="text" placeholder="Код варианта" aria-label="Код варианта" autocomplete="off" spellcheck="false" maxlength="512" aria-describedby="ticket-code-help ticket-code-error"><button id="ticket-code-submit" type="submit">Открыть вариант</button></form>
-<p id="ticket-code-help" class="meta">Код открывает выбранные карточки в указанном порядке вместо случайного билета. Например: <code>T:T38-T:D1-Z11-Z48</code>, где <code>T:T38</code> — вопрос Т38, <code>T:D1</code> — дополнительная теория Д1, <code>Z11</code> и <code>Z48</code> — задачи №11 и №48. Можно использовать кириллицу: <code>Т38-Д1-З11-З48</code>. До 30 разных карточек, через дефис, запятую или пробел.</p>
-<p id="ticket-code-error" role="alert" hidden></p></details>
-<details class="ticket-history" id="ticket-history"><summary id="ticket-history-summary">История вариантов <span class="ticket-history-count" id="ticket-history-count">(0)</span></summary><div id="ticket-history-list"></div></details>
-<div class="ticket-current"><div id="ticket-progress" aria-live="polite" hidden></div><button id="ticket-close" hidden>Закрыть вариант</button></div>
-<div id="paper"></div><button id="finish" class="primary" hidden disabled>Завершить вариант</button><button id="ticket-repeat" hidden>Повторить вариант</button>
+<section id="exam" hidden><div id="ticket-header"></div><div id="paper"></div>
 </section>
 <p id="warning" role="status"></p>
 <footer><details><summary>Источники и охват курса</summary>
@@ -131,7 +111,7 @@ summary:has(>.theorem-copy){min-height:30px}
 <p>Задачи тренировочные. Номера параграфов относятся к практикуму Л. Д. Певзнера по математическим основам теории систем, 2013. Ссылки на занятия ведут к общим темам.</p>
 </details></footer></main>
 <script src="../shared/vendor/katex-0.16.9/katex.min.js"></script>
-<script src="../shared/sync.js?v=2"></script><script src="../shared/study.js?v=5"></script><script src="../shared/trainer-variants.js?v=4"></script><script type="module" src="../shared/proof-notes.js?v=9"></script>
+<script src="../shared/sync.js?v=2"></script><script src="../shared/study.js?v=5"></script><script src="../shared/trainer-variants.js?v=5"></script><script type="module" src="../shared/proof-notes.js?v=9"></script>
 <script>
 (async()=>{
 'use strict';
@@ -252,7 +232,7 @@ const theoryMethod={"Т37":["analytic","lagrange","linear"],"Т38":["dichotomy",
 const lectures=[985870,985871,985872,985873,985875,987734,989719,992431,992432,994338,994339,996210,996211,997022], practices=[985876,985878,985879,985880,985882,987771,989720,992438,992440,994341,994342,996227,996228,997023];
 const bank=rows.map(([id,n,q,h,a,title,book,focus])=>({id,n,q,h,a,title,book,focus,type:id[0]}));
 const $=id=>document.getElementById(id), esc=TrainerShared.esc;
-const labels=['Теория','Задачи','Повторение','Билет'];
+const labels=['Теория','Задачи','Повторение','Варианты'];
 const focusNames=['','Эквивалентность автоматов','Алгоритм Форда','Метод Лагранжа','Из состояния в W','Из W в состояние','Минимизация функции'];
 const marks=['',...TrainerAssessment.labels];
 // Keep ratings in the shared journal so older stable clients preserve them on sync.
@@ -683,7 +663,7 @@ function taskStatement(c,shown,i){
  const title=shown?c.title:'Условие';
  const label=shown?displayId(c)+'. '+c.title:'Задача '+(i-1);
  const ctx=cardTerms(c,'statement'),condition=blocks(c.q,ctx),heading=markTerms(title,ctx);
- return '<section class="proof-with-notes" data-copy-section><h2 class="task-copy-heading" data-copy-heading><span>'+heading+'</span><button type="button" class="theorem-copy" title="Копировать" aria-label="Копировать условие задачи" aria-live="polite" data-copy-title="'+esc(label).replace(/"/g,'&quot;')+'">Копировать</button></h2>'+condition+termBank(ctx)+'</section>';
+ return '<section class="proof-with-notes" data-copy-section><h2 class="task-copy-heading" data-copy-heading><span>'+heading+'</span>'+TrainerClipboard.button('condition',{title:label})+'</h2>'+condition+termBank(ctx)+'</section>';
 }
 const motsHelp=new Map();
 function card(c,i){
@@ -702,16 +682,16 @@ function card(c,i){
    el.insertAdjacentHTML('beforeend',TrainerCard.fold('material',solution(c),{className:'answer',title:'Дополнительный материал'}));
   }
  }
- el.insertAdjacentHTML('beforeend','<div class="row trainer-assessment-panel trainer-assessment-actions"><b>Самооценка</b></div><details class="log"><summary>Журнал ошибок</summary></details>');
+ el.insertAdjacentHTML('beforeend',TrainerAssessment.panel({heading:'Самооценка',actionsClass:'row'})+TrainerJournal.fold('',{className:'log'}));
  marks.slice(1).forEach((m,k)=>{
   const b=TrainerAssessment.node(k,{attrs:{'data-score':k+1},pressed:(test?attemptScore(ticketStore.view,c):scores[c.id])===k+1,disabled:test&&Boolean(ticketStore.view?.finishedAt)});b.onclick=()=>rate(c,k+1,el);
-  el.querySelector('.row').append(b);
+  el.querySelector('.trainer-assessment-actions').append(b);
  });
- const undo=document.createElement('button');undo.type='button';undo.className='undo-grade';undo.dataset.undoGrade='';undo.textContent='Отменить оценку';undo.hidden=test?Boolean(ticketStore.view?.finishedAt)||!ticketUndo.has(ticketStore.view?.id+':'+ticketEntryKey(c)):!gradeUndo.has(c.id);undo.onclick=()=>undoGrade(c.id,el);el.querySelector('.row').append(undo);
- if(task){const key=(test?ticketStore.view?.id:'practice')+':'+c.id,reset=document.createElement('button');reset.type='button';reset.textContent='Сбросить просмотр подсказок';reset.hidden=true;el.querySelector('.row').append(reset);el.helpTracker=TrainerCard.watchHelp(el,{seen:motsHelp.get(key),onChange:v=>motsHelp.set(key,v),resetButton:reset})}
+ const undo=document.createElement('button');undo.type='button';undo.className='undo-grade';undo.dataset.undoGrade='';undo.textContent='Отменить оценку';undo.hidden=test?Boolean(ticketStore.view?.finishedAt)||!ticketUndo.has(ticketStore.view?.id+':'+ticketEntryKey(c)):!gradeUndo.has(c.id);undo.onclick=()=>undoGrade(c.id,el);el.querySelector('.trainer-assessment-actions').append(undo);
+ if(task){const key=(test?ticketStore.view?.id:'practice')+':'+c.id,reset=document.createElement('button');reset.type='button';reset.textContent='Сбросить просмотр подсказок';reset.hidden=true;el.querySelector('.trainer-assessment-actions').append(reset);el.helpTracker=TrainerCard.watchHelp(el,{seen:motsHelp.get(key),onChange:v=>motsHelp.set(key,v),resetButton:reset})}
  drawPlots(el);
  const log=el.querySelector('.log');
- log.ontoggle=()=>{if(log.open&&!log.querySelector('.trainer-journal'))TrainerShared.mountJournal(log,'mots:'+c.id)};
+ TrainerJournal.mount(log,'mots:'+c.id,{scopeKey:(test?ticketStore.view?.id:'ordinary')+':'+c.id});
  return el;
 }
 const topics=[
@@ -834,7 +814,7 @@ function revealSelection(){
 }
 function show(c){
  current=c;$('review-undo').hidden=mode!==2||!reviewUndo;$('layout').classList.toggle('empty',!c);options();$('move').hidden=!c;
- if(!c){TrainerCard.begin($('view'),'empty');$('view').textContent=mode===2&&!$('search').value?'Пока нечего повторять. Сюда попадают карточки с оценкой «Повторить» или «С подсказкой или разбором».':'Ничего не найдено.';return}
+ if(!c){TrainerCard.begin($('view'),'empty');$('view').textContent=mode===2&&!$('search').value?'Пока нечего повторять. Сюда попадают карточки с оценкой «Повторить» или «С подсказкой».':'Ничего не найдено.';return}
  TrainerCard.begin($('view'),mode+':'+c.id);$('view').replaceChildren(card(c));TrainerCard.end($('view'));last[mode]=c.id;
  try{localStorage.setItem(pos,JSON.stringify(last))}catch{}
 }
@@ -886,14 +866,17 @@ function finishTicket(){
  ticketControls.render();
 }
 function repeatTicket(){if(ticketStore.reload()&&ticketStore.repeat())showAttempt()}
-const ticketControls=TrainerVariants.mountControls({
- random:'new',codeForm:'ticket-code-form',codeInput:'ticket-code',codeButton:'ticket-code-submit',codeSummary:'ticket-code-summary',
- historySummary:'ticket-history-summary',historyCounter:'ticket-history-count',historyHost:'ticket-history-list',
- close:'ticket-close',complete:'finish',repeat:'ticket-repeat',status:'ticket-progress',store:ticketStore,
+const ticketControls=TrainerShell.mountVariants('#ticket-header',{
+ ids:{random:'new',codeForm:'ticket-code-form',codeInput:'ticket-code',codeButton:'ticket-code-submit',codeSummary:'ticket-code-summary',codeDisclosure:'ticket-code-disclosure',codeError:'ticket-code-error',historySummary:'ticket-history-summary',historyCounter:'ticket-history-count',historyHost:'ticket-history-list',close:'ticket-close',complete:'finish',repeat:'ticket-repeat',status:'ticket-progress'},
+ settingsHTML:'<select aria-label="Теория в варианте" id="pool"><option>40 вопросов СДО</option><option>СДО и дополнения по лекциям</option></select>',
+ codeHelp:'Код открывает выбранные карточки в указанном порядке вместо случайного варианта. Например: <code>T:T38-T:D1-Z11-Z48</code>, где <code>T:T38</code> — вопрос Т38, <code>T:D1</code> — дополнительная теория Д1, <code>Z11</code> и <code>Z48</code> — задачи №11 и №48. Можно использовать кириллицу: <code>Т38-Д1-З11-З48</code>. До 30 разных карточек, через дефис, запятую или пробел.',
+ extraHTML:'<p class="meta">Случайный вариант: два вопроса и три задачи.</p>'
+},{store:ticketStore,
  onRandom:randomTicket,onCode:loadTicketCode,onClose:closeTicket,onComplete:finishTicket,onRepeat:repeatTicket,
  historyOptions:{onOpen:openTicket,onDelete:deleteTicket}
 });
 [0,1,3,2].forEach(k=>{const b=document.createElement('button');b.dataset.mode=String(k);b.textContent=labels[k];b.onclick=()=>openMode(k);$('tabs').append(b)});
+TrainerShell.mount({nav:'#tabs',tabs:[{selector:'[data-mode="0"]',role:'theory'},{selector:'[data-mode="1"]',role:'practice'},{selector:'[data-mode="3"]',role:'variants'},{selector:'[data-mode="2"]',role:'review'}],pickerToggle:'#compact-view',hasPicker:role=>role!=='variants'});
 function filterCards(){opened.clear();anchor=-1;refresh();toggleMenu(true)}
 $('search').oninput=filterCards;$('group').onchange=filterCards;
 function step(d){if(!list.length)return;show(list[(list.indexOf(current)+d+list.length)%list.length]);toggleMenu(false);if($('view').getBoundingClientRect().top<0)$('view').scrollIntoView()}
@@ -956,4 +939,4 @@ window.TrainerView?.mount({
  }
 });
 })();
-</script><script type="module" src="../shared/theorem-copy.js?v=3"></script></body></html>
+</script></body></html>
