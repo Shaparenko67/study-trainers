@@ -26,3 +26,7 @@ node tools/format-trainer-banks.cjs --check
 
 node tools/build-study-editor-broker.mjs --check
 PYTHONDONTWRITEBYTECODE=1 python3 tests/card-bank-source.test.py
+
+if [[ "${BANK_MIGRATION_BASE:-}" =~ ^[0-9a-f]{40}$ && "$BANK_MIGRATION_BASE" != "0000000000000000000000000000000000000000" ]]; then
+  node tools/check-bank-migration.cjs "$BANK_MIGRATION_BASE" "$(git rev-parse HEAD)"
+fi

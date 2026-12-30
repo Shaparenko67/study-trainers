@@ -48,10 +48,20 @@ for(const subject of Object.keys(sandbox.window.StudyCards.banks)){
   result=publishedIndex.slice(0,tags[0].index)+publishedIndex.slice(tags[0].index+tags[0][0].length);
  }
  const fallback='window.TrainerLive ||= {prepare:async()=>{},value:(_,v)=>v,marker:(_,__,v)=>v,raw:()=>String.raw};';
- const scripts=external?[...result.matchAll(/<script\s+data-trainer-adapter\s*>([\s\S]*?)<\/script>/gi)]:[...result.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+ const scripts=external?[...result.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)].filter(m=>/\bdata-trainer-adapter(?:\s|=|$)/i.test(m[1])):[...result.matchAll(/<script>([\s\S]*?)<\/script>/g)];
  const main=external?(scripts.length===1?scripts[0]:null):scripts.sort((a,b)=>b[1].length-a[1].length)[0];
- if(!main||!main[1].trim()||!external&&main[1].length<1000)throw Error(subject+': missing main adapter script');
- const body=main[1];
+ if(!main)throw Error(subject+': missing main adapter script');
+ let body=external?main[2]:main[1];
+ if(external){
+  const src=main[1].match(/\bsrc\s*=\s*(["'])(.*?)\1/i)?.[2];
+  if(/\b(?:async|defer|type)\s*(?:=|\s|$)/i.test(main[1]))throw Error(subject+': expected classic synchronous adapter');
+  if(src!==undefined){
+   if(!/^(?:\.\/)?adapter\.js(?:\?[^"']*)?$/.test(src)||body.trim())throw Error(subject+': invalid external adapter path');
+   body=fs.readFileSync(path.join(root,subject,'adapter.js'),'utf8');
+   if(/<\/script\b/i.test(body))throw Error(subject+': escape closing script tags inside adapter literals before embedding');
+  }
+ }
+ if(!body.trim()||!external&&body.length<1000)throw Error(subject+': missing main adapter script');
  let wrapped;
  if(/^\s*\(async\s*\(\)\s*=>\s*\{/.test(body)){
   wrapped=fallback+'\n'+body.replace(/^(\s*\(async\s*\(\)\s*=>\s*\{)/,(m,prefix)=>prefix+'\nawait window.TrainerLive.prepare();\n'+bank+'\n');

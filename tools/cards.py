@@ -438,8 +438,8 @@ def card_source_path(subject, index):
     return f"{subject}/bank.js"
 
 
-def github_request(url, body=None):
-    req = urllib.request.Request(url, data=json.dumps(body).encode() if body else None, method="PUT" if body else "GET",
+def github_request(url, body=None, method=None):
+    req = urllib.request.Request(url, data=json.dumps(body).encode() if body else None, method=method or ("PUT" if body else "GET"),
                                  headers={"Authorization": "Bearer " + token(), "Accept": "application/vnd.github+json",
                                           "User-Agent": "study-cards"})
     try:
@@ -486,6 +486,7 @@ def fetch_snapshot(subject):
     index_path = f"{subject}/index.html"
     source, sha = read_source(subject, index_path)
     path = card_source_path(subject, source)
+    ref = None
     if path != index_path:
         # Read both the layout selector and bank from one immutable commit.
         ref=branch_revision()
@@ -494,11 +495,32 @@ def fetch_snapshot(subject):
         if path != index_path:
             source, sha=read_source(subject,path,ref)
     source=to_units(source)
-    return source, sha, scan(source, subject), path
+    return source, sha, scan(source, subject), path, ref
 
 
 def fetch(subject):
     return fetch_snapshot(subject)[:3]
+
+
+def commit_bank(subject, source_path, revision, content, message):
+    # Atomic exact expectedHeadOid protects the activation marker as well as bank bytes.
+    if source_path != f"{subject}/bank.js" or not re.fullmatch(r"[a-fA-F0-9]{40}", revision or ""):
+        raise Conflict("Неверная ревизия источника карточек.")
+    request_body={
+        "query": "mutation CommitBank($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { oid } } }",
+        "variables":{"input":{"branch":{"repositoryNameWithOwner":REPO,"refName":"refs/heads/"+BRANCH.removeprefix("refs/heads/")},
+                              "expectedHeadOid":revision,"message":{"headline":message},
+                              "fileChanges":{"additions":[{"path":source_path,"contents":base64.b64encode(content.encode("utf-8")).decode()}]}}}}
+    result=github_request(API+"/graphql",request_body,method="POST")
+    errors=result.get("errors",[])
+    if errors:
+        if any(e.get("type")=="STALE_DATA" or re.search(r"expected.*(?:head|oid|branch|point)|(?:head|branch).*changed|stale",str(e.get("message","")),re.I) for e in errors):
+            raise Conflict("Ветка изменилась во время записи. Сохраните ещё раз.")
+        raise CardError("GitHub отклонил запись источника карточек.")
+    commit=(((result.get("data") or {}).get("createCommitOnBranch") or {}).get("commit") or {}).get("oid","")
+    if not re.fullmatch(r"[a-fA-F0-9]{40}",commit):
+        raise CardError("GitHub не подтвердил запись.")
+    return commit
 
 
 def find(cards, key):
@@ -512,9 +534,9 @@ def base_path(path):
     return path.with_suffix(".base.json")
 
 
-def write_base(path, subject, card):
+def write_base(path, subject, card, source_path=None):
     base_path(path).write_text(json.dumps(
-        {"subject": subject, "key": card.key, "values": [f.value for f in card.fields], "text": to_text(subject, card)},
+        {"subject": subject, "key": card.key, "sourcePath": source_path or f"{subject}/index.html", "labels": [f.label for f in card.fields], "values": [f.value for f in card.fields], "text": to_text(subject, card)},
         ensure_ascii=True), encoding="utf-8")
 
 
@@ -527,7 +549,7 @@ def read_base(path):
 
 
 def open_card(subject, key):
-    _, _, cards = fetch(subject)
+    _, _, cards, source_path, _ = fetch_snapshot(subject)
     card = find(cards, key)
     CACHE.mkdir(parents=True, exist_ok=True)
     path = CACHE / (subject + "-" + re.sub(r"[^\w-]+", "_", card.key) + ".card")
@@ -539,7 +561,7 @@ def open_card(subject, key):
         if unsaved:
             print("Здесь остались правки, которых нет на GitHub. Чтобы начать заново, удалите этот файл.", file=sys.stderr)
             return path
-    write_base(path, subject, card)
+    write_base(path, subject, card, source_path)
     text = from_units(to_text(subject, card))
     if not path.exists() or path.read_text(encoding="utf-8") != text:
         path.write_text(text, encoding="utf-8", newline="\n")
@@ -555,8 +577,11 @@ def save(path):
     if text == before:
         return "Изменений нет."
     for attempt in range(2):
-        source, sha, cards, source_path = fetch_snapshot(subject)
+        source, sha, cards, source_path, revision = fetch_snapshot(subject)
         card, parts = find(cards, key), dict(text)
+        labels = [field.label for field in card.fields]
+        if ("labels" in base and base["labels"] != labels) or ("labels" not in base and source_path != base.get("sourcePath", f"{subject}/index.html")):
+            raise CardError("Источник или порядок полей изменился. Скопируйте свои правки и откройте карточку заново.")
         if len(card.fields) != len(base["values"]) or set(parts) != set(before):
             changed(card, parts)
             raise CardError("Карточка на GitHub стала другой. Скопируйте свои правки, удалите файл и откройте карточку снова.")
@@ -573,13 +598,13 @@ def save(path):
             break
         result = from_units(patch(source, subject, cards, edits))
         try:
+            message=f"[editor] {subject}: {key}"
             if source_path.endswith("/bank.js"):
-                _, current_sha, _, current_path = fetch_snapshot(subject)
-                if current_sha != sha or current_path != source_path:
-                    raise Conflict("Источник карточек изменился во время записи. Сохраните ещё раз.")
-            commit = request(subject, {"message": f"[editor] {subject}: {key}", "branch": BRANCH, "sha": sha,
-                                       "content": base64.b64encode(result.encode("utf-8")).decode()},
-                             source_path=source_path)["commit"]["sha"]
+                commit=commit_bank(subject,source_path,revision,result,message)
+            else:
+                commit = request(subject, {"message": message, "branch": BRANCH, "sha": sha,
+                                           "content": base64.b64encode(result.encode("utf-8")).decode()},
+                                 source_path=source_path)["commit"]["sha"]
             break
         except Conflict:
             if attempt:
@@ -587,7 +612,7 @@ def save(path):
     # An untouched part keeps its old base: the file still shows the old text, and the next save must not send it.
     for i, f in enumerate(card.fields, 1):
         f.value = base["values"][i - 1] if text[i] == before[i] else edits.get(f, f.value)
-    write_base(path, subject, card)
+    write_base(path, subject, card, source_path)
     return f"Сохранено в {BRANCH} · {commit[:7]}" if commit else "На GitHub уже такой текст."
 
 

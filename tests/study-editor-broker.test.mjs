@@ -41,6 +41,16 @@ function fixture(opt={}){
    assert.deepEqual(JSON.parse(params.body),{repository_ids:[1497448477],permissions:{contents:"write"}});
    return response({token:appBearer,expires_at:new Date(now+3600000).toISOString(),permissions:{contents:"write",metadata:"read",...(opt.broad?{issues:"write"}:{})},repositories:[{id:1497448477,full_name:"shafed/study-trainers"}]});
   }
+  if(url==="https://api.github.com/graphql"){
+   assert.equal(params.headers.Authorization,"Bearer "+appBearer);assert.equal(params.method,"POST");
+   const body=JSON.parse(params.body),input=body.variables.input;
+   assert.match(body.query,/createCommitOnBranch/);assert.equal(input.expectedHeadOid,bankCommitSha);
+   assert.deepEqual(input.branch,{repositoryNameWithOwner:"shafed/study-trainers",refName:"refs/heads/main"});
+   assert.equal(input.fileChanges.additions.length,1);assert.equal(input.fileChanges.additions[0].path,"matan/bank.js");
+   if(opt.rollback)return response({errors:[{type:"STALE_DATA",message:"expected head changed"}]});
+   writes.push({content:input.fileChanges.additions[0].contents});
+   return response({data:{createCommitOnBranch:{commit:{oid:commitSha}}}});
+  }
   if(url.startsWith("https://api.github.com/repos/shafed/study-trainers/")){
    assert.equal(params.headers.Authorization,"Bearer "+appBearer);
    if(url.endsWith("/git/ref/heads/main"))return response({object:{type:"commit",sha:bankCommitSha}});

@@ -17,14 +17,14 @@ test('external bank builds through actual live projection without executing remo
    write(repo,file,data);write(site,file,data);
   }
   const bank='const ITEMS=[{id:"fixture",t:"Исходный термин",ru:"Определение"}];';
-  const page='<!doctype html><html><head><meta name="trainer-card-source" content="bank.js"></head><body><script src="bank.js"></script><script data-trainer-adapter>window.fixtureResult=ITEMS[0].t;</script></body></html>';
-  for(const dir of [repo,site]){write(dir,'glossary/index.html',page);write(dir,'glossary/bank.js',bank)}
+  const page='<!doctype html><html><head><meta name="trainer-card-source" content="bank.js"></head><body><script src="bank.js"></script><script data-trainer-adapter src="adapter.js"></script></body></html>';
+  for(const dir of [repo,site]){write(dir,'glossary/index.html',page);write(dir,'glossary/bank.js',bank);write(dir,'glossary/adapter.js','window.fixtureResult=ITEMS[0].t;')}
   const git=(...args)=>cp.execFileSync('git',args,{cwd:repo,stdio:['ignore','pipe','pipe']});
   git('init','-q');git('-c','user.name=fixture','-c','user.email=fixture@example.invalid','add','.');git('-c','user.name=fixture','-c','user.email=fixture@example.invalid','commit','-qm','Fixture');
   const revision=git('rev-parse','HEAD').toString().trim();
   cp.execFileSync('node',[path.join(root,'tools/build-live-trainers.cjs'),site,revision],{cwd:repo});
   const built=fs.readFileSync(path.join(site,'glossary/index.html'),'utf8');
-  assert.match(built,/data-source-path="glossary\/bank.js"/);assert.doesNotMatch(built,/<script src="bank.js"/);
+  assert.match(built,/data-source-path="glossary\/bank.js"/);assert.doesNotMatch(built,/<script src="bank.js"/);assert.doesNotMatch(built,/<script data-trainer-adapter src="adapter.js"/);
   const manifest=JSON.parse(fs.readFileSync(path.join(site,'glossary','trainer-live.'+revision+'.json'),'utf8'));
   assert.equal(manifest.path,'glossary/bank.js');assert.equal(manifest.source,crypto.createHash('sha256').update(bank).digest('hex'));
   // Show that preparation precedes bank literal evaluation, and edits map by field instead of code.
@@ -36,4 +36,12 @@ test('external bank builds through actual live projection without executing remo
   const next=TrainerLiveData.inspect(bank.replace('Исходный термин','Другой термин'),'glossary');
   assert.equal(TrainerLiveData.mapChanges(manifest.fields,next.list).length,1);
  }finally{fs.rmSync(temp,{recursive:true,force:true})}
+});
+
+test('migration parity catches missing or reordered fields, not just valid syntax',()=>{
+ const {verifyMigration}=require('../tools/check-bank-migration.cjs');
+ const bank='const ITEMS=[{id:"fixture",t:"Исходный термин",ru:"Определение"}];';
+ verifyMigration('glossary','<script>'+bank+'</script>',bank);
+ assert.throws(()=>verifyMigration('glossary',bank,bank.replace('ru:"Определение"','ru:"Другое"')),/changes card fields/);
+ assert.throws(()=>verifyMigration('glossary',bank,'const ITEMS=[{id:"fixture",t:"Исходный термин"}];'),/changes card fields/);
 });

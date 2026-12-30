@@ -131,7 +131,32 @@ export function createBroker({fetcher,config,cardParser,signInstallJWT,loadPriva
    try{path=cardParser.sourcePath(subject,decodeText(index.content));}catch{fail(503,"Некорректная конфигурация источника карточек.");}
    if(path===entryPath)return index;
   }
-  return contents(subject,path,ref);
+  return {...await contents(subject,path,ref),revision:ref};
+ }
+ // The Contents API only checks a file blob. For a separate bank, the layout
+ // marker is in another file, so a branch-head CAS must cover both.
+ async function commitBank(current,next,message,a){
+  if(!SHA.test(current.revision||"")||!current.path.endsWith("/bank.js"))fail(409,"Неверная ревизия источника.");
+  const token=await installationToken(),bytes=utf8.encode(next);
+  const input={branch:{repositoryNameWithOwner:"shafed/study-trainers",refName:"refs/heads/main"},
+   expectedHeadOid:current.revision,message:{headline:message},fileChanges:{additions:[{path:current.path,contents:encode64(bytes)}]}};
+  // This is the only write; verify the live editor session just beforehand.
+  await requireGrant(a);
+  const r=await request("https://api.github.com/graphql",{method:"POST",headers:{...ghHeaders(token),"Content-Type":"application/json"},
+   body:JSON.stringify({query:"mutation CommitBank($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { oid } } }",variables:{input}})});
+  if(r.status===401)cached=null;
+  if(r.status===409||r.status===422)fail(409,"Ветка изменилась. Обновите карточку.");
+  if(!r.ok)fail(503,"GitHub не подтвердил запись.");
+  const responseData=await r.json();
+  if(responseData.errors?.length){
+   if(responseData.errors.some(e=>e.type==="STALE_DATA"||/expected.*(?:head|oid|branch|point)|(?:head|branch).*changed|stale/i.test(String(e.message))))fail(409,"Ветка изменилась. Обновите карточку.");
+   fail(503,"GitHub отклонил запись источника.");
+  }
+  const commit=responseData.data?.createCommitOnBranch?.commit?.oid;
+  if(!SHA.test(commit||""))fail(503,"GitHub вернул неполное подтверждение.");
+  const prefix=utf8.encode("blob "+bytes.length+"\0"),blob=new Uint8Array(prefix.length+bytes.length);blob.set(prefix);blob.set(bytes,prefix.length);
+  const sha=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-1",blob)),x=>x.toString(16).padStart(2,"0")).join("");
+  return {content:{sha},commit:{sha:commit}};
  }
  async function history(subject){
   // Include old inline-file history after migrating the canonical bank.
@@ -197,15 +222,11 @@ export function createBroker({fetcher,config,cardParser,signInstallJWT,loadPriva
     const {edits,keys}=safeEdits(cards,input.edits);let next;
     try{next=cardParser.patch(old,subject,cards,edits);}catch{fail(400,"Изменения не прошли проверку структуры карточек.");}
     if(next===old)fail(400,"Изменений нет.");
-    // Re-check the live session immediately before the only permitted write.
+    const message="[editor] "+subject+": "+keys.join(", ").replace(/[\x00-\x1f\x7f]/g," ").slice(0,140);
+    if(current.path.endsWith("/bank.js"))return response(await commitBank(current,next,message,a));
+    // Inline source: the path selector and card are one file, so existing blob CAS is sufficient.
     await requireGrant(a);
-    // If bank activation changed while the edit was being constructed, do not
-    // write to an obsolete bank. GitHub additionally checks the blob SHA.
-    if(current.path.endsWith("/bank.js")){
-     const latest=await source(subject);
-     if(latest.path!==current.path||latest.sha!==current.sha)fail(409,"Источник карточек изменился. Обновите карточку.");
-    }
-    const result=await github("/contents/"+current.path,{message:"[editor] "+subject+": "+keys.join(", ").replace(/[\x00-\x1f\x7f]/g," ").slice(0,140),branch:"main",sha:current.sha,content:encode64(utf8.encode(next))});
+    const result=await github("/contents/"+current.path,{message,branch:"main",sha:current.sha,content:encode64(utf8.encode(next))});
     if(!SHA.test(result.content?.sha||"")||!SHA.test(result.commit?.sha||""))fail(503,"GitHub вернул неполное подтверждение.");
     return response({content:{sha:result.content.sha},commit:{sha:result.commit.sha}});
    }

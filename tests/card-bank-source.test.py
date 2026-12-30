@@ -20,12 +20,17 @@ class Tests(unittest.TestCase):
   writes=[];calls=[]
   def req(subject,body=None,*,source_path=None,ref=None):
    calls.append((source_path,ref))
-   if body:
-    self.assertEqual(source_path,"matan/bank.js");self.assertEqual(body["sha"],SHA)
-    writes.append(base64.b64decode(body["content"]).decode());return {"commit":{"sha":COMMIT}}
+   if body: self.fail("Migrated source must not use a file-only Contents PUT")
    data=INDEX if source_path.endswith("index.html") else BANK
    return {"type":"file","path":source_path,"sha":SHA,"encoding":"base64","content":base64.b64encode(data.encode()).decode()}
-  with tempfile.TemporaryDirectory() as d,patch.object(cards,"CACHE",Path(d)),patch.object(cards,"request",side_effect=req),patch.object(cards,"branch_revision",return_value=COMMIT):
+  def graphql(url,body=None,method=None):
+   self.assertEqual(url,cards.API+"/graphql");self.assertEqual(method,"POST")
+   inp=body["variables"]["input"];self.assertEqual(inp["expectedHeadOid"],COMMIT)
+   self.assertEqual(inp["branch"],{"repositoryNameWithOwner":cards.REPO,"refName":"refs/heads/"+cards.BRANCH.removeprefix("refs/heads/")})
+   additions=inp["fileChanges"]["additions"];self.assertEqual(len(additions),1)
+   self.assertEqual(additions[0]["path"],"matan/bank.js");writes.append(base64.b64decode(additions[0]["contents"]).decode())
+   return {"data":{"createCommitOnBranch":{"commit":{"oid":COMMIT}}}}
+  with tempfile.TemporaryDirectory() as d,patch.object(cards,"CACHE",Path(d)),patch.object(cards,"request",side_effect=req),patch.object(cards,"branch_revision",return_value=COMMIT),patch.object(cards,"github_request",side_effect=graphql):
    p=cards.open_card("matan","№1")
    p.write_text(p.read_text().replace("Старый термин","Новый термин"))
    self.assertIn(COMMIT[:7],cards.save(p))
@@ -37,4 +42,17 @@ class Tests(unittest.TestCase):
    return {"type":"file","path":source_path,"sha":SHA,"encoding":"base64","content":base64.b64encode(INLINE.encode()).decode()}
   with patch.object(cards,"request",side_effect=req):
    src,sha,parsed=cards.fetch("matan");self.assertEqual(sha,SHA);self.assertEqual(parsed[0].key,"№1")
+ def test_stale_legacy_draft_never_writes_to_migrated_bank_without_schema(self):
+  with tempfile.TemporaryDirectory() as d:
+   target=Path(d)/"card.card";parsed=cards.scan(cards.to_units(INLINE),"matan")
+   card=parsed[0];cards.write_base(target,"matan",card)
+   base=cards.base_path(target);metadata=json.loads(base.read_text());metadata.pop("labels");metadata.pop("sourcePath");base.write_text(json.dumps(metadata))
+   target.write_text(cards.from_units(cards.to_text("matan",card)).replace("Старый термин","Новый термин"))
+   with patch.object(cards,"fetch_snapshot",return_value=(cards.to_units(BANK),SHA,parsed,"matan/bank.js",COMMIT)),patch.object(cards,"github_request") as remote:
+    with self.assertRaisesRegex(cards.CardError,"Источник или порядок полей"):cards.save(target)
+    remote.assert_not_called()
+ def test_atomic_branch_conflict_never_falls_back_to_contents_put(self):
+  with patch.object(cards,"github_request",return_value={"errors":[{"type":"STALE_DATA","message":"Expected head changed"}]}) as remote:
+   with self.assertRaises(cards.Conflict):cards.commit_bank("matan","matan/bank.js",COMMIT,BANK,"[editor] fixture")
+   self.assertEqual(remote.call_count,1);self.assertEqual(remote.call_args.args[0],cards.API+"/graphql")
 if __name__=="__main__":unittest.main(verbosity=2)
