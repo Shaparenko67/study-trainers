@@ -11,3 +11,17 @@ html:has(.proof-note-dialog[open]){overflow:hidden;overscroll-behavior:none}
 .proof-note-dialog .proof-note-title{min-width:0;overflow-wrap:anywhere;align-self:center}
 .proof-note-dialog .proof-note-title h4{margin:0;line-height:1.35;overflow-wrap:anywhere}
 .proof-note-dialog .proof-note-title button{max-width:100%;white-space:normal;text-align:start}
+
+/* Keep numbered footnotes attached to their word, including flexible step headings. */
+.proof-with-notes sup:has(> .proof-footnote){vertical-align:super;line-height:0;font-size:.75em}
+.proof-with-notes sup > .proof-footnote{display:inline;min-height:0;padding:0 1px;margin:0;font-size:inherit;line-height:1;vertical-align:baseline}
+.work h3:has(> sup > .proof-footnote){display:block}
+.work h3:has(> sup > .proof-footnote) > span:first-child{display:inline-flex;align-items:center;justify-content:center;vertical-align:baseline;margin-inline-end:10px}
+/* Legend notes without a heading should not leave a blank header row. */
+.proof-note-dialog .proof-note-header:has(.proof-note-title:empty){display:contents}
+.proof-note-dialog .proof-note-title:empty{display:none}
+.proof-note-dialog .proof-note-header:has(.proof-note-title:empty) .proof-note-close{float:right;margin:0 0 6px 12px}
+.proof-note-term{white-space:nowrap}
+.work h3:has(> .proof-note-term){display:block}
+.work h3:has(> .proof-note-term) > span:first-child:not(.proof-note-term){display:inline-flex;align-items:center;justify-content:center;vertical-align:baseline;margin-inline-end:10px}
+.work h3 .proof-note-term{display:inline;min-width:0;font:inherit;line-height:inherit;background:none;border-radius:0;text-align:inherit}
