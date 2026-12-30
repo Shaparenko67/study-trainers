@@ -124,6 +124,13 @@ const server=http.createServer((req,res)=>{
   await shot(mt,'matan-theory');await open(fold(mt,'statement'));assert.equal(await fold(mt,'proof').evaluate(e=>e.open),false);
   await p.locator('[data-tab="practice"]').click();await p.locator('[data-p="A1"]').click();const mp=p.locator('#pcard');
   await compact(mp,'matan-practice');assert.ok(await mp.locator('.step').count()>1);assert.equal(await fold(mp,'solution').evaluate(e=>e.open),true);await shot(mp,'matan-breakdown');
+  // Today's plan mixes theory with problems and takes every new card from another topic.
+  await p.evaluate(()=>{localStorage.removeItem('matan-exam-trainer-2027-v1');localStorage.removeItem('du-learning-v3')});
+  await go('matan/');await p.locator('[data-tab="review"]').click();
+  assert.match(await p.locator('#reviewcard').innerText(),/Чтобы пройти все карточки хотя бы раз, нужно около \d+ мин в день/);
+  assert.deepEqual((await p.locator('#reviewcard .review-row [data-review]').evaluateAll(nodes=>nodes.slice(0,5).map(n=>n.dataset.review))),['th:1:statement','p:A1:problem','th:17:statement','th:23:statement','th:30:statement']);
+  await go('diffeq/');await p.locator('#t6').click();
+  assert.deepEqual(await p.locator('#dash [data-act="dash-jump"]').evaluateAll(nodes=>nodes.slice(0,3).map(n=>n.dataset.dim)),['proof','theory','problem']);
   await go('matan/');await p.locator('[data-tab="practice"]').click();
   await oneGrade(mp,'matan-practice','p:A1:problem',()=>p.locator('[data-p="A1"]').click(),async()=>{await p.locator('[data-tab="theory"]').click();await p.locator('[data-th="1"]').click();await p.locator('[data-tab="practice"]').click()});
   await p.locator('[data-tab="theory"]').click();

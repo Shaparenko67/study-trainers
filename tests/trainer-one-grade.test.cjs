@@ -1,7 +1,7 @@
 // Ordinary cards: one attempt per opening, and undo returns the previous grade.
 // Runs the grade functions cut from the real pages on a fake storage and clock, without a browser.
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const TrainerGradeStore=require('../shared/trainer-grade-store.js'),TrainerAssessment=require('../shared/trainer-assessment.js'),TrainerShared=require('../shared/study.js'),TrainerStorage=require('../shared/storage.js');
+const TrainerGradeStore=require('../shared/trainer-grade-store.js'),TrainerAssessment=require('../shared/trainer-assessment.js'),TrainerShared=require('../shared/study.js'),TrainerStorage=require('../shared/storage.js'),TrainerSchedule=require('../shared/trainer-schedule.js');
 const TrainerDiffeqStorage=require('../diffeq/grade-storage.js');
 const DAY=86400000;
 const page=name=>fs.readFileSync(path.join(__dirname,'..',name,'index.html'),'utf8').replace(/\r\n/g,'\n');
@@ -15,9 +15,9 @@ function environment(){
 function matan(env){
  const {trainerStorage,Date}=env;
  const ticketStore={view:null},progressStore=TrainerStorage.guarded('matan',{env:{localStorage:trainerStorage}});
- return run({TrainerGradeStore,TrainerAssessment,TrainerShared,trainerStorage,progressStore,ticketStore,Date},`
+ return run({TrainerGradeStore,TrainerAssessment,TrainerSchedule,trainerStorage,progressStore,ticketStore,Date},`
   const KEY='matan',T=[],mode=()=>'proof',fresh=()=>({revision:6,th:{},p:{},mode:{}}),progress=()=>{},renderThMap=progress,renderPMap=progress,redrawKeepingJournal=progress;
-  let S=fresh(),graded=new Set();${cut(page('matan'),'const INTERVALS=TrainerShared.intervals;','function chunks(')}
+  let S=fresh(),graded=new Set();${cut(page('matan'),'const newStudy=()=>','function chunks(')}
   const key='p:A1:problem';
   return {open(){graded=new Set()},grade:(g,hints=0)=>Boolean(rateCard('p','A1','problem',g,hints)),undo:undoMatanGrade,
    attempts:()=>Object.values(study().attempts).filter(a=>a.key===key).map(a=>[a.grade,a.hints]),
@@ -26,16 +26,16 @@ function matan(env){
    otherTab(){const next=JSON.parse(trainerStorage.getItem(KEY));next.study.attempts.other={key,time:Date.now()+1,grade:0,hints:0};next.p.A1='bad';trainerStorage.setItem(KEY,JSON.stringify(next))}};`);
 }
 function diffeq(env){
- const {trainerStorage,Date}=env,source=page('diffeq'),data={events:{}},markers={};let n=0;
+ const {trainerStorage,Date}=env,source=page('diffeq'),data={events:{},settings:{}},markers={};let n=0;
  const gradeStore=TrainerGradeStore.create(TrainerDiffeqStorage.create({storage:trainerStorage,eventKey:'events',markerKey:'marks',data,markers,same:TrainerGradeStore.same}));
- return run({TrainerAssessment,TrainerShared,TrainerStorage,gradeStore,trainerStorage,Date,data,markers,uid:()=>'e'+(++n)},`
+ return run({TrainerAssessment,TrainerSchedule,TrainerStorage,gradeStore,trainerStorage,Date,data,markers,uid:()=>'e'+(++n)},`
   const grid=()=>{},refreshDashboard=grid;let given=null;
   ${cut(source,'let lastGradeUndo=null;','function theoremDim(')}
   const all=()=>history('B1','attempt');
   return {open(){given=null},undo(){const ok=undoDUGrade('B1');if(ok)given=null;return ok},
    grade(g,hints=0){const receipt=rememberGrade('B1',{dim:'problem',grade:g,hints:TrainerAssessment.manualHints(g,hints),mode:'practice'},{after:['err','help','clean'][g]},given);if(receipt)given=receipt;return Boolean(receipt)},
    attempts:()=>all().map(a=>[a.grade,a.hints]),
-   plan(){const {stage,due,streak,delayed,last}=stats('B1','problem');return {stage,due,streak,delayed,last:last&&[last.grade,last.time],mark:markers.B1}},
+   plan(){const {level,due,last}=stats('B1','problem');return {level,due,last:last&&[last.grade,last.time],mark:markers.B1}},
    otherTab(){const next=JSON.parse(trainerStorage.getItem('events'));next.events.other={key:'other',kind:'attempt',id:'B1',time:Date.now()+1,dim:'problem',grade:0,hints:0,mode:'practice'};trainerStorage.setItem('events',JSON.stringify(next))}};`);
 }
 for(const [name,create,writes] of [['matan',matan,1],['diffeq',diffeq,2]]){
