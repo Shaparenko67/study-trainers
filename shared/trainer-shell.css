@@ -30,3 +30,4 @@ nav.trainer-shell-tabs,div.trainer-shell-tabs{
 .trainer-variant-status{font-size:.92rem;color:var(--soft);margin:4px 0}
 .trainer-variant-help,.trainer-variant-empty{font-size:.9rem;color:var(--soft);overflow-wrap:anywhere}
 @media(max-width:520px){nav.trainer-shell-tabs,div.trainer-shell-tabs{grid-template-columns:repeat(auto-fit,minmax(104px,1fr))}}
+.trainer-variant-current:not(:has(.trainer-variant-status:not([hidden]),.trainer-variant-actions > :not([hidden]))){display:none}

@@ -11,7 +11,7 @@
     return '<details class="trainer-journal-panel '+esc(className)+'" data-trainer-journal'+(scope?' data-journal-scope="'+esc(scope)+'"':'')+(attrs?' '+attrs:'')+'><summary>Журнал ошибок <span data-journal-count>('+safeCount(count)+')</span></summary>'+body+'</details>';
   }
   const observers=new WeakMap(),openState=new Map(),wired=new WeakSet();
-  function remember(panel){const key=panel.dataset.journalScope;if(!key)return;if(openState.has(key))panel.open=openState.get(key);if(!wired.has(panel)){wired.add(panel);panel.addEventListener('toggle',()=>{if(panel.isConnected){openState.set(panel.dataset.journalScope,panel.open);while(openState.size>300)openState.delete(openState.keys().next().value)}})}}
+  function remember(panel){const key=panel.dataset.journalScope;if(!key)return;if(openState.has(key))panel.open=openState.get(key);if(!wired.has(panel)){wired.add(panel);const persist=open=>{if(panel.dataset.journalScope){openState.set(panel.dataset.journalScope,open);while(openState.size>300)openState.delete(openState.keys().next().value)}};panel.addEventListener('toggle',()=>{if(panel.isConnected)persist(panel.open)});panel.querySelector(':scope > summary')?.addEventListener('click',event=>{if(!event.defaultPrevented&&!event.target.closest('button,a'))persist(!panel.open)})}}
   function refresh(host){
     if(!host)return;
     const panels=host.matches?.('details[data-trainer-journal]')?[host]:[...host.querySelectorAll('details[data-trainer-journal]')];
@@ -33,7 +33,7 @@
       const summary=panel.querySelector(':scope > summary');if(summary)summary.innerHTML='Журнал ошибок <span data-journal-count>(0)</span>';
       else panel.insertAdjacentHTML('afterbegin','<summary>Журнал ошибок <span data-journal-count>(0)</span></summary>');panel.open=isOpen;
     }
-    panel.dataset.journalScope=scopeKey;remember(panel);const open=panel.open;
+    if(panel.dataset.journalScope!==scopeKey&&!openState.has(scopeKey))panel.open=false;panel.dataset.journalScope=scopeKey;remember(panel);const open=panel.open;
     root.TrainerShared?.mountJournal(panel,scope);
     panel.open=open;refresh(panel);return panel;
   }
