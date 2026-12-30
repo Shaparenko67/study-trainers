@@ -15,7 +15,10 @@ for(const subject of Object.keys(sandbox.window.StudyCards.banks)){
  const raw=external?readSource(sourcePath):rawIndex,original=inspect(raw,subject);
  const publishedIndex=fs.readFileSync(filename,'utf8');
  const published=external?fs.readFileSync(path.join(root,sourcePath),'utf8'):publishedIndex,current=inspect(published,subject);
- if(external&&(!original.list.length||original.list.some(f=>f.format==='html')))throw Error(subject+': external bank must contain all editable fields as JavaScript literals');
+ const duTheory=external&&subject==='diffeq'?sandbox.window.StudyCards.diffeqTheoryBlock(raw):null;
+ if(external&&(!original.list.length||subject==='diffeq'&&!duTheory||
+    original.list.some(f=>f.format==='html'&&(!duTheory||f.start<duTheory.start||f.end>duTheory.end))))
+  throw Error(subject+': external bank must contain all editable fields as JavaScript literals or exact DU theory markup');
  if(original.list.length!==current.list.length||original.list.some((a,i)=>['key','label','kind','format'].some(k=>a[k]!==current.list[i][k])))throw Error(subject+': build field mismatch');
  const manifest={subject,revision,path:sourcePath,source:sha(raw),shape:sha(original.shape),fields:safeManifest(original.list),publishedTags:current.list.map(f=>f.val.match(tagPattern)||[])};
  const manifestBody=JSON.stringify(manifest),manifestDigest=sha(manifestBody);
@@ -48,6 +51,17 @@ for(const subject of Object.keys(sandbox.window.StudyCards.banks)){
   const adapterTags=[...publishedIndex.matchAll(/<script\b([^>]*)>[\s\S]*?<\/script\s*>/gi)].filter(m=>/\bdata-trainer-adapter(?:\s|=|$)/i.test(m[1]));
   if(adapterTags.length!==1||tags[0].index>=adapterTags[0].index)throw Error(subject+': bank.js must precede data-trainer-adapter');
   result=publishedIndex.slice(0,tags[0].index)+publishedIndex.slice(tags[0].index+tags[0][0].length);
+  // Static materialization of DU's trusted, local theory template keeps the
+  // original DOM markers available BEFORE TrainerLive.prepare() patches it.
+  // Never run the external bank to obtain HTML or execute remote text.
+  if(duTheory){
+   const theory=sandbox.window.StudyCards.diffeqTheoryBlock(bank);
+   if(!theory)throw Error('diffeq: missing theory template');
+   const slot='<div id="theorySource" hidden></div>';
+   if(result.split(slot).length!==2)throw Error('diffeq: expected exactly one empty theorySource');
+   result=result.replace(slot,()=>'<div id="theorySource" hidden>'+theory.html+'</div>');
+   bank=bank.slice(0,theory.declStart)+bank.slice(theory.declEnd);
+  }
  }
  const fallback='window.TrainerLive ||= {prepare:async()=>{},value:(_,v)=>v,marker:(_,__,v)=>v,raw:()=>String.raw};';
  const scripts=external?[...result.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)].filter(m=>/\bdata-trainer-adapter(?:\s|=|$)/i.test(m[1])):[...result.matchAll(/<script>([\s\S]*?)<\/script>/g)];

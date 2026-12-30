@@ -14,7 +14,8 @@ function manifest(source,subject){
 }
 function bankRecords(source,subject){
  const records=[];
- StudyCards.scan(source,subject,{onBankItem:({bank,start,end})=>records.push([bank,source.slice(start,end)])});
+ const capture=({bank,start,end})=>records.push([bank,source.slice(start,end)]);
+ StudyCards.scan(source,subject,{onBankItem:capture,onArticle:capture});
  return records;
 }
 function verifyMigration(subject,oldSource,newSource){

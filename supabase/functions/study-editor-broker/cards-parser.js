@@ -21,7 +21,27 @@ function sourcePath(subject,index){
  if(markers.length!==1||markers[0]!=='bank.js')throw Error('Некорректный источник карточек.');
  return subject+'/bank.js';
 }
-function scan(source,subject,{onBankItem}={}){
+// DU keeps its existing HTML proof cards inside one deliberately restricted
+// String.raw declaration in bank.js. The scanner can retain the legacy HTML
+// field semantics and byte offsets without evaluating the template.
+const duTheoryOpen='const DU_THEORY_HTML=String.raw`';
+const duTheoryClose='`;\n// End DU theory HTML.';
+function diffeqTheoryBlock(source){
+ const declarations=[...source.matchAll(/^[ \t]*const\s+DU_THEORY_HTML\s*=/gm)];
+ if(!declarations.length)return null;
+ const declStart=declarations[0].index,start=declStart+duTheoryOpen.length;
+ const end=source.indexOf(duTheoryClose,start);
+ const html=source.slice(start,end);
+ if(declarations.length!==1||!source.startsWith(duTheoryOpen,declStart)||end<start||
+    !html.startsWith('<article class="q"')||!html.endsWith('</article>')||
+    /`|\$\{|\r|<\/script\b/i.test(html))throw Error('Некорректный шаблон теории ДУ.');
+ return {declStart,start,end,declEnd:end+duTheoryClose.length,html};
+}
+function duTheoryText(value){
+ if(/`|\$\{|\r|<\/script\b/i.test(value))throw Error('Не изменяйте границы шаблона теории.');
+ return value;
+}
+function scan(source,subject,{onBankItem,onArticle}={}){
  const cards=new Map();
  function add(key,label,start,end,value,encode,kind='text'){
   if(!cards.has(key))cards.set(key,{key,fields:[]});
@@ -124,18 +144,22 @@ function scan(source,subject,{onBankItem}={}){
   const str=source.slice(i).match(quoted)?.[0];
   if(str)add('№1','Формулировка · HTML',i,i+str.length,JSON.parse(str),encodeJSON,'html');
  }
- if(subject==='diffeq')for(const m of source.matchAll(/<article class="q"[^>]*\bid="q(k?)(\d+)"[^>]*>[\s\S]*?<\/article>/g)){
-  const key=(m[1]?'К':'СДО ')+m[2],html=m[0];
+ if(subject==='diffeq'){
+ const block=diffeqTheoryBlock(source),theory=block?.html??source,offset=block?.start??0;
+ const encode=block?duTheoryText:v=>v;
+ for(const m of theory.matchAll(/<article class="q"[^>]*\bid="q(k?)(\d+)"[^>]*>[\s\S]*?<\/article>/g)){
+  const key=(m[1]?'К':'СДО ')+m[2],html=m[0],base=offset+m.index;
+  onArticle?.({bank:'DU_THEORY_HTML',start:base,end:base+html.length});
   const title=/<h4[^>]*>([\s\S]*?)<\/h4>/.exec(html);
   if(title){
-   const start=m.index+title.index+title[0].indexOf('>')+1;
-   add(key,'Название',start,start+title[1].length,title[1],v=>v,'title');
+   const start=base+title.index+title[0].indexOf('>')+1;
+   add(key,'Название',start,start+title[1].length,title[1],encode,'title');
    const attr=/ data-name="([^"]*)"/.exec(html.split('>')[0]);
-   if(attr)cards.get(key).fields[0].attr=[m.index+attr.index+12,attr[1].length];
+   if(attr)cards.get(key).fields[0].attr=[base+attr.index+12,attr[1].length];
   }
   const segments=[...html.matchAll(/<div class="(f|proof-idea|pf|proof-note-bank)"[^>]*>/g)];
   const labels={f:'Формулировка','proof-idea':'Идея доказательства',pf:'Доказательство','proof-note-bank':'Сноски'};
-  function block(label,a,b){if(b>a)add(key,label+' · HTML',m.index+a,m.index+b,html.slice(a,b),v=>v,'html')}
+  function block(label,a,b){if(b>a)add(key,label+' · HTML',base+a,base+b,html.slice(a,b),encode,'html')}
   if(!segments.length)block('Ответ',html.indexOf('</summary>')+10,html.indexOf('</details>'));
   for(const seg of segments){
    const a=seg.index+seg[0].length;let depth=1;
@@ -144,6 +168,7 @@ function scan(source,subject,{onBankItem}={}){
     if(!depth){block(labels[seg[1]],a,a+tag.index);break}
    }
   }
+ }
  }
  return [...cards.values()].map(c=>({...c,title:c.fields.find(f=>/^(Название|Вопрос|Условие|Задание|Кратко|Формулировка|1)$/.test(f.label))?.value||c.fields[0].value}));
 }
@@ -207,4 +232,4 @@ function patch(source,subject,cards,edits){
  return next;
 }
 
-export {banks,sourcePath,scan,patch,problem,short,full};
+export {banks,sourcePath,diffeqTheoryBlock,scan,patch,problem,short,full};

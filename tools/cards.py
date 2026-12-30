@@ -205,6 +205,31 @@ class Reader:
         fields.append({"path": path[1:], "value": atom[0].strip(), "start": start, "end": self.pos, "encode": None})
 
 
+DU_THEORY_OPEN = "const DU_THEORY_HTML=String.raw`"
+DU_THEORY_CLOSE = "`;\n// End DU theory HTML."
+
+
+def diffeq_theory_block(source):
+    declarations = list(re.finditer(r"^[ \t]*const\s+DU_THEORY_HTML\s*=", source, re.M))
+    if not declarations:
+        return None
+    decl_start = declarations[0].start()
+    start = decl_start + len(DU_THEORY_OPEN)
+    end = source.find(DU_THEORY_CLOSE, start)
+    html = source[start:end]
+    if (len(declarations) != 1 or not source.startswith(DU_THEORY_OPEN, decl_start) or end < start
+            or not html.startswith('<article class="q"') or not html.endswith("</article>")
+            or re.search(r"`|\$\{|\r|</script\b", html, re.I)):
+        raise CardError("Некорректный шаблон теории ДУ.")
+    return start, html
+
+
+def du_theory_text(value):
+    if re.search(r"`|\$\{|\r|</script\b", value, re.I):
+        raise CardError("Не изменяйте границы шаблона теории.")
+    return value
+
+
 def scan(source, subject):
     cards = {}
 
@@ -267,9 +292,11 @@ def scan(source, subject):
             add("№1", "Формулировка · HTML", i, m.end(), json.loads(m[0]), encode_json)
 
     if subject == "diffeq":
-        same = lambda v: v
-        for m in re.finditer(r'<article class="q"[^>]*\bid="q(k?)([0-9]+)"[^>]*>[\s\S]*?</article>', source):
-            key, html, base = ("К" if m[1] else "СДО ") + m[2], m[0], m.start()
+        block = diffeq_theory_block(source)
+        offset, theory = block if block is not None else (0, source)
+        same = du_theory_text if block is not None else lambda v: v
+        for m in re.finditer(r'<article class="q"[^>]*\bid="q(k?)([0-9]+)"[^>]*>[\s\S]*?</article>', theory):
+            key, html, base = ("К" if m[1] else "СДО ") + m[2], m[0], offset + m.start()
             title = re.search(r"<h4[^>]*>([\s\S]*?)</h4>", html)
             if title:
                 field = add(key, "Название", base + title.start(1), base + title.end(1), title[1], same)
