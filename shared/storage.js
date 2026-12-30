@@ -13,6 +13,25 @@
     const raw=storage.getItem(key);return raw?JSON.parse(raw):fallback;
   }
   function writeJSON(storage,key,value){storage.setItem(key,JSON.stringify(value))}
+  // All records change or none does: [{key,text,copy},...]. After a refusal storage holds exactly what it
+  // held before, another tab's changes included, and TrainerSync remembers nothing about the attempt.
+  // A damaged record cannot be merged: its text goes to `copy` and it is replaced as a whole.
+  function writeAll(entries,env){
+    const local=env.localStorage,sync=env.TrainerSync,put=(key,from,to)=>{if(to===null)local.removeItem(key);else if(to!==from)local.setItem(key,to)};
+    const writes=entries.map(item=>({...item,before:local.getItem(item.key),after:(sync&&!item.copy?sync.combine(item.key,item.text):item.text)??null})),started=[];
+    try{
+      for(const item of writes){started.push(item);if(item.copy)local.setItem(item.copy,item.before);put(item.key,item.before,item.after)}
+    }catch(cause){
+      let lost=false;
+      // Backwards every step returns to a state that has already fitted into the storage.
+      for(const {key,text,copy,before,after} of started.reverse())try{
+        if(local.getItem(key)===after)put(key,after,before);
+        if(copy)local.removeItem(copy);
+      }catch{lost=true;sync?.accept(key,text)} // so that the page's next save of this record is written as is
+      throw Object.assign(Error('Records were not replaced',{cause}),{lost});
+    }
+    for(const {key,text,before,after} of writes)sync?.accept(key,text,before!==after);
+  }
   // A saved value that cannot be read is not an empty one. Ordinary writes leave it
   // alone; only an explicit reset or import replaces it, keeping a local copy.
   const plain=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
@@ -31,27 +50,12 @@
       if(damaged())throw Error('Сохранённые данные повреждены, запись не заменена.');
       writeJSON(synced(env),key,value);
     }
-    // Returns the way back. `previous` is the value the page still holds, so that
-    // TrainerSync can keep what another tab has saved meanwhile.
-    function replace(value,previous){
-      const raw=env.localStorage.getItem(key),copy=damaged()?key+':damaged:'+now():null;
-      if(copy)env.localStorage.setItem(copy,synced(env).getItem(key));
-      const discard=()=>{if(copy)env.localStorage.removeItem(copy)};
-      try{writeJSON(synced(env),key,value)}catch(error){discard();throw error}
-      return ()=>{
-        if(raw===null){env.localStorage.removeItem(key);synced(env).getItem(key)}
-        else synced(env).setItem(key,copy||previous===undefined?raw:JSON.stringify(previous));
-        discard();
-      };
-    }
-    return Object.freeze({read,write,replace,damaged});
+    const entry=value=>({key,text:JSON.stringify(value),copy:damaged()?key+':damaged:'+now():null});
+    const replace=value=>writeAll([entry(value)],env);
+    return Object.freeze({read,write,replace,entry,damaged});
   }
-  // Several records change together or not at all: [[store,value,previous],...].
-  function replaceAll(changes){
-    const undo=[];
-    try{for(const [store,value,previous] of changes)undo.push(store.replace(value,previous))}
-    catch(error){for(const back of undo.reverse())try{back()}catch{}throw error}
-  }
+  // Several records change together or not at all: [[store,value],...].
+  const replaceAll=(changes,env=root)=>writeAll(changes.map(([store,value])=>store.entry(value)),env);
   function position(key,env=root){
     function read(){try{const p=readJSON(env.localStorage,key,{});return p&&typeof p==='object'&&!Array.isArray(p)?p:{}}catch{return {}}}
     function save(field,value){try{writeJSON(env.localStorage,key,{...read(),[field]:value});return true}catch{return false}}

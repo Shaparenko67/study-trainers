@@ -15,6 +15,7 @@
   const copy=Object.freeze({condition:'Условие',answer:folds.answer,solution:folds.solution,statement:folds.statement,proof:folds.proof,scheme:'Схема'});
   const storage=Object.freeze({
     failed:'Не удалось сохранить в браузере.',
+    lost:'Прежнюю запись вернуть в браузер не удалось, она осталась только на этой странице. Не закрывайте её.',
     damaged:'Сохранённый прогресс повреждён: новые записи не сохраняются, старая запись не изменена.'
   });
   const variant=Object.freeze({

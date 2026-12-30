@@ -312,30 +312,34 @@ function getItem(key) {
  return value;
 }
 
-function setItem(key, value) {
- if (!allowed(key)) {
-   localStorage.setItem(key, value);
-   return;
- }
+// What to store so that a change made in another tab survives; undefined removes the record.
+function combine(key, value) {
  const current = localStorage.getItem(key);
  const base = ITEM_BASE.get(key) ?? null;
- let combined = value;
- if (ITEM_BASE.has(key) && current !== base) {
-   const parse = raw => raw === null ? undefined : JSON.parse(raw);
-   combined = JSON.stringify(merge(parse(base), parse(value), parse(current), [key], resolveConflict));
- }
+ if (!allowed(key) || !ITEM_BASE.has(key) || current === base) return value;
+ const parse = raw => raw === null ? undefined : JSON.parse(raw);
+ return JSON.stringify(merge(parse(base), parse(value), parse(current), [key], resolveConflict));
+}
+
+// Call after the record is stored: the caller's in-memory object still holds its own version.
+function accept(key, value, changed = true) {
+ if (!allowed(key)) return;
+ ITEM_BASE.set(key, value);
+ if (!changed) return;
+ pending = true;
+ if (message && localStorage.getItem(OWNER) && !conflict) display("Сохранено в браузере. Ожидает синхронизации.");
+ schedule();
+}
+
+function setItem(key, value) {
+ const current = localStorage.getItem(key);
+ const combined = combine(key, value);
  if (combined === undefined) localStorage.removeItem(key);
  else if (current !== combined) localStorage.setItem(key, combined);
- // The caller's in-memory object still holds its own version.
- ITEM_BASE.set(key, value);
- if (current !== combined) {
-   pending = true;
-   if (message && localStorage.getItem(OWNER) && !conflict) display("Сохранено в браузере. Ожидает синхронизации.");
-   schedule();
- }
+ accept(key, value, current !== combined);
 }
 
 return Object.freeze({
- config, labels, cleanSnapshot, snapshot, apply, merge, synchronize, loadGoogleAuth, start, getItem, setItem,
+ config, labels, cleanSnapshot, snapshot, apply, merge, synchronize, loadGoogleAuth, start, getItem, setItem, combine, accept,
 });
 });

@@ -17,7 +17,7 @@ const REFUSED=/Не удалось сохранить/,DAMAGED=/Сохранён
  const origin='http://127.0.0.1:'+server.address().port+'/';
  const open=async(rel,saved={})=>{
   const context=await b.newContext({viewport:{width:1000,height:900}}),p=await context.newPage(),errors=[],dialogs=[];
-  p.on('pageerror',e=>errors.push(e.message));p.on('dialog',d=>{dialogs.push(d.message());d.accept()});
+  p.on('pageerror',e=>errors.push(e.message));p.on('dialog',d=>{dialogs.push(d.message());d.accept(d.type()==='prompt'?'1':undefined)});
   await p.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
   // The saved record is put in place once, before the page's own scripts; refused keys are chosen by the test.
   await p.addInitScript(saved=>{
@@ -27,7 +27,7 @@ const REFUSED=/Не удалось сохранить/,DAMAGED=/Сохранён
   },saved);
   await p.goto(origin+rel,{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>window.TrainerView?.ready===true);
   return {
-   p,
+   p,context,
    said:async pattern=>{for(let i=0;i<60&&!pattern.test(dialogs.at(-1)||'');i++)await p.waitForTimeout(50);assert.match(dialogs.at(-1)||'',pattern)},
    refuse:(...keys)=>p.evaluate(keys=>{window.refusedKeys=keys},keys),
    raw:key=>p.evaluate(key=>localStorage.getItem(key),key),
@@ -115,6 +115,16 @@ const REFUSED=/Не удалось сохранить/,DAMAGED=/Сохранён
   assert.deepEqual([await t.raw(KEY),await t.raw(QKEY)],[state,quiz]);
   await t.refuse();await p.locator('#quizMode').click();await p.locator('#qOptions button').first().click();assert.equal(await t.raw(KEY),state);
   await p.locator('#reset').click();assert.deepEqual([await t.raw(KEY),await t.raw(QKEY)],['{}','{}']);await t.close();
+ }
+ { // Java: пока первая вкладка открыта, вторая меняет оценки; неудачный сброс в первой их не трогает.
+  const KEY='asds-credit-2026-v1',QKEY='asds-credit-2026-quiz-v2',quiz='{"0":{"attempts":1,"correct":1,"last":true}}';
+  const t=await open('java/',{[KEY]:'{"0":"known"}',[QKEY]:quiz}),p=t.p,other=await t.context.newPage(),later='{"0":"review","5":"review"}';
+  await other.goto(origin+'java/',{waitUntil:'domcontentloaded'});await other.evaluate(([k,v])=>localStorage.setItem(k,v),[KEY,later]);
+  await t.refuse(QKEY);await p.locator('#reset').click();await t.said(/Введите 2/);assert.match(await p.locator('#storage').innerText(),/Прогресс не сброшен/);
+  assert.deepEqual([await t.raw(KEY),await t.raw(QKEY)],[later,quiz]);
+  // The page still knows which version it started from, so its next grade is added to the other tab's grades.
+  await t.refuse();await p.locator('#recallMode').click();await p.locator('#next').click();await p.locator('#answer').click();await p.locator('#known').click();
+  const {0:first,5:sixth,...added}=JSON.parse(await t.raw(KEY));assert.deepEqual([first,sixth,Object.values(added)],['review','review',['known']]);await t.close();
  }
  { // Java: повреждённая запись квиза переживает ответ и уходит в копию при сбросе.
   const KEY='asds-credit-2026-quiz-v2',broken='{"0":{"n"',t=await open('java/',{[KEY]:broken}),p=t.p;
