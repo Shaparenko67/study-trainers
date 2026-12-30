@@ -95,10 +95,10 @@ summary:has(>.theorem-copy){min-height:30px}
 .optimization-steps li p{margin:0;line-height:1.55}
 .ticket-code-disclosure,.ticket-history{margin:0 0 12px}.ticket-code-disclosure>summary,.ticket-history>summary{cursor:pointer;color:var(--soft);font-size:.92rem;padding:5px 0}
 .ticket-code-disclosure .row{margin:6px 0}.ticket-code-disclosure input{flex:1 1 200px;min-width:0;width:100%}.ticket-code-disclosure code,.ticket-history code{overflow-wrap:anywhere}
-.ticket-history-list{margin:0;padding-inline-start:20px}.ticket-history-list li{margin:8px 0}.ticket-history-list .row{margin:4px 0}.ticket-history-list button{min-height:36px;font-size:14px}
-#ticket-code-error{color:var(--brick)}#ticket-progress{font-size:14px;color:var(--soft);margin:12px 0}#finish{margin-bottom:10px}
+.ticket-history-count{color:var(--soft);font-size:.9em}.ticket-current{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:12px 0}.ticket-current [hidden]{display:none}
+#ticket-code-error{color:var(--brick)}#ticket-progress{font-size:14px;color:var(--soft)}#finish{margin-bottom:10px}
 #paper .row button[aria-pressed=true]{color:var(--inv);background:var(--ink)}
-</style><link rel="stylesheet" href="../shared/proof-notes.css?v=8"><link rel="stylesheet" href="../shared/trainer-overview.css?v=1"><script src="../shared/trainer-view.js?v=3"></script></head>
+</style><link rel="stylesheet" href="../shared/proof-notes.css?v=8"><link rel="stylesheet" href="../shared/trainer-overview.css?v=1"><link rel="stylesheet" href="../shared/trainer-variants.css?v=1"><script src="../shared/trainer-view.js?v=3"></script></head>
 <body><nav class="trainer-nav" data-quiet-sync-success><a href="../">← Все тренажёры</a><a href="../account/">Аккаунт и синхронизация</a></nav>
 <main><h1>Математические основы теории систем</h1>
 <div id="stats" aria-live="polite"></div><progress max="109" value="0" aria-label="Самостоятельно"></progress>
@@ -112,14 +112,14 @@ summary:has(>.theorem-copy){min-height:30px}
 <small>← → смена карточки</small></div></div>
 </section>
 <section id="exam" hidden>
-<div class="row"><select aria-label="Теория в билете" id="pool"><option>40 вопросов СДО</option><option>СДО и дополнения по лекциям</option></select><button id="new" class="primary">Новый билет</button></div>
-<p>Случайный билет: два вопроса и три задачи из разных тем.</p>
-<details class="ticket-code-disclosure" id="ticket-code-disclosure"><summary>Код варианта</summary>
-<form class="row" id="ticket-code-form"><input id="ticket-code" type="text" placeholder="Код варианта" aria-label="Код варианта" autocomplete="off" spellcheck="false" maxlength="512" aria-describedby="ticket-code-help ticket-code-error"><button type="submit">Открыть вариант</button></form>
+<div class="row"><select aria-label="Теория в билете" id="pool"><option>40 вопросов СДО</option><option>СДО и дополнения по лекциям</option></select><button id="new" class="primary">Новый вариант</button></div>
+<p class="meta">Случайный вариант: два вопроса и три задачи.</p>
+<details class="ticket-code-disclosure" id="ticket-code-disclosure"><summary id="ticket-code-summary">Код варианта</summary>
+<form class="row" id="ticket-code-form"><input id="ticket-code" type="text" placeholder="Код варианта" aria-label="Код варианта" autocomplete="off" spellcheck="false" maxlength="512" aria-describedby="ticket-code-help ticket-code-error"><button id="ticket-code-submit" type="submit">Открыть вариант</button></form>
 <p id="ticket-code-help" class="meta">Код открывает выбранные карточки в указанном порядке вместо случайного билета. Например: <code>T:T38-T:D1-Z11-Z48</code>, где <code>T:T38</code> — вопрос Т38, <code>T:D1</code> — дополнительная теория Д1, <code>Z11</code> и <code>Z48</code> — задачи №11 и №48. Можно использовать кириллицу: <code>Т38-Д1-З11-З48</code>. До 30 разных карточек, через дефис, запятую или пробел.</p>
 <p id="ticket-code-error" role="alert" hidden></p></details>
-<details class="ticket-history" id="ticket-history"><summary>История вариантов</summary><p class="meta">История вариантов хранится в этом браузере. Оценки и ошибки сохраняются в обычных карточках.</p><div id="ticket-history-list"></div></details>
-<div id="ticket-progress" aria-live="polite" hidden></div>
+<details class="ticket-history" id="ticket-history"><summary id="ticket-history-summary">История вариантов <span class="ticket-history-count" id="ticket-history-count">(0)</span></summary><div id="ticket-history-list"></div></details>
+<div class="ticket-current"><div id="ticket-progress" aria-live="polite" hidden></div><button id="ticket-close" hidden>Закрыть вариант</button></div>
 <div id="paper"></div><button id="finish" class="primary" hidden disabled>Завершить вариант</button><button id="ticket-repeat" hidden>Повторить вариант</button>
 </section>
 <p id="warning" role="status"></p>
@@ -129,7 +129,7 @@ summary:has(>.theorem-copy){min-height:30px}
 <p>Задачи тренировочные. Номера параграфов относятся к практикуму Л. Д. Певзнера по математическим основам теории систем, 2013. Ссылки на занятия ведут к общим темам.</p>
 </details></footer></main>
 <script src="../shared/vendor/katex-0.16.9/katex.min.js"></script>
-<script src="../shared/sync.js?v=2"></script><script src="../shared/study.js?v=5"></script><script type="module" src="../shared/proof-notes.js?v=7"></script>
+<script src="../shared/sync.js?v=2"></script><script src="../shared/study.js?v=5"></script><script src="../shared/trainer-variants.js?v=1"></script><script type="module" src="../shared/proof-notes.js?v=7"></script>
 <script>
 (async()=>{
 'use strict';
@@ -262,94 +262,71 @@ function journal(){
  if(!j?.notes||!j.drafts||Array.isArray(j))throw Error();
  return j;
 }
-let scores={},last={},mode=0,list=[],current,variant=[],done=false,reviewUndo;
-let shownAttempt=null;
-const ticketHistoryKey='trainer-ticket-history-v1:mots',ticketUndo=new Map();
-const emptyTicketHistory=()=>({version:1,active:null,paused:[],completed:[]});
+let scores={},last={},mode=0,list=[],current,reviewUndo;
+const ticketUndo=new Map(),ticketStateKey='motsTicketAttemptId';
 function ticketEntry(c){return {kind:c.type==='З'?'p':'statement',id:c.id}}
-function ticketEntryKey(c){const e=ticketEntry(c);return e.kind+':'+e.id}
+function ticketEntryKey(c){return TrainerVariants.entryKey(ticketEntry(c))}
+function resolveTicketEntry(e){return bank.find(c=>c.id===e.id&&ticketEntry(c).kind===e.kind)}
 function ticketItemCode(c){return c.type==='З'?'Z'+c.id.slice(1):'T:'+(c.type==='Т'?'T':'D')+c.id.slice(1)}
-function attemptCards(a){return a.entries.map(e=>bank.find(c=>c.id===e.id&&ticketEntry(c).kind===e.kind)).filter(Boolean)}
-function validAttempt(a){return a&&typeof a.id==='string'&&typeof a.code==='string'&&Number.isFinite(a.startedAt)&&Array.isArray(a.entries)&&a.entries.length>0&&a.entries.length<=30&&a.entries.every(e=>e&&typeof e.id==='string'&&['p','statement'].includes(e.kind))&&new Set(a.entries.map(e=>e.id)).size===a.entries.length&&a.results&&typeof a.results==='object'&&!Array.isArray(a.results)&&attemptCards(a).length===a.entries.length}
-function readTicketHistory(){
- const raw=localStorage.getItem(ticketHistoryKey);if(raw===null)return emptyTicketHistory();
- const h=JSON.parse(raw);
- if(!h||h.version!==1||!Array.isArray(h.completed)||!Array.isArray(h.paused)||!(h.active===null||validAttempt(h.active))||!h.paused.every(validAttempt)||!h.completed.every(validAttempt))throw Error('history');
- return h;
-}
-function getTicketHistory(){try{return readTicketHistory()}catch{$('warning').textContent='Не удалось прочитать историю вариантов. Прежние записи не изменены.';return null}}
-function saveTicketHistory(h){try{localStorage.setItem(ticketHistoryKey,JSON.stringify(h));return true}catch{$('warning').textContent='Не удалось сохранить историю варианта.';return false}}
-function findAttempt(h,id){return [h.active,...h.paused,...h.completed].find(a=>a?.id===id)}
+const ticketStore=TrainerVariants.create({
+ slug:'mots',resolveEntry:resolveTicketEntry,codeFor:entries=>entries.map(e=>ticketItemCode(resolveTicketEntry(e))).join('-'),
+ uid:TrainerShared.uid,onStorageError:()=>{$('warning').textContent='Не удалось прочитать или сохранить историю вариантов. Прежние записи не изменены.'}
+});
+function attemptCards(a=ticketStore.view){return (a?.entries||[]).map(resolveTicketEntry).filter(Boolean)}
 function attemptScore(a,c){const grade=a?.results?.[ticketEntryKey(c)]?.grade;return [0,1,2].includes(grade)?grade+1:undefined}
-function attemptCount(a){return attemptCards(a).filter(c=>attemptScore(a,c)!==undefined).length}
-function attemptSummary(a){const cards=attemptCards(a);return [3,2,1].map(n=>marks[n]+': '+cards.filter(c=>attemptScore(a,c)===n).length).join(' · ')}
 function setTicketCodeError(message){
  const el=$('ticket-code-error');el.textContent=message;el.hidden=!message;$('ticket-code').setAttribute('aria-invalid',String(Boolean(message)));
  if(message)$('ticket-code-disclosure').open=true;
 }
-function parseTicketCode(raw){
- const value=raw.trim().toUpperCase(),tokens=value?value.split(/[\s,-]+/u):[];
- if(!value||value.length>512||tokens.length>30)throw Error('Выбери от 1 до 30 разных карточек.');
- const items=[],seen=new Set();
- for(const token of tokens){
-  const theory=token.match(/^(?:[TТ]:)?([TТDД])(\d+)$/u),task=token.match(/^(?:[ZЗ№])?(\d+)$/u);
-  const id=theory?(/[TТ]/u.test(theory[1])?'Т':'Д')+Number(theory[2]):task?'З'+Number(task[1]):'';
-  const c=bank.find(x=>x.id===id);
-  if(!c)throw Error('Неизвестный номер карточки. Например, T:T38, T:D1 или Z11.');
-  if(seen.has(id))throw Error('Карточки не должны повторяться.');
-  items.push(c);seen.add(id);
- }
- return items;
+function resolveTicketToken(token){
+ const theory=token.match(/^(?:[TТ]:)?([TТDД])(\d+)$/u),task=token.match(/^(?:[ZЗ№])?(\d+)$/u);
+ const id=theory?(/[TТ]/u.test(theory[1])?'Т':'Д')+Number(theory[2]):task?'З'+Number(task[1]):'';
+ const c=bank.find(x=>x.id===id);return c?ticketEntry(c):null;
 }
-function displayAttempt(a){
- shownAttempt=a;variant=a?attemptCards(a):[];done=Boolean(a?.finishedAt);
- $('ticket-code').value=a?.code||'';setTicketCodeError('');paper();
-}
-function activateAttempt(id){
- const h=getTicketHistory();if(!h)return false;
- const a=findAttempt(h,id);if(!a)return false;
- if(!a.finishedAt&&h.active?.id!==id){
-  h.paused=h.paused.filter(x=>x.id!==id);if(h.active)h.paused.push(h.active);h.active=a;
-  if(!saveTicketHistory(h))return false;
- }
- displayAttempt(a);return true;
-}
-function startVariant(items,forceNew=false,source='code'){
- const h=getTicketHistory();if(!h)return false;
- const code=items.map(ticketItemCode).join('-');
- if(!forceNew){
-  const a=[h.active,...h.paused].find(x=>x?.code===code);
-  if(a)return activateAttempt(a.id);
- }
- if(h.active)h.paused.push(h.active);
- const a={id:TrainerShared.uid(),code,source,startedAt:Date.now(),entries:items.map(ticketEntry),results:{}};
- h.active=a;
- if(!saveTicketHistory(h))return false;
- displayAttempt(a);return true;
+function showAttempt(){
+ const a=ticketStore.view;
+ $('ticket-code').value=a?.code||'';setTicketCodeError('');
+ TrainerVariants.replaceTicketURL(a,{stateKey:ticketStateKey});paper();
 }
 function loadTicketCode(raw){
  try{
-  const items=parseTicketCode(raw);if(!startVariant(items)){setTicketCodeError('Не удалось открыть вариант.');return false}
-  $('ticket-code-disclosure').open=false;return true;
+  const {entries}=ticketStore.parse(raw,{resolveToken:resolveTicketToken,errors:{unknown:'Неизвестный номер карточки. Например, T:T38, T:D1 или Z11.'}});
+  if(!ticketStore.reload()||!ticketStore.start(entries)){setTicketCodeError('Не удалось открыть вариант.');return false}
+  showAttempt();$('ticket-code-disclosure').open=false;return true;
  }catch(e){setTicketCodeError(e.message);return false}
 }
+function openTicket(id){
+ if(ticketStore.reload()&&ticketStore.open(id)){showAttempt();$('ticket-history').open=false;return true}
+ return false;
+}
+function closeTicket(){
+ if(!ticketStore.reload())return;
+ ticketStore.close();showAttempt();
+}
+function deleteTicket(id){
+ if(!ticketStore.reload())return;
+ const wasCurrent=ticketStore.view?.id===id;
+ if(!ticketStore.remove(id))return;
+ for(const k of ticketUndo.keys())if(k.startsWith(id+':'))ticketUndo.delete(k);
+ if(wasCurrent)showAttempt();else ticketControls.render();
+}
+function currentTicketActive(){return ticketStore.reload()&&!!ticketStore.view&&!ticketStore.view.finishedAt&&ticketStore.state.active?.id===ticketStore.view.id}
 function updateTicketRating(c,grade,old){
- const h=getTicketHistory(),a=h?.active;
- if(!a||a.id!==shownAttempt?.id||a.finishedAt)return false;
+ const a=ticketStore.state.active;
+ if(!a||a.id!==ticketStore.view?.id||a.finishedAt)return false;
  const k=ticketEntryKey(c),previous=a.results[k];
  if(previous?.grade===grade&&old===grade+1)return true;
  a.results[k]={grade,at:Date.now(),attemptId:a.id};
- if(!saveTicketHistory(h))return false;
- ticketUndo.set(a.id+':'+k,{old,n:grade+1,previous});shownAttempt=a;
- renderTicketStatus();return true;
+ if(!ticketStore.save()){if(previous===undefined)delete a.results[k];else a.results[k]=previous;return false}
+ ticketUndo.set(a.id+':'+k,{old,n:grade+1,previous});ticketControls.render();return true;
 }
 function undoTicketRating(c,undo){
- const h=getTicketHistory(),a=h?.active;
- if(!a||a.id!==shownAttempt?.id||a.finishedAt)return false;
- const k=ticketEntryKey(c);
+ const a=ticketStore.state.active;
+ if(!a||a.id!==ticketStore.view?.id||a.finishedAt)return false;
+ const k=ticketEntryKey(c),current=a.results[k];
  if(undo.previous===undefined)delete a.results[k];else a.results[k]=undo.previous;
- if(!saveTicketHistory(h))return false;
- ticketUndo.delete(a.id+':'+k);shownAttempt=a;renderTicketStatus();return true;
+ if(!ticketStore.save()){if(current===undefined)delete a.results[k];else a.results[k]=current;return false}
+ ticketUndo.delete(a.id+':'+k);ticketControls.render();return true;
 }
 const gradeUndo=new Map();
 try{scores=journal().motsRatings||{};last=JSON.parse(localStorage.getItem(pos)||'{}')||{}}catch{$('warning').textContent='Не удалось прочитать прогресс.'}
@@ -360,13 +337,13 @@ function stats(){
 }
 function syncGradeUndo(host,id){
  const c=bank.find(x=>x.id===id),inTicket=host.hasAttribute('data-ticket-entry');
- const currentScore=inTicket?attemptScore(shownAttempt,c):scores[id];
- host.querySelector('[data-undo-grade]').hidden=inTicket?done||!ticketUndo.has(shownAttempt?.id+':'+ticketEntryKey(c)):!gradeUndo.has(id);
+ const currentScore=inTicket?attemptScore(ticketStore.view,c):scores[id];
+ host.querySelector('[data-undo-grade]').hidden=inTicket?Boolean(ticketStore.view?.finishedAt)||!ticketUndo.has(ticketStore.view?.id+':'+ticketEntryKey(c)):!gradeUndo.has(id);
  host.querySelectorAll('[data-score]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.score===currentScore));
 }
 function rate(c,n,host){
  const inTicket=host.hasAttribute('data-ticket-entry');
- if(inTicket&&(done||getTicketHistory()?.active?.id!==shownAttempt?.id)){$('warning').textContent='Этот вариант изменился в другой вкладке. Возобнови его из истории.';return}
+ if(inTicket&&!currentTicketActive()){$('warning').textContent='Этот вариант изменился в другой вкладке. Возобнови его из истории.';return}
  try{
   const j=journal(),old=j.motsRatings?.[c.id];
   if(old!==n){
@@ -382,8 +359,8 @@ function rate(c,n,host){
 }
 function undoGrade(id,host){
  const inTicket=Boolean(host?.hasAttribute('data-ticket-entry')),c=bank.find(x=>x.id===id);
- if(inTicket&&(done||getTicketHistory()?.active?.id!==shownAttempt?.id)){$('warning').textContent='Этот вариант изменился в другой вкладке. Возобнови его из истории.';return}
- const undo=inTicket?ticketUndo.get(shownAttempt?.id+':'+ticketEntryKey(c)):gradeUndo.get(id);
+ if(inTicket&&!currentTicketActive()){$('warning').textContent='Этот вариант изменился в другой вкладке. Возобнови его из истории.';return}
+ const undo=inTicket?ticketUndo.get(ticketStore.view?.id+':'+ticketEntryKey(c)):gradeUndo.get(id);
  if(!undo)return;
  try{
   const j=journal();
@@ -586,9 +563,19 @@ function theoryMaterial(c){
  }
  return '<div class="theory-material">'+sections.map(({title,lines})=>'<section class="theory-part">'+(title?'<h3>'+esc(title)+'</h3>':'')+blocks(lines)+'</section>').join('')+(theoryMethod[c.id]||[]).map(key=>'<section class="theory-part"><h3>'+esc(optimizationMethods[key][0])+'</h3>'+optimizationSteps(key)+'</section>').join('')+'</div>';
 }
-function solution(c){
+function solution(c,part='all'){
  if(c.type!=='З')return theoryMaterial(c);
- return c.a.map(([title,...lines],i)=>'<section class="work'+(title?'':' result')+'"><h3>'+(title?'<span>'+(i+1)+'</span> '+esc(title):'Ответ')+'</h3>'+blocks(lines)+'</section>').join('');
+ return c.a.map(([title,...lines],i)=>{
+  if(part==='answer'&&title||part==='steps'&&!title)return '';
+  return '<section class="work'+(title?'':' result')+'">'+
+   (title?'<h3><span>'+(i+1)+'</span> '+esc(title)+'</h3>':part==='answer'?'':'<h3>Ответ</h3>')+blocks(lines)+'</section>';
+ }).join('');
+}
+function taskDetails(c){
+ const copy=label=>'<button type="button" class="theorem-copy" title="Копировать" data-copy-title="'+label+'" aria-label="Копировать '+label.toLowerCase()+'" aria-live="polite">Копировать</button>';
+ return '<details class="hint"><summary>Подсказка</summary>'+blocks([c.h])+'</details>'+
+  '<details class="answer"><summary>Ответ'+copy('Ответ')+'</summary>'+solution(c,'answer')+'</details>'+
+  '<details class="solution"><summary>Разбор'+copy('Разбор')+'</summary>'+solution(c,'steps')+'</details>';
 }
 function plot(canvas){
  const name=canvas.dataset.plot,ctx=canvas.getContext('2d');
@@ -649,20 +636,22 @@ function card(c,i){
  el.innerHTML='<div class="meta">'+(test?(i+1)+' · ':'')+displayId(c)+' · '+source(c)+'</div>'+
  (task?taskStatement(c,true,i):'<h2>'+esc(c.q)+'</h2>');
  if(task&&taskMethod[c.id])el.insertAdjacentHTML('beforeend',optimizationFootnote(taskMethod[c.id]));
- if(task)el.insertAdjacentHTML('beforeend','<details><summary>Первый шаг</summary>'+blocks([c.h])+'</details>');
- const answer=theoryAnswer(c);
- if(answer){
-  el.insertAdjacentHTML('beforeend','<details class="answer"><summary>Ответ на экзамене<button type="button" class="theorem-copy" title="Копировать" data-copy-title="Ответ на экзамене" aria-label="Копировать ответ на экзамене" aria-live="polite">Копировать</button></summary><div class="theory-material exam-answer">'+blocks(answer)+'</div></details><details class="theory-extra"><summary>Подробный материал и алгоритмы</summary>'+theoryMaterial(c)+'</details>');
- }else{
-  el.insertAdjacentHTML('beforeend','<details class="answer"><summary>'+(task?'Разбор и ответ<button type="button" class="theorem-copy" title="Копировать" data-copy-title="Разбор и ответ" aria-label="Копировать разбор и ответ" aria-live="polite">Копировать</button>':'Дополнительный материал')+'</summary>'+solution(c)+'</details>');
+ if(task)el.insertAdjacentHTML('beforeend',taskDetails(c));
+ else{
+  const answer=theoryAnswer(c);
+  if(answer){
+   el.insertAdjacentHTML('beforeend','<details class="answer"><summary>Ответ на экзамене<button type="button" class="theorem-copy" title="Копировать" data-copy-title="Ответ на экзамене" aria-label="Копировать ответ на экзамене" aria-live="polite">Копировать</button></summary><div class="theory-material exam-answer">'+blocks(answer)+'</div></details><details class="theory-extra"><summary>Подробный материал и алгоритмы</summary>'+theoryMaterial(c)+'</details>');
+  }else{
+   el.insertAdjacentHTML('beforeend','<details class="answer"><summary>Дополнительный материал</summary>'+solution(c)+'</details>');
+  }
  }
  el.insertAdjacentHTML('beforeend','<div class="row"></div><details class="log"><summary>Журнал ошибок</summary></details>');
  marks.slice(1).forEach((m,k)=>{
   const b=document.createElement('button');b.textContent=m;b.dataset.score=k+1;
-  b.setAttribute('aria-pressed',(test?attemptScore(shownAttempt,c):scores[c.id])===k+1);b.disabled=test&&done;b.onclick=()=>rate(c,k+1,el);
+  b.setAttribute('aria-pressed',(test?attemptScore(ticketStore.view,c):scores[c.id])===k+1);b.disabled=test&&Boolean(ticketStore.view?.finishedAt);b.onclick=()=>rate(c,k+1,el);
   el.querySelector('.row').append(b);
  });
- const undo=document.createElement('button');undo.type='button';undo.className='undo-grade';undo.dataset.undoGrade='';undo.textContent='Отменить оценку';undo.hidden=test?done||!ticketUndo.has(shownAttempt?.id+':'+ticketEntryKey(c)):!gradeUndo.has(c.id);undo.onclick=()=>undoGrade(c.id,el);el.querySelector('.row').append(undo);
+ const undo=document.createElement('button');undo.type='button';undo.className='undo-grade';undo.dataset.undoGrade='';undo.textContent='Отменить оценку';undo.hidden=test?Boolean(ticketStore.view?.finishedAt)||!ticketUndo.has(ticketStore.view?.id+':'+ticketEntryKey(c)):!gradeUndo.has(c.id);undo.onclick=()=>undoGrade(c.id,el);el.querySelector('.row').append(undo);
  drawPlots(el);
  const log=el.querySelector('.log');
  log.ontoggle=()=>{if(log.open&&!log.querySelector('.trainer-journal'))TrainerShared.mountJournal(log,'mots:'+c.id)};
@@ -808,7 +797,7 @@ function refresh(){
 function openMode(m){
  mode=m;$('study').hidden=m===3;$('exam').hidden=m!==3;
  Array.from($('tabs').children).forEach((b,k)=>b.setAttribute('aria-pressed',k===m));
- if(m===3){paper();return}
+ if(m===3){paper();if(ticketStore.view)TrainerVariants.replaceTicketURL(ticketStore.view,{stateKey:ticketStateKey});return}
  $('search').value='';opened.clear();anchor=-1;toggleMenu(false);
  const groups=m===0?[['','Вся теория · 56'],['base','40 вопросов СДО'],['extra','16 дополнений']]:m===1?[['','Все 53 задачи'],['focus','6 возможных тем · 16 задач'],...focusNames.slice(1).map((t,i)=>['f:'+(i+1),t])]:[['','Все на повторение']];
  if(m!==2)for(const n of [...new Set(bank.filter(c=>(c.type==='З')===(m===1)).map(c=>c.n))].sort((a,b)=>a-b)){
@@ -825,54 +814,27 @@ function draw(items,count){
  }
  return out;
 }
-function renderTicketStatus(){
- const a=shownAttempt,progress=$('ticket-progress');
- progress.hidden=!a;
- if(a)progress.textContent=done?'Вариант завершён · '+attemptSummary(a):'Оценено '+attemptCount(a)+' из '+variant.length;
- $('finish').hidden=done||!variant.length;$('finish').disabled=!a||done||attemptCount(a)!==variant.length;
- $('ticket-repeat').hidden=!done;
- renderTicketHistory();
-}
-function renderTicketHistory(){
- const host=$('ticket-history-list');host.replaceChildren();
- const h=getTicketHistory();if(!h)return;
- function group(title,entries,complete){
-  if(!entries.length)return;
-  const heading=document.createElement('h3');heading.textContent=title;host.append(heading);
-  const list=document.createElement('ul');list.className='ticket-history-list';
-  for(const a of entries.slice().reverse()){
-   const li=document.createElement('li'),date=document.createElement('div'),code=document.createElement('code'),summary=document.createElement('div'),actions=document.createElement('div');
-   date.textContent=new Date(complete?a.finishedAt:a.startedAt).toLocaleString('ru-RU');date.className='meta';
-   code.textContent=a.code;summary.textContent=complete?attemptSummary(a):'Оценено '+attemptCount(a)+' из '+a.entries.length;
-   summary.className='meta';actions.className='row';
-   const open=document.createElement('button');open.textContent=complete?'Открыть':'Продолжить';open.disabled=shownAttempt?.id===a.id;
-   open.onclick=()=>{activateAttempt(a.id);$('ticket-history').open=false};actions.append(open);
-   li.append(date,code,summary,actions);list.append(li);
-  }
-  host.append(list);
- }
- group('Незавершённые', [...h.paused,...(h.active?[h.active]:[])],false);
- group('Завершённые', h.completed,true);
- if(!host.children.length){const p=document.createElement('p');p.className='meta';p.textContent='Пока нет вариантов.';host.append(p)}
-}
 function paper(){
- $('paper').replaceChildren(...variant.map(card));renderTicketStatus();
+ $('paper').replaceChildren(...attemptCards().map(card));ticketControls.render();
 }
-$('ticket-code-form').addEventListener('submit',e=>{e.preventDefault();loadTicketCode($('ticket-code').value)});
-$('new').onclick=()=>{
+function randomTicket(){
+ if(!ticketStore.reload())return;
  const items=[...draw(bank.filter(c=>c.type==='Т'||($('pool').selectedIndex===1&&c.type==='Д')),2),...draw(bank.filter(c=>c.type==='З'),3)];
- if(startVariant(items,true,'random'))$('ticket-code-disclosure').open=false;
-};
-$('finish').onclick=()=>{
- const h=getTicketHistory(),a=h?.active;
- if(!a||a.id!==shownAttempt?.id||attemptCount(a)!==a.entries.length){$('warning').textContent='Не удалось завершить вариант. Проверь оценки и возобнови вариант из истории.';return}
- const complete={...a,finishedAt:Date.now()};h.completed.push(complete);h.active=null;
- if(saveTicketHistory(h)){shownAttempt=complete;done=true;
-  $('paper').querySelectorAll('[data-score],[data-undo-grade]').forEach(b=>{b.disabled=true;if(b.hasAttribute('data-undo-grade'))b.hidden=true});
-  renderTicketStatus();
- }
-};
-$('ticket-repeat').onclick=()=>{if(shownAttempt)startVariant(attemptCards(shownAttempt),true,shownAttempt.source||'code')};
+ if(ticketStore.start(items.map(ticketEntry),{source:'random',fresh:true})){showAttempt();$('ticket-code-disclosure').open=false}
+}
+function finishTicket(){
+ if(!ticketStore.reload()||!ticketStore.complete())return;
+ $('paper').querySelectorAll('[data-score],[data-undo-grade]').forEach(b=>{b.disabled=true;if(b.hasAttribute('data-undo-grade'))b.hidden=true});
+ ticketControls.render();
+}
+function repeatTicket(){if(ticketStore.reload()&&ticketStore.repeat())showAttempt()}
+const ticketControls=TrainerVariants.mountControls({
+ random:'new',codeForm:'ticket-code-form',codeInput:'ticket-code',codeButton:'ticket-code-submit',codeSummary:'ticket-code-summary',
+ historySummary:'ticket-history-summary',historyCounter:'ticket-history-count',historyHost:'ticket-history-list',
+ close:'ticket-close',complete:'finish',repeat:'ticket-repeat',status:'ticket-progress',store:ticketStore,
+ onRandom:randomTicket,onCode:loadTicketCode,onClose:closeTicket,onComplete:finishTicket,onRepeat:repeatTicket,
+ historyOptions:{onOpen:openTicket,onDelete:deleteTicket}
+});
 labels.forEach((v,k)=>{const b=document.createElement('button');b.textContent=v;b.onclick=()=>openMode(k);$('tabs').append(b)});
 function filterCards(){opened.clear();anchor=-1;refresh();toggleMenu(true)}
 $('search').oninput=filterCards;$('group').onchange=filterCards;
@@ -888,25 +850,26 @@ document.addEventListener('keydown',e=>{
 });
 stats();
 const initialCode=new URLSearchParams(location.search).get('ticket'),savedView=history.state?.trainerViewV2?.view?.extra;
-const initialHistory=getTicketHistory();
-if(initialHistory?.active){shownAttempt=initialHistory.active;variant=attemptCards(shownAttempt);$('ticket-code').value=shownAttempt.code}
-if(initialCode!==null&&(!savedView||savedView.mode===3&&!savedView.attemptId&&!savedView.variant?.length)){
+const initialAttemptId=history.state?.[ticketStateKey];
+if(ticketStore.state.active&&!ticketStore.state.viewClosed){ticketStore.setView(ticketStore.state.active);$('ticket-code').value=ticketStore.view.code}
+if(initialCode!==null&&!savedView){
  mode=3;$('ticket-code').value=initialCode.slice(0,512);
- if(!loadTicketCode(initialCode)){shownAttempt=null;variant=[];done=false}
+ if(initialAttemptId){ticketStore.restore(initialAttemptId);showAttempt()}
+ else if(!loadTicketCode(initialCode))ticketStore.setView(null);
  openMode(3);
 }else openMode(0);
 window.TrainerView?.mount({
  capture:()=>({mode,group:$('group').value,search:$('search').value,
    current:current?.id, menu:$('browse').getAttribute('aria-expanded')==='true',
-   opened:[...opened],attemptId:shownAttempt?.id,variant:variant.map(c=>c.id),done}),
+   opened:[...opened],attemptId:ticketStore.view?.id}),
  route:v=>[v.mode,v.mode===3?v.attemptId:v.current,v.mode===3?null:v.group],
  restore:v=>{
    if(![0,1,2,3].includes(v.mode))return;
    if(v.mode===3){
-     mode=3;
-     if(v.attemptId)activateAttempt(v.attemptId);
-     else if(Array.isArray(v.variant)&&v.variant.length){const items=v.variant.map(id=>bank.find(c=>c.id===id)).filter(Boolean);if(items.length===v.variant.length)startVariant(items)}
-     else displayAttempt(null);
+     mode=3;ticketStore.reload();
+     if(v.attemptId)ticketStore.restore(v.attemptId);
+     else ticketStore.setView(null);
+     showAttempt();
    }
    openMode(v.mode);
    if(v.mode===3)return;

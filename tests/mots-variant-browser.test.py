@@ -169,9 +169,21 @@ def run(size):
                 code("Z3-T:T20-Z4")
                 assert len(entries())==3
                 assert js("return document.querySelectorAll('#paper article:nth-child(1) canvas').length>=1")
+                assert js("return [...document.querySelectorAll('#paper article:nth-child(1) > details.hint > summary,#paper article:nth-child(1) > details.answer > summary,#paper article:nth-child(1) > details.solution > summary')].map(e=>e.firstChild.textContent.trim()).join('|')==='Подсказка|Ответ|Разбор'")
                 click("#paper article:nth-child(1) .answer summary")
-                assert js("return document.querySelector('#paper article:nth-child(1) .answer').open && document.querySelectorAll('#paper article:nth-child(1) .work').length>1 && document.querySelector('#paper article:nth-child(1) .work.result')")
-                assert js("return document.querySelectorAll('#paper article:nth-child(1) [data-copy-title]').length>=2 && document.querySelector('#paper article:nth-child(1) .meta a')")
+                assert js("return document.querySelector('#paper article:nth-child(1) .answer').open && document.querySelector('#paper article:nth-child(1) .answer .work.result') && !document.querySelector('#paper article:nth-child(1) .solution').open")
+                click("#paper article:nth-child(1) .solution summary")
+                assert js("return document.querySelector('#paper article:nth-child(1) .solution').open && document.querySelectorAll('#paper article:nth-child(1) .solution .work').length>1 && document.querySelectorAll('#paper article:nth-child(1) .work.result').length===1")
+                assert js("return document.querySelectorAll('#paper article:nth-child(1) [data-copy-title]').length>=3 && document.querySelector('#paper article:nth-child(1) .meta a')")
+                variant_steps=js("return document.querySelector('#paper article:nth-child(1) .solution').innerHTML")
+                variant_answer=js("return document.querySelector('#paper article:nth-child(1) .answer').innerHTML")
+                click("#tabs button:nth-child(2)")
+                js("document.querySelector('#search').value='З3';document.querySelector('#search').dispatchEvent(new Event('input',{bubbles:true}));")
+                assert js("return document.querySelector('#view .hint summary').firstChild.textContent.trim()==='Подсказка'")
+                assert js("return document.querySelector('#view .answer').innerHTML")==variant_answer
+                assert js("return document.querySelector('#view .solution').innerHTML")==variant_steps
+                click("#tabs button:nth-child(4)")
+
                 # Browser back/forward resolve actual attempt IDs rather than copying progress.
                 previous_id=history()["active"]["id"]
                 time.sleep(.25)
@@ -184,7 +196,56 @@ def run(size):
                 request("POST",endpoint+"/forward",{})
                 wait("document.querySelectorAll('#paper article').length===1")
                 assert history()["active"]["id"]==next_id
-                print(f"MOTS ticket codes and history verified at {width}×{height}")
+                # Closing only pauses the attempt; reload must not reopen it or lose grades.
+                assert js("return new URLSearchParams(location.search).get('ticket')")== "T:D13"
+                before=journal()
+                click("#ticket-close")
+                assert history()["active"] is None
+                assert any(a["id"]==next_id for a in history()["paused"])
+                assert entries()==[] and js("return !new URLSearchParams(location.search).has('ticket')")
+                request("POST",endpoint+"/refresh",{})
+                wait("window.TrainerView?.ready")
+                assert entries()==[] and history()["active"] is None
+                js("document.querySelector('#ticket-history').open=true")
+                assert js("return document.querySelector('#ticket-history-count').textContent")==f"({len(history()['paused'])+len(history()['completed'])})"
+                click(f'#ticket-history-list [data-ticket-resume="{next_id}"]')
+                assert history()["active"]["id"]==next_id
+                assert entries()==["statement:Д13"]
+                js("document.querySelector('#ticket-history').open=true;window.confirm=()=>false")
+                click(f'#ticket-history-list [data-ticket-delete="{next_id}"]')
+                assert history()["active"]["id"]==next_id
+                js("window.confirm=()=>true")
+                click(f'#ticket-history-list [data-ticket-delete="{next_id}"]')
+                assert history()["active"] is None and not any(a["id"]==next_id for a in history()["paused"])
+                assert entries()==[] and journal()==before and js("return !new URLSearchParams(location.search).has('ticket')")
+                time.sleep(.25)
+                request("POST",endpoint+"/back",{})
+                wait("document.querySelectorAll('#paper article').length===0")
+                assert not any(a["id"]==next_id for a in history()["paused"])
+                assert history()["active"] is None
+                request("POST",endpoint+"/forward",{})
+                wait("document.querySelectorAll('#paper article').length===0")
+                request("POST",endpoint+"/refresh",{})
+                wait("window.TrainerView?.ready")
+                assert entries()==[] and not any(a["id"]==next_id for a in history()["paused"])
+                js("document.querySelector('#ticket-history').open=true;window.confirm=()=>true")
+                remaining_ids={a["id"] for a in history()["paused"]}
+                click(f'#ticket-history-list [data-ticket-delete="{original_id}"]')
+                assert history()["completed"]==[] and {a["id"] for a in history()["paused"]}==remaining_ids
+                assert journal()==before
+                # Pre-module history schema and old direct link resume without duplicating the attempt.
+                old={"id":"pre-module-legacy","code":"T:T2-Z5","startedAt":1700000000000,
+                     "entries":[{"kind":"statement","id":"Т2"},{"kind":"p","id":"З5"}],
+                     "results":{"statement:Т2":{"grade":1,"at":1700000000001,"attemptId":"pre-module-legacy"}}}
+                saved=history();saved["active"]=old;saved.pop("viewClosed",None)
+                js("localStorage.setItem(arguments[0],JSON.stringify(arguments[1]))",HISTORY,saved)
+                load("T:T2-Z5")
+                assert history()["active"]["id"]==old["id"]
+                assert history()["active"]["results"]==old["results"]
+                assert entries()==["statement:Т2","p:З5"]
+                assert js("return document.querySelector('#paper article:nth-child(1) [data-score=\"2\"]').getAttribute('aria-pressed')==='true'")
+                assert journal()==before
+                print(f"MOTS shared variants, legacy code, closure, deletion, and card parity verified at {width}×{height}")
             finally:
                 if session:
                     with contextlib.suppress(Exception):
