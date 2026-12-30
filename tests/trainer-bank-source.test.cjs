@@ -45,7 +45,7 @@ test('external bank builds through actual live projection without executing remo
   const reversed=page.replace('<script src="bank.js"></script><script data-trainer-adapter src="adapter.js"></script>','<script data-trainer-adapter src="adapter.js"></script><script src="bank.js"></script>');
   write(repo,'glossary/index.html',reversed);
   git('add','.');git('-c','user.name=fixture','-c','user.email=fixture@example.invalid','commit','-qm','Reverse scripts');
-  const badSite=path.join(temp,'bad/session');fs.mkdirSync(badSite,{recursive:true});
+  const badSite=site;fs.rmSync(site,{recursive:true,force:true});fs.mkdirSync(badSite,{recursive:true});
   for(const subject of Object.keys(StudyCards.banks))write(badSite,subject+'/index.html',fs.readFileSync(path.join(repo,subject,'index.html')));
   for(const subject of Object.keys(StudyCards.banks))for(const name of ['bank.js','adapter.js']){const rel=subject+'/'+name;if(fs.existsSync(path.join(repo,rel)))write(badSite,rel,fs.readFileSync(path.join(repo,rel)));}
   assert.throws(()=>cp.execFileSync('node',[path.join(root,'tools/build-live-trainers.cjs'),badSite,git('rev-parse','HEAD').toString().trim()],{cwd:repo,stdio:'pipe'}),err=>String(err.stderr).includes('bank.js must precede data-trainer-adapter'));
